@@ -135,22 +135,62 @@
 }
 
 /* ========================================================
-   1. 상시 노출 알고리즘 가이드 카드
+   1. 알고리즘 가이드 카드 (접이식)
    ======================================================== */
 .methodology-card {
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 16px;
-  padding: 24px;
-  margin-bottom: 24px;
+  padding: 20px 24px;
+  margin-bottom: 20px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  transition: all 0.2s ease;
+}
+
+.methodology-card.is-folded {
+  padding: 12px 20px;
+  margin-bottom: 16px;
 }
 
 .methodology-header {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 10px;
   margin-bottom: 18px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.methodology-card.is-folded .methodology-header {
+  margin-bottom: 0;
+}
+
+.methodology-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-toggle-method,
+.btn-toggle-weight {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn-toggle-method:hover,
+.btn-toggle-weight:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+  border-color: #94a3b8;
 }
 
 .icon-chip {
@@ -1056,7 +1096,7 @@
 }
 
 /* ========================================================
-   가중치 튜닝 슬라이더 패널
+   가중치 튜닝 슬라이더 패널 (접이식)
    ======================================================== */
 .weight-control-panel {
   background: #ffffff;
@@ -1065,6 +1105,12 @@
   padding: 20px 24px;
   margin-bottom: 24px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  transition: all 0.2s ease;
+}
+
+.weight-control-panel.is-folded {
+  padding: 14px 20px;
+  margin-bottom: 16px;
 }
 
 .weight-header {
@@ -1072,6 +1118,18 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 16px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.weight-control-panel.is-folded .weight-header {
+  margin-bottom: 0;
+}
+
+.weight-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .weight-title-group {

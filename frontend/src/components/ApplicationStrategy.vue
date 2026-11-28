@@ -397,10 +397,10 @@
         </div>
       </div>
 
-      <!-- 3) 2027 모집학과 테이블 -->
+      <!-- 3) 2026 모집학과 테이블 -->
       <div class="quota-section-header">
         <div class="quota-header-left">
-          <strong class="quota-header-title">📋 {{ selectedUniv }} 2027 모집학과 (정원 선발 단위)</strong>
+          <strong class="quota-header-title">📋 {{ selectedUniv }} 2026 모집학과 (정원 선발 단위)</strong>
           <span class="quota-count-badge">{{ filteredDepartments.length }}개 학과</span>
         </div>
         <span class="quota-header-sub">일반 또는 학사 정원이 배정된 학과 목록입니다. (원서 지원 가능)</span>
@@ -1371,7 +1371,8 @@
             <div class="note-card-body">
               <textarea
                 v-model="studentNoteText"
-                placeholder="학생 상담 메모를 입력하세요 (저장된 메모를 직접 수정하여 다시 저장할 수 있습니다)"
+                @blur="autoSaveStudentNote"
+                placeholder="학생 상담 메모를 입력하세요 (포커스를 벗어나면 자동으로 안전하게 저장됩니다)"
                 rows="2"
                 class="student-note-textarea"
               ></textarea>
@@ -1799,6 +1800,14 @@
         </div>
       </div>
     </div>
+    <!-- 🔄 원서 삭제 실행 취소(Undo) 스낵바 토스트 -->
+    <transition name="toast-fade">
+      <div v-if="undoToast.show" class="undo-toast-snackbar">
+        <span class="undo-toast-msg">{{ undoToast.message }}</span>
+        <button type="button" @click="undoRemoveApplication" class="btn-undo-action">실행 취소 (Undo)</button>
+        <button type="button" @click="undoToast.show = false" class="btn-undo-close" title="닫기">✕</button>
+      </div>
+    </transition>
   </div>
 </template>
 
@@ -1924,6 +1933,14 @@ const studentProfile = ref({
 const isSavingProfile = ref(false)
 const profileSaveMsg = ref('')
 let profileSaveTimer = null
+
+// 5-1. 원서 삭제 실행 취소(Undo) 스낵바 상태
+const undoToast = ref({
+  show: false,
+  message: '',
+  appData: null,
+  timer: null
+})
 
 // 6. 유사 성적 선배 합격 대학 상태
 const similarSeniorsList = ref([])
@@ -2486,13 +2503,17 @@ async function fetchStudentNote() {
   }
 }
 
-async function saveStudentNote() {
+async function saveStudentNote(isAuto = false) {
   if (!selectedStudent.value || isSavingNote.value) return
   const textToSave = studentNoteText.value.trim()
   
   if (!textToSave && !savedStudentNote.value) return // 내용도 없고 저장된 것도 없으면 저장 건너뜀
   if (!textToSave && savedStudentNote.value) {
-    if (!confirm('메모 내용이 비어있습니다. 기존 저장된 메모를 삭제하시겠습니까?')) return
+    if (!isAuto) {
+      if (!confirm('메모 내용이 비어있습니다. 기존 저장된 메모를 삭제하시겠습니까?')) return
+    } else {
+      return // 자동 저장 시에는 빈 내용으로 기존 메모를 덮어쓰지 않음
+    }
   }
 
   isSavingNote.value = true
@@ -2513,11 +2534,10 @@ async function saveStudentNote() {
     })
     if (res.ok) {
       savedStudentNote.value = textToSave
-      // 💡 저장 후 입력창 내용을 비우지 않고 유지하여 지속적인 수정이 가능하도록 함
       studentNoteText.value = textToSave
       const now = new Date()
       savedNoteUpdatedAt.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`
-      noteSaveMsg.value = '저장됨 ✓'
+      noteSaveMsg.value = isAuto ? '자동 저장됨 ✓' : '저장됨 ✓'
       if (noteSaveTimer) clearTimeout(noteSaveTimer)
       noteSaveTimer = setTimeout(() => {
         noteSaveMsg.value = ''
@@ -2530,8 +2550,13 @@ async function saveStudentNote() {
   }
 }
 
-function autoSaveStudentNote() {
-  // blur 시에는 저장하지 않고 사용자가 명시적으로 '메모 저장' 버튼을 누를 때 저장
+async function autoSaveStudentNote() {
+  if (!selectedStudent.value || isSavingNote.value) return
+  const textToSave = studentNoteText.value.trim()
+  // 기존 저장된 내용과 동일하면 불필요한 API 요청 방지
+  if (textToSave === (savedStudentNote.value || '').trim()) return
+  if (!textToSave) return
+  await saveStudentNote(true)
 }
 
 async function deleteSavedNote() {
@@ -2691,6 +2716,30 @@ async function fetchAllowedStudents() {
 
 async function selectStudent(name) {
   if (!name) return
+  // 💡 이전 학생의 작성 중이던 미저장 메모가 있다면 학생 전환 전 자동 보관하여 유실 방지
+  if (selectedStudent.value && selectedStudent.value !== name) {
+    const currentDraft = (studentNoteText.value || '').trim()
+    const savedNote = (savedStudentNote.value || '').trim()
+    if (currentDraft && currentDraft !== savedNote) {
+      try {
+        await fetch(`${API_BASE}/api/student-notes`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            student_name: selectedStudent.value,
+            memo: currentDraft,
+            pref_major_1: studentProfile.value.pref_major_1,
+            pref_major_2: studentProfile.value.pref_major_2,
+            dislike_major: studentProfile.value.dislike_major,
+            toeic_score: studentProfile.value.toeic_score,
+            gpa_score: studentProfile.value.gpa_score
+          })
+        })
+      } catch (err) {
+        console.warn('학생 전환 전 이전 메모 자동 저장 실패:', err)
+      }
+    }
+  }
   changingAppTarget.value = null
   selectedStudent.value = name
   await Promise.all([
@@ -2874,6 +2923,7 @@ async function toggleApplication(deptItem) {
 async function handleRemoveApplication(appId) {
   if (isSavingApp.value) return
   const targetApp = studentApplications.value.find(a => a.id === appId)
+  const backupApp = targetApp ? { ...targetApp } : null
   isSavingApp.value = true
   try {
     const res = await fetch(`${API_BASE}/api/applications/${appId}`, { method: 'DELETE' })
@@ -2883,11 +2933,57 @@ async function handleRemoveApplication(appId) {
       if (targetApp && selectedUniv.value === targetApp.univ) {
         await fetchUnivDepartments(true)
       }
+      // 💡 삭제 후 5초간 실행 취소(Undo) 스낵바 노출
+      if (backupApp) {
+        if (undoToast.value.timer) clearTimeout(undoToast.value.timer)
+        undoToast.value = {
+          show: true,
+          message: `${backupApp.univ} ${backupApp.department || backupApp.major} (${backupApp.track || '일반'}) 원서가 삭제되었습니다.`,
+          appData: backupApp,
+          timer: setTimeout(() => {
+            undoToast.value.show = false
+            undoToast.value.appData = null
+          }, 5000)
+        }
+      }
     }
   } catch (err) {
     console.error('원서 삭제 실패:', err)
   } finally {
     isSavingApp.value = false
+  }
+}
+
+async function undoRemoveApplication() {
+  if (!undoToast.value.appData || isSavingApp.value) return
+  const app = undoToast.value.appData
+  if (undoToast.value.timer) clearTimeout(undoToast.value.timer)
+  undoToast.value.show = false
+  isSavingApp.value = true
+  try {
+    const res = await fetch(`${API_BASE}/api/applications`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        student_name: app.student_name || selectedStudent.value,
+        univ: app.univ,
+        major: app.department || app.major,
+        apply_tier: app.apply_tier || 'upward',
+        memo: app.memo || ''
+      })
+    })
+    if (res.ok) {
+      delete deptCache[app.univ]
+      await fetchStudentApplications()
+      if (selectedUniv.value === app.univ) {
+        await fetchUnivDepartments(true)
+      }
+    }
+  } catch (err) {
+    console.error('원서 복원 실패:', err)
+  } finally {
+    isSavingApp.value = false
+    undoToast.value.appData = null
   }
 }
 
@@ -3146,6 +3242,8 @@ function drawSlipToCanvas() {
   const ctx = canvas.getContext('2d')
   ctx.scale(scale, scale)
 
+  const FONT = 'SUIT, -apple-system, BlinkMacSystemFont, Pretendard, "Malgun Gothic", sans-serif'
+
   // 1. 전체 배경
   ctx.fillStyle = '#ffffff'
   ctx.fillRect(0, 0, width, height)
@@ -3167,48 +3265,48 @@ function drawSlipToCanvas() {
     ctx.fillRect(40, 22, 130, 22)
   }
   ctx.fillStyle = '#1d4ed8'
-  ctx.font = 'bold 11px Pretendard, "Malgun Gothic", sans-serif'
+  ctx.font = `bold 11px ${FONT}`
   ctx.fillText('2026 편입 지원 상담표', 48, 37)
 
   ctx.fillStyle = '#94a3b8'
-  ctx.font = '12px Pretendard, "Malgun Gothic", sans-serif'
+  ctx.font = `12px ${FONT}`
   ctx.textAlign = 'right'
   ctx.fillText(`출력일자: ${todayFormattedStr.value}`, width - 40, 37)
   ctx.textAlign = 'left'
 
   // 3. 타이틀
   ctx.fillStyle = '#0f172a'
-  ctx.font = 'bold 22px Pretendard, "Malgun Gothic", sans-serif'
+  ctx.font = `bold 22px ${FONT}`
   ctx.fillText('지원 대학 · 학과 리스트', 40, 72)
 
   // 4. 학생 정보 메타 요약 줄
   ctx.fillStyle = '#475569'
-  ctx.font = '13.5px Pretendard, "Malgun Gothic", sans-serif'
+  ctx.font = `13.5px ${FONT}`
   ctx.fillText('학생명: ', 40, 98)
   ctx.fillStyle = '#0f172a'
-  ctx.font = 'bold 14px Pretendard, "Malgun Gothic", sans-serif'
+  ctx.font = `bold 14px ${FONT}`
   ctx.fillText(`${selectedStudent.value} 학생`, 85, 98)
 
   ctx.fillStyle = '#cbd5e1'
-  ctx.font = '13px Pretendard, "Malgun Gothic", sans-serif'
+  ctx.font = `13px ${FONT}`
   ctx.fillText('|', 165, 98)
 
   ctx.fillStyle = '#475569'
-  ctx.font = '13.5px Pretendard, "Malgun Gothic", sans-serif'
+  ctx.font = `13.5px ${FONT}`
   ctx.fillText('지원 대학: ', 180, 98)
   ctx.fillStyle = '#2563eb'
-  ctx.font = 'bold 14px Pretendard, "Malgun Gothic", sans-serif'
+  ctx.font = `bold 14px ${FONT}`
   ctx.fillText(`총 ${studentApplications.value.length}개교`, 245, 98)
 
   if (studentProfile.value && studentProfile.value.pref_major_1) {
     ctx.fillStyle = '#cbd5e1'
-    ctx.font = '13px Pretendard, "Malgun Gothic", sans-serif'
+    ctx.font = `13px ${FONT}`
     ctx.fillText('|', 320, 98)
     ctx.fillStyle = '#475569'
-    ctx.font = '13.5px Pretendard, "Malgun Gothic", sans-serif'
+    ctx.font = `13.5px ${FONT}`
     ctx.fillText('1순위 희망: ', 335, 98)
     ctx.fillStyle = '#1e293b'
-    ctx.font = 'bold 13.5px Pretendard, "Malgun Gothic", sans-serif'
+    ctx.font = `bold 13.5px ${FONT}`
     ctx.fillText(`${studentProfile.value.pref_major_1}`, 405, 98)
   }
 
@@ -3231,7 +3329,7 @@ function drawSlipToCanvas() {
   ctx.strokeRect(tableX, headY, tableW, headH)
 
   ctx.fillStyle = '#475569'
-  ctx.font = 'bold 12px Pretendard, "Malgun Gothic", sans-serif'
+  ctx.font = `bold 12px ${FONT}`
   ctx.fillText('No.', tableX + 14, headY + 19)
   ctx.fillText('지원 학교', tableX + 54, headY + 19)
   ctx.fillText(':', tableX + 215, headY + 19)
@@ -3256,17 +3354,17 @@ function drawSlipToCanvas() {
 
     // No.
     ctx.fillStyle = item.isApplied ? '#64748b' : '#cbd5e1'
-    ctx.font = '600 12px Pretendard, "Malgun Gothic", sans-serif'
+    ctx.font = `600 12px ${FONT}`
     ctx.fillText(String(idx + 1).padStart(2, '0'), tableX + 14, rY + 24)
 
     // 학교
     ctx.fillStyle = item.isApplied ? '#0f172a' : '#94a3b8'
-    ctx.font = item.isApplied ? 'bold 13.5px Pretendard, "Malgun Gothic", sans-serif' : '13px Pretendard, "Malgun Gothic", sans-serif'
+    ctx.font = item.isApplied ? `bold 13.5px ${FONT}` : `13px ${FONT}`
     ctx.fillText(item.displayUniv, tableX + 54, rY + 24)
 
     // 콜론 :
     ctx.fillStyle = '#cbd5e1'
-    ctx.font = 'bold 13px Pretendard, "Malgun Gothic", sans-serif'
+    ctx.font = `bold 13px ${FONT}`
     ctx.fillText(':', tableX + 215, rY + 24)
 
     // 학과
@@ -3275,7 +3373,7 @@ function drawSlipToCanvas() {
     } else {
       ctx.fillStyle = item.isApplied ? '#1d4ed8' : '#cbd5e1'
     }
-    ctx.font = item.isApplied ? 'bold 13.5px Pretendard, "Malgun Gothic", sans-serif' : '13px Pretendard, "Malgun Gothic", sans-serif'
+    ctx.font = item.isApplied ? `bold 13.5px ${FONT}` : `13px ${FONT}`
     ctx.fillText(item.displayMajor, tableX + 235, rY + 24)
   })
 
@@ -3287,7 +3385,7 @@ function drawSlipToCanvas() {
   // 7. 하단 안내 문구
   const footY = height - 20
   ctx.fillStyle = '#94a3b8'
-  ctx.font = '11px Pretendard, "Malgun Gothic", sans-serif'
+  ctx.font = `11px ${FONT}`
   ctx.fillText('※ 원서 접수 시 대학별 공식 모집요강 및 전형 일정을 반드시 재확인하시기 바랍니다.', 40, footY)
 
   return canvas

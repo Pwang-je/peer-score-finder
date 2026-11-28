@@ -6,7 +6,7 @@
         @click="currentMainView = 'analysis'"
         :class="['mode-nav-btn', { active: currentMainView === 'analysis' }]"
       >
-        성적 합격 예측 (Peer Analyzer)
+        성적 합격 예측 (피어 매칭)
       </button>
       <button
         @click="currentMainView = 'strategy'"
@@ -168,29 +168,34 @@
         </div>
 
         <div class="header-content">
-          <div class="brand-badge">데이터분석 연습용 사이트</div>
-          <h1 class="main-title">Peer Analyzer</h1>
+          <div class="brand-badge">ScoreFinder | 편입학 입시 전략 솔루션</div>
+          <h1 class="main-title">모의고사 성적 합격 예측</h1>
           <p class="main-desc">
-            2019~2025 합격자 성적 패턴 데이터를 기반으로 나와 가장 비슷한 점수 그룹을 탐색합니다.
+            2019~2025 누적 합격생 빅데이터 기반 모의고사 성적 곡선 유사 피어(Peer) 매칭 및 대학 라인 진단
           </p>
         </div>
       </header>
 
       <main class="dashboard-body">
-        <!-- 1. 알고리즘 작동 프로세스 카드 -->
-        <section class="methodology-card">
-          <div class="methodology-header">
-            <span class="icon-chip">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                   stroke-linejoin="round">
-                <path
-                    d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
-                <circle cx="12" cy="12" r="3"/>
-              </svg>
-            </span>
-            <h3>Peer Analyzer의 작동 방식에 대하여?</h3>
+        <!-- 1. 알고리즘 작동 프로세스 카드 (접이식) -->
+        <section :class="['methodology-card', { 'is-folded': !isMethodologyOpen }]">
+          <div class="methodology-header" @click="isMethodologyOpen = !isMethodologyOpen">
+            <div class="methodology-title-wrap">
+              <span class="icon-chip">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                     stroke-linejoin="round">
+                  <path
+                      d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </span>
+              <h3>피어 매칭(Peer Matching) 알고리즘 안내</h3>
+            </div>
+            <button type="button" class="btn-toggle-method" @click.stop="isMethodologyOpen = !isMethodologyOpen">
+              {{ isMethodologyOpen ? '접기 ▲' : '알고리즘 원리 보기 ▼' }}
+            </button>
           </div>
-          <div class="methodology-grid">
+          <div v-if="isMethodologyOpen" class="methodology-grid">
             <div class="method-step">
               <div class="step-num">01</div>
               <div class="step-body">
@@ -392,7 +397,7 @@
               <button
                 type="button"
                 class="btn-go-strategy"
-                @click="currentMainView = 'app_strategy'"
+                @click="currentMainView = 'strategy'"
                 title="원서 지원 전략 탭으로 이동"
               >
                 <span>원서 전략 관리 이동 ➔</span>
@@ -642,9 +647,9 @@
           </div>
         </section>
 
-        <!-- 과목별 가중치 패널 -->
-        <section class="weight-control-panel">
-          <div class="weight-header">
+        <!-- 과목별 가중치 패널 (접이식) -->
+        <section :class="['weight-control-panel', { 'is-folded': !isWeightOpen }]">
+          <div class="weight-header" @click="isWeightOpen = !isWeightOpen">
             <div class="weight-title-group">
               <span class="weight-icon">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#2563eb" stroke-width="2"
@@ -658,16 +663,21 @@
               </span>
               <div>
                 <div class="weight-title-row">
-                  <h3 class="weight-title">과목별 매칭 가중치 실시간 튜닝</h3>
+                  <h3 class="weight-title">과목별 매칭 가중치 세부 튜닝 (고급 설정)</h3>
                   <span v-if="isUpdating" class="live-update-badge">실시간 분석 중...</span>
                 </div>
-                <p class="weight-desc">슬라이더를 조작하면 0.4초 후 실시간으로 매칭 결과가 갱신됩니다.</p>
+                <p class="weight-desc">특정 영역(문법·독해 등)을 강조하여 합격생을 필터링하려면 슬라이더를 조작하세요.</p>
               </div>
             </div>
-            <button @click="resetWeights" class="reset-weight-btn">가중치 리셋</button>
+            <div class="weight-header-actions">
+              <button v-if="isWeightOpen" @click.stop="resetWeights" class="reset-weight-btn">가중치 리셋</button>
+              <button type="button" class="btn-toggle-weight" @click.stop="isWeightOpen = !isWeightOpen">
+                {{ isWeightOpen ? '접기 ▲' : '가중치 조정 열기 ▼' }}
+              </button>
+            </div>
           </div>
 
-          <div :class="['weight-sliders-grid', { 'grid-five': activeIsNatural }]">
+          <div v-if="isWeightOpen" :class="['weight-sliders-grid', { 'grid-five': activeIsNatural }]">
             <div class="slider-card b-grammar-border">
               <div class="slider-meta">
                 <span class="slider-name">문법 가중치</span>
@@ -1021,6 +1031,8 @@ export default {
   data() {
     return {
       currentMainView: 'analysis',
+      isMethodologyOpen: false,  // 💡 알고리즘 안내 카드 접이식 상태 (기본 접힘)
+      isWeightOpen: false,       // 💡 가중치 세부 튜닝 패널 접이식 상태 (기본 접힘)
       // 모달 상태
       showUploadModal: false,
       uploadStep: 'select', // 'select' | 'review'
