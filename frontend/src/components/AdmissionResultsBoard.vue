@@ -227,7 +227,8 @@
                         min="1"
                         max="999"
                         v-model.number="row.appsByUniv[univ].waitlist_no"
-                        @change="updateResult(row.appsByUniv[univ])"
+                        @input="onWaitlistInput(row.appsByUniv[univ], $event)"
+                        @change="onWaitlistChange(row.appsByUniv[univ], $event)"
                         @keyup.enter="$event.target.blur()"
                         placeholder="예비"
                         class="matrix-waitlist-input no-spinner"
@@ -359,7 +360,8 @@
                       min="1"
                       max="999"
                       v-model.number="app.waitlist_no"
-                      @change="updateResult(app)"
+                      @input="onWaitlistInput(app, $event)"
+                      @change="onWaitlistChange(app, $event)"
                       @keyup.enter="$event.target.blur()"
                       placeholder="번호"
                       class="waitlist-input"
@@ -644,6 +646,28 @@ export default {
       if (app.final_result === '불합격') {
         app.is_enrolled = false;
       }
+      await this.updateResult(app);
+    },
+
+    // 🌟 예비번호 입력 시 좌측 상태를 자동으로 '예비'로 즉시 변경
+    onWaitlistInput(app, event) {
+      if (!app) return;
+      const rawVal = event?.target?.value ?? app.waitlist_no;
+      const num = Number(rawVal);
+      if (rawVal !== null && rawVal !== '' && !isNaN(num) && num > 0) {
+        if (app.final_result !== '예비') {
+          app.final_result = '예비';
+          if (app.stage1_result === '불합격') {
+            app.stage1_result = '합격';
+          }
+        }
+      }
+    },
+
+    // 🌟 예비번호 변경 완료 시(엔터 또는 포커스 아웃) 저장
+    async onWaitlistChange(app, event) {
+      if (!app) return;
+      this.onWaitlistInput(app, event);
       await this.updateResult(app);
     },
 
