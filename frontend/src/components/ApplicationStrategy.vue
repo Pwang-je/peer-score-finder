@@ -400,7 +400,8 @@
       <!-- 3) 2026 모집학과 테이블 -->
       <div class="quota-section-header">
         <div class="quota-header-left">
-          <strong class="quota-header-title">📋 {{ selectedUniv }} 2026 모집학과 (정원 선발 단위)</strong>
+          <span class="quota-header-icon"><ClipboardList :size="16" :stroke-width="2.2" /></span>
+          <strong class="quota-header-title">{{ selectedUniv }} 2026 모집학과 (정원 선발 단위)</strong>
           <span class="quota-count-badge">{{ filteredDepartments.length }}개 학과</span>
         </div>
         <span class="quota-header-sub">일반 또는 학사 정원이 배정된 학과 목록입니다. (원서 지원 가능)</span>
@@ -1103,7 +1104,8 @@
 
           <div class="form-major-section-label">
             <div class="label-left">
-              <span class="label-text">📋 2026 선발 학과 (클릭 시 원서 담기)</span>
+              <span class="label-icon"><ClipboardList :size="14" :stroke-width="2.2" /></span>
+              <span class="label-text">2026 선발 학과 (클릭 시 원서 담기)</span>
               <span class="label-badge">{{ filteredFormMajors.length }}개</span>
             </div>
             <div class="label-right-cols">
