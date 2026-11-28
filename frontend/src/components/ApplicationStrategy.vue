@@ -1430,23 +1430,10 @@
             </div>
           </div>
 
-          <!-- 담긴 원서 목록 -->
-          <div v-if="studentApplications.length > 0" class="app-cards-top-bar">
-            <span class="app-cards-subtitle">담긴 원서 목록 ({{ studentApplications.length }}개교)</span>
-            <button
-              @click="openPrintModal"
-              class="btn-print-mini-action"
-              title="지원 대학:학과 리스트 PNG 저장 및 인쇄"
-            >
-              <Printer :size="12" :stroke-width="2" />
-              <span>PNG 저장 · 인쇄</span>
-            </button>
-          </div>
-
           <!-- 담긴 원서 목록 (상향/하향 분할 및 통합형 한칸 매트릭스) -->
           <div v-if="studentApplications.length > 0" class="app-cards-top-bar">
             <span class="app-cards-subtitle">
-              담긴 원서 목록 (총 {{ studentApplications.length }}개교 · 상향 {{ upwardApplications.length }}개 · 하향 {{ downwardApplications.length }}개)
+              담긴 원서 목록 (총 {{ studentApplications.length }}개교)
             </span>
             <button
               @click="openPrintModal"
@@ -1463,7 +1450,7 @@
           </div>
 
           <div v-else class="app-matrix-container">
-            <!-- 상단 열 헤더: 상향 | 하향 -->
+            <!-- 상단 열 헤더: 화살표 아이콘 및 개수 -->
             <div class="matrix-column-headers">
               <div
                 :class="['matrix-header-col', { 'is-drag-over': dragOverTarget === 'upward' }]"
@@ -1472,8 +1459,7 @@
                 @drop="onDrop($event, 'upward')"
               >
                 <div class="header-col-title">
-                  <ArrowUp :size="13" :stroke-width="2.2" class="header-col-icon" />
-                  <span class="header-text">상향</span>
+                  <ArrowUp :size="14" :stroke-width="2.2" class="header-col-icon" />
                   <span class="column-count-chip">{{ upwardApplications.length }}</span>
                 </div>
               </div>
@@ -1485,8 +1471,7 @@
                 @drop="onDrop($event, 'downward')"
               >
                 <div class="header-col-title">
-                  <ArrowDown :size="13" :stroke-width="2.2" class="header-col-icon" />
-                  <span class="header-text">하향</span>
+                  <ArrowDown :size="14" :stroke-width="2.2" class="header-col-icon" />
                   <span class="column-count-chip">{{ downwardApplications.length }}</span>
                 </div>
               </div>
