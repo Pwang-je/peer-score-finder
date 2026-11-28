@@ -326,11 +326,28 @@
             <button v-if="univSearchKeyword" @click="univSearchKeyword = ''" class="input-clear-btn">✕</button>
           </div>
 
+          <!-- 2026/2027 요강 발표교 전용 필터 토글 -->
+          <div class="quota-status-filters">
+            <button
+              :class="['filter-btn', univFilterMode === 'ALL' ? 'active' : '']"
+              @click="univFilterMode = 'ALL'"
+              title="전체 대학 표시"
+            >전체 대학 ({{ univList.length }})</button>
+            <button
+              :class="['filter-btn highlight-new', univFilterMode === 'NEW' ? 'active' : '']"
+              @click="univFilterMode = 'NEW'"
+              title="2026/2027 모집요강이 새로 발표되어 등록된 대학만 모아보기"
+            >
+              <Sparkles :size="12" :stroke-width="2.5" />
+              <span>요강확정 ({{ newUnivList.length }})</span>
+            </button>
+          </div>
+
           <div class="dept-filters">
             <button
               :class="['filter-btn', deptFilter === 'ALL' ? 'active' : '']"
               @click="deptFilter = 'ALL'"
-            >전체</button>
+            >전체 계열</button>
             <button
               :class="['filter-btn', deptFilter === '자연' ? 'active' : '']"
               @click="deptFilter = '자연'"
@@ -342,6 +359,7 @@
           </div>
 
           <div class="legend-box">
+            <span class="legend-item"><span class="badge-dot-new"></span> 요강확정</span>
             <span class="legend-item"><span class="badge bac">학사</span> 학사지원</span>
             <span class="legend-item"><span class="badge gen">일반</span> 일반지원</span>
           </div>
@@ -352,10 +370,15 @@
           <button
             v-for="u in filteredUnivListTab1"
             :key="u"
-            :class="['univ-chip', { active: selectedUniv === u }]"
+            :class="['univ-chip', { active: selectedUniv === u, 'is-new-quota': isNewQuotaUniv(u) }]"
             @click="selectTab1Univ(u)"
+            :title="isNewQuotaUniv(u) ? `${u} (2026 모집요강 확정 등록 완료)` : `${u} (전년도 정원 기준)`"
           >
-            {{ u }}
+            <span class="chip-name">{{ u }}</span>
+            <span v-if="isNewQuotaUniv(u)" class="chip-new-tag">
+              <Sparkles :size="9" :stroke-width="2.5" />
+              <span>요강확정</span>
+            </span>
           </button>
         </div>
       </div>
@@ -365,7 +388,13 @@
         <div class="eligibility-header">
           <div class="eligibility-title">
             <span class="elig-badge">학점은행제 지원자격</span>
-            <strong>{{ selectedUniv }}</strong>
+            <strong class="elig-univ-title">{{ selectedUniv }}</strong>
+            <span v-if="isNewQuotaUniv(selectedUniv)" class="quota-verified-badge" title="최신 2026 모집요강 기준 지원자격이 등록되어 있습니다">
+              <Sparkles :size="11" :stroke-width="2.5" /> 2026 요강확정
+            </span>
+            <span v-else class="quota-pending-badge" title="최신 모집요강 발표 대기 중입니다 (전년도 기준)">
+              요강대기
+            </span>
           </div>
           <div class="eligibility-actions">
             <button v-if="!isEditingEligibility" @click="startEditEligibility" class="btn-edit-elig">
@@ -402,6 +431,12 @@
         <div class="quota-header-left">
           <span class="quota-header-icon"><ClipboardList :size="16" :stroke-width="2.2" /></span>
           <strong class="quota-header-title">{{ selectedUniv }} 2026 모집학과 (정원 선발 단위)</strong>
+          <span v-if="isNewQuotaUniv(selectedUniv)" class="quota-verified-badge" title="최신 2026 모집요강이 공식 반영된 대학입니다">
+            <Sparkles :size="11" :stroke-width="2.5" /> 2026 요강확정
+          </span>
+          <span v-else class="quota-pending-badge" title="전년도 정원 기준 데이터입니다 (모집요강 발표 대기 중)">
+            요강대기
+          </span>
           <span class="quota-count-badge">{{ filteredDepartments.length }}개 학과</span>
         </div>
         <span class="quota-header-sub">일반 또는 학사 정원이 배정된 학과 목록입니다. (원서 지원 가능)</span>
@@ -785,7 +820,7 @@
                   class="univ-modern-select"
                 >
                   <option v-for="u in sortedUnivList" :key="u" :value="u">
-                    {{ u }} {{ appliedUnivSet.has(u) ? '★ (지원 담김)' : '' }}
+                    {{ isNewQuotaUniv(u) ? '✨ ' : '' }}{{ u }} {{ isNewQuotaUniv(u) ? '[요강확정]' : '' }} {{ appliedUnivSet.has(u) ? '★ (지원 담김)' : '' }}
                   </option>
                 </select>
               </div>
@@ -798,12 +833,13 @@
                 <button
                   v-for="u in appliedUnivList"
                   :key="u"
-                  :class="['applied-quick-chip', { active: formUniv === u }]"
+                  :class="['applied-quick-chip', { active: formUniv === u, 'is-new-quota': isNewQuotaUniv(u) }]"
                   @click="selectFormUniv(u)"
-                  :title="`${u} 바로 이동`"
+                  :title="`${u} 바로 이동 ${isNewQuotaUniv(u) ? '(2026 요강확정)' : ''}`"
                 >
                   <span class="dot">●</span>
                   {{ u }}
+                  <span v-if="isNewQuotaUniv(u)" class="quick-new-badge">요강</span>
                 </button>
               </div>
             </div>
@@ -815,6 +851,9 @@
               <div class="past-exam-title-group">
                 <span class="past-exam-badge">기출 성적</span>
                 <strong class="past-exam-univ-name">{{ formUniv }}</strong>
+                <span v-if="isNewQuotaUniv(formUniv)" class="quota-verified-badge" title="최신 2026 모집요강 기준 정원 및 학과가 반영된 대학입니다">
+                  <Sparkles :size="10" :stroke-width="2.5" /> 요강확정
+                </span>
                 <span class="past-exam-count" v-if="currentUnivPastExams.length > 0">
                   ({{ currentUnivPastExams.length }}건)
                 </span>
@@ -1846,6 +1885,26 @@ const selectedUniv = ref('가천대학교')
 const deptFilter = ref('ALL')
 const departmentRows = ref([])
 
+// 최신 2026/2027 모집요강 등록 대학 상태 및 판별 함수
+const newUnivList = ref([])
+const newUnivSet = ref(new Set())
+const univFilterMode = ref('ALL') // 'ALL' 또는 'NEW'
+
+function cleanUnivForMatching(name) {
+  if (!name) return ''
+  return String(name).replace(/\(.*?\)/g, '').replace(/대학교|대학/g, '').trim()
+}
+
+function isNewQuotaUniv(univName) {
+  if (!univName) return false
+  if (newUnivSet.value.has(univName)) return true
+  const cTarget = cleanUnivForMatching(univName)
+  for (const nu of newUnivSet.value) {
+    if (nu === univName || cleanUnivForMatching(nu) === cTarget) return true
+  }
+  return false
+}
+
 // 학점은행제 지원자격 상태
 const eligibilityText = ref('')
 const eligibilityDraft = ref('')
@@ -2204,9 +2263,13 @@ const printDisplayList = computed(() => {
 })
 
 const filteredUnivListTab1 = computed(() => {
+  let list = univList.value
+  if (univFilterMode.value === 'NEW') {
+    list = list.filter(u => isNewQuotaUniv(u))
+  }
   const kw = univSearchKeyword.value.trim().toLowerCase()
-  if (!kw) return univList.value
-  return univList.value.filter(u => u.toLowerCase().includes(kw))
+  if (!kw) return list
+  return list.filter(u => u.toLowerCase().includes(kw))
 })
 
 // 미모집/개편 과거 학과 관련 상태
@@ -2757,10 +2820,26 @@ function moveStudent(step) {
   selectStudent(currentList[nextIdx])
 }
 
+async function fetchUnivStatus() {
+  try {
+    const res = await fetch(`${API_BASE}/api/quota/univ-status`)
+    const data = await res.json()
+    if (data && data.new_univ_list) {
+      newUnivList.value = data.new_univ_list
+      newUnivSet.value = new Set(data.new_univ_list)
+    }
+  } catch (err) {
+    console.error('대학 모집요강 상태 조회 실패:', err)
+  }
+}
+
 async function fetchUnivList() {
   try {
-    const res = await fetch(`${API_BASE}/api/quota/univ-list`)
-    const data = await res.json()
+    const [resList] = await Promise.all([
+      fetch(`${API_BASE}/api/quota/univ-list`),
+      fetchUnivStatus()
+    ])
+    const data = await resList.json()
     if (data && data.length > 0) {
       univList.value = data
       if (!data.includes(selectedUniv.value)) {

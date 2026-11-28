@@ -86,12 +86,13 @@ def upload_gachon_quota():
 
     # 3. 데이터 삽입/업데이트
     query = """
-        INSERT INTO recruit_quota (year, univ, department, major, general_quota, bachelor_quota)
-        VALUES (%s, %s, %s, %s, %s, %s)
+        INSERT INTO recruit_quota (year, univ, department, major, general_quota, bachelor_quota, is_new_quota)
+        VALUES (%s, %s, %s, %s, %s, %s, 1)
         ON DUPLICATE KEY UPDATE
             department = VALUES(department),
             general_quota = VALUES(general_quota),
-            bachelor_quota = VALUES(bachelor_quota)
+            bachelor_quota = VALUES(bachelor_quota),
+            is_new_quota = 1
     """
 
     count = 0

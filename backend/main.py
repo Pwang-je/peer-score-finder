@@ -1177,6 +1177,66 @@ def get_quota_univ_list():
     return [r[0] if isinstance(r, tuple) else r["univ"] for r in rows]
 
 
+# 1-1. 최신 모집요강 발표/등록 현황 상세 API (새로 발표된 7개교 및 추후 등록 대학 자동 식별)
+@app.get("/api/quota/univ-status")
+def get_quota_univ_status():
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        # recruit_quota 기준 대학별 is_new_quota 여부 및 통계 집계
+        cursor.execute("""
+            SELECT 
+                univ, 
+                MAX(is_new_quota) AS is_new_quota, 
+                COUNT(*) AS major_count,
+                SUM(general_quota) AS total_gen,
+                SUM(bachelor_quota) AS total_bac
+            FROM recruit_quota 
+            WHERE year = 2026 
+            GROUP BY univ 
+            ORDER BY univ ASC;
+        """)
+        rows = cursor.fetchall()
+
+        # univ_eligibility 테이블에 등록된 대학 목록 (fallback 겸용)
+        cursor.execute("SELECT DISTINCT univ FROM univ_eligibility;")
+        elig_rows = cursor.fetchall()
+        elig_univs = {r[0] if isinstance(r, tuple) else r["univ"] for r in elig_rows}
+    finally:
+        cursor.close()
+        conn.close()
+
+    result = []
+    new_univ_names = []
+    for r in rows:
+        univ_name = r[0] if isinstance(r, tuple) else r["univ"]
+        is_new_val = r[1] if isinstance(r, tuple) else r["is_new_quota"]
+        is_new = bool(is_new_val == 1 or is_new_val is True or univ_name in elig_univs)
+
+        major_cnt = int(r[2] if isinstance(r, tuple) else r["major_count"])
+        tot_gen = int(r[3] or 0 if isinstance(r, tuple) else (r.get("total_gen") or 0))
+        tot_bac = int(r[4] or 0 if isinstance(r, tuple) else (r.get("total_bac") or 0))
+
+        if is_new:
+            new_univ_names.append(univ_name)
+
+        result.append({
+            "univ": univ_name,
+            "is_new_quota": is_new,
+            "major_count": major_cnt,
+            "total_gen": tot_gen,
+            "total_bac": tot_bac,
+            "has_eligibility": univ_name in elig_univs
+        })
+
+    return {
+        "status": "success",
+        "new_univ_list": new_univ_names,
+        "new_univ_count": len(new_univ_names),
+        "all_univ_status": result
+    }
+
+
 def extract_major_variants(s: str) -> set:
     """학과명에서 접두어 분리, 괄호 분리 등을 거친 가능한 전공명 후보군 집합 생성"""
     if not s:
@@ -1749,8 +1809,8 @@ async def upload_quota_excel(file: UploadFile = File(...)):
                 cursor.execute("DELETE FROM recruit_quota WHERE year = %s AND univ = %s;", (y, u))
 
         insert_query = """
-            INSERT INTO recruit_quota (year, univ, department, major, general_quota, bachelor_quota)
-            VALUES (%s, %s, %s, %s, %s, %s);
+            INSERT INTO recruit_quota (year, univ, department, major, general_quota, bachelor_quota, is_new_quota)
+            VALUES (%s, %s, %s, %s, %s, %s, 1);
         """
         cursor.executemany(insert_query, rows_to_insert)
         conn.commit()
