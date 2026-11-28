@@ -197,17 +197,19 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  background: #eff6ff;
+  width: 32px;
+  height: 32px;
+  background: #f1f5f9;
   border-radius: 8px;
-  border: 1px solid #dbeafe;
+  border: 1px solid #e2e8f0;
+  color: #64748b;
+  flex-shrink: 0;
 }
 
 .icon-chip svg {
-  width: 16px;
-  height: 16px;
-  stroke: #2563eb;
+  width: 17px;
+  height: 17px;
+  stroke: #64748b;
 }
 
 .methodology-header h3 {
@@ -491,6 +493,14 @@
   color: #64748b;
 }
 
+.apps-empty-guide .guide-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+  color: #94a3b8;
+}
+
 .apps-summary-loading {
   text-align: center;
   padding: 20px;
@@ -637,11 +647,19 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  background: #eff6ff;
-  border-radius: 10px;
-  font-size: 18px;
+  width: 32px;
+  height: 32px;
+  background: #f1f5f9;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.panel-icon svg {
+  width: 17px;
+  height: 17px;
+  stroke: #64748b;
 }
 
 .main-title-row {
@@ -1144,8 +1162,17 @@
   justify-content: center;
   width: 32px;
   height: 32px;
-  background: #eff6ff;
+  background: #f1f5f9;
   border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.weight-icon svg {
+  width: 17px;
+  height: 17px;
+  stroke: #64748b;
 }
 
 .weight-title-row {

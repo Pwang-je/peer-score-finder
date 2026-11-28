@@ -6,7 +6,7 @@
         @click="currentMainView = 'analysis'"
         :class="['mode-nav-btn', { active: currentMainView === 'analysis' }]"
       >
-        성적 합격 예측 (피어 매칭)
+        성적 합격 예측
       </button>
       <button
         @click="currentMainView = 'strategy'"
@@ -168,7 +168,7 @@
         </div>
 
         <div class="header-content">
-          <div class="brand-badge">ScoreFinder | 편입학 입시 전략 솔루션</div>
+          <div class="brand-badge">ScoreFinder | 데이터 분석 예습</div>
           <h1 class="main-title">모의고사 성적 합격 예측</h1>
           <p class="main-desc">
             2019~2025 누적 합격생 빅데이터 기반 모의고사 성적 곡선 유사 피어(Peer) 매칭 및 대학 라인 진단
@@ -370,7 +370,7 @@
           <div class="apps-summary-header">
             <div class="header-title-group">
               <span class="panel-icon apps-icon">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                   <polyline points="14 2 14 8 20 8"></polyline>
                   <line x1="16" y1="13" x2="8" y2="13"></line>
@@ -407,6 +407,7 @@
 
           <!-- 학생 미선택 안내 -->
           <div v-if="!form.student_name" class="apps-empty-guide">
+            <span class="guide-icon"><FileText :size="24" :stroke-width="1.8" /></span>
             <p>위 <strong>MODE 01 [26년도 성적 불러오기]</strong>에서 학생을 선택하면, 해당 학생이 지원한 원서 목록이 이곳에 표시됩니다.</p>
           </div>
 
@@ -417,6 +418,7 @@
 
           <!-- 지원 원서가 없을 때 -->
           <div v-else-if="studentApplications.length === 0" class="apps-empty-guide">
+            <span class="guide-icon"><FileText :size="24" :stroke-width="1.8" /></span>
             <p><strong>{{ form.student_name }}</strong> 학생의 등록된 지원 원서가 없습니다.</p>
           </div>
 
@@ -447,7 +449,7 @@
           <div class="past-exams-header">
             <div class="header-title-group">
               <span class="panel-icon">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#2563eb" stroke-width="2"
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"
                      stroke-linecap="round" stroke-linejoin="round">
                   <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
                   <line x1="3" y1="9" x2="21" y2="9"></line>
@@ -652,7 +654,7 @@
           <div class="weight-header" @click="isWeightOpen = !isWeightOpen">
             <div class="weight-title-group">
               <span class="weight-icon">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#2563eb" stroke-width="2"
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"
                      stroke-linecap="round" stroke-linejoin="round">
                   <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
                   <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
