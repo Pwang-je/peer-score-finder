@@ -1371,13 +1371,55 @@
                       class="past-empty-slot"
                       aria-hidden="true"
                     ></span>
-                    <span
-                      :class="['pick-status-btn', { active: isMajorApplied(d.univ, d.major) }]"
-                      :title="isMajorApplied(d.univ, d.major) ? '담김 (클릭 시 전형 변경 또는 취소)' : '원서 담기'"
-                      @click.stop="handleMajorRowClick(d)"
+                    <div
+                      class="pick-action-container"
+                      @mouseenter="onHoverPickBtn(d)"
+                      @mouseleave="onLeavePickBtn(d)"
                     >
-                      {{ isMajorApplied(d.univ, d.major) ? '✓' : '+' }}
-                    </span>
+                      <!-- 마우스 오버 시 옆에 뜨는 간편 전형 선택 팝오버 -->
+                      <transition name="popover-fade">
+                        <div
+                          v-if="hoveredMajorId === d.id && getAvailableTracks(d).length > 0"
+                          class="quick-track-popover"
+                          @click.stop
+                        >
+                          <div class="popover-track-list">
+                            <span class="popover-title">전형:</span>
+                            <button
+                              v-for="opt in getAvailableTracks(d)"
+                              :key="opt.type"
+                              type="button"
+                              :class="['popover-track-btn', opt.badgeClass, { current: getAppliedMajorType(d.univ, d.major) === opt.type }]"
+                              @click.stop="applyWithSpecificType(d, opt.type)"
+                              :title="`${opt.label} (${opt.quotaText}) 담기`"
+                            >
+                              <span class="track-name">{{ opt.type }}</span>
+                              <span class="track-q">{{ opt.quotaText }}</span>
+                              <span v-if="getAppliedMajorType(d.univ, d.major) === opt.type" class="applied-check">✓</span>
+                            </button>
+
+                            <button
+                              v-if="isMajorApplied(d.univ, d.major)"
+                              type="button"
+                              class="popover-remove-btn"
+                              title="원서 접수 취소"
+                              @click.stop="handleRemoveApplicationByDept(d)"
+                            >
+                              취소
+                            </button>
+                          </div>
+                          <div class="popover-arrow"></div>
+                        </div>
+                      </transition>
+
+                      <span
+                        :class="['pick-status-btn', { active: isMajorApplied(d.univ, d.major) }]"
+                        :title="isMajorApplied(d.univ, d.major) ? '담김 (마우스 오버로 전형 변경/취소)' : '원서 담기 (마우스 오버로 전형 선택)'"
+                        @click.stop="handlePickBtnClick(d)"
+                      >
+                        {{ isMajorApplied(d.univ, d.major) ? '✓' : '+' }}
+                      </span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -2718,6 +2760,76 @@ async function removeTargetApplication() {
   closeTrackSelectModal()
 }
 
+// ⚡ + 버튼 호버 시 옆에 뜨는 간편 전형 선택 팝오버 상태 및 헬퍼
+const hoveredMajorId = ref(null)
+let popoverLeaveTimer = null
+
+function onHoverPickBtn(d) {
+  if (popoverLeaveTimer) clearTimeout(popoverLeaveTimer)
+  hoveredMajorId.value = d.id
+}
+
+function onLeavePickBtn(d) {
+  popoverLeaveTimer = setTimeout(() => {
+    if (hoveredMajorId.value === d.id) {
+      hoveredMajorId.value = null
+    }
+  }, 220)
+}
+
+function getAvailableTracks(d) {
+  if (!d) return []
+  const tracks = []
+  if (d.gen > 0) {
+    tracks.push({ type: '일반', label: '일반', quotaText: `${d.gen}명`, badgeClass: 'type-gen' })
+  }
+  if (d.bac > 0) {
+    tracks.push({ type: '학사', label: '학사', quotaText: `${d.bac}명`, badgeClass: 'type-bac' })
+  } else if (d.is_bachelor_group || (d.bachelor_group_quota > 0)) {
+    tracks.push({
+      type: '학사',
+      label: '학사',
+      quotaText: d.bachelor_group_quota > 0 ? `통합 ${d.bachelor_group_quota}명` : '통합',
+      badgeClass: 'type-bac'
+    })
+  }
+  if (d.rural > 0) {
+    tracks.push({ type: '농어촌', label: '농어촌', quotaText: `${d.rural}명`, badgeClass: 'type-rural' })
+  }
+  if (d.spe > 0) {
+    tracks.push({ type: '특성화', label: '특성화', quotaText: `${d.spe}명`, badgeClass: 'type-spe' })
+  }
+  if (tracks.length === 0) {
+    tracks.push(
+      { type: '일반', label: '일반', quotaText: '선발', badgeClass: 'type-gen' },
+      { type: '학사', label: '학사', quotaText: '선발', badgeClass: 'type-bac' }
+    )
+  }
+  return tracks
+}
+
+async function handleRemoveApplicationByDept(d) {
+  if (!selectedStudent.value || isSavingApp.value) return
+  const existing = studentApplications.value.find(
+    a => a.univ === d.univ && a.major === d.major
+  )
+  if (existing) {
+    await handleRemoveApplication(existing.id)
+  }
+  hoveredMajorId.value = null
+}
+
+function handlePickBtnClick(d) {
+  if (d.is_closed) return
+  const tracks = getAvailableTracks(d)
+  if (tracks.length === 1) {
+    toggleApplication(d)
+    hoveredMajorId.value = null
+  } else {
+    hoveredMajorId.value = hoveredMajorId.value === d.id ? null : d.id
+  }
+}
+
 function handleMajorRowClick(deptItem) {
   if (deptItem.is_closed) {
     alert('해당 학과는 이번 모집요강에서 선발하지 않는 과거 학과이므로 원서에 담을 수 없습니다.')
@@ -2727,12 +2839,12 @@ function handleMajorRowClick(deptItem) {
     toggleApplication(deptItem)
     return
   }
-  const hasExtra = (deptItem.spe > 0 || deptItem.rural > 0 || deptItem.is_bachelor_group || (deptItem.bachelor_group_quota > 0))
-  if (hasExtra) {
-    openTrackSelectModal(deptItem)
-    return
+  const tracks = getAvailableTracks(deptItem)
+  if (tracks.length === 1) {
+    toggleApplication(deptItem)
+  } else {
+    hoveredMajorId.value = hoveredMajorId.value === deptItem.id ? null : deptItem.id
   }
-  toggleApplication(deptItem)
 }
 
 // Tab 2: 전체 대학 대상 검색 결과
@@ -3522,6 +3634,7 @@ async function undoRemoveApplication() {
 
 async function applyWithSpecificType(deptItem, type) {
   if (deptItem.is_closed || isSavingApp.value || !selectedStudent.value) return
+  hoveredMajorId.value = null
 
   const existing = studentApplications.value.find(
     a => a.univ === deptItem.univ && a.major === deptItem.major
