@@ -1427,10 +1427,12 @@ def get_quota_departments(univ: str = "가천대학교"):
                    SELECT id, univ, department, major, general_quota, bachelor_quota, 
                           COALESCE(specialized_quota, 0) AS specialized_quota,
                           COALESCE(rural_quota, 0) AS rural_quota,
-                          COALESCE(opportunity_quota, 0) AS opportunity_quota
+                          COALESCE(opportunity_quota, 0) AS opportunity_quota,
+                          college,
+                          COALESCE(bachelor_group_quota, 0) AS bachelor_group_quota
                    FROM recruit_quota
                    WHERE year = %s AND univ = %s
-                   ORDER BY department DESC, major ASC;
+                   ORDER BY department DESC, id ASC;
                    """, (target_year, univ))
     depts = cursor.fetchall()
 
@@ -1529,6 +1531,8 @@ def get_quota_departments(univ: str = "가천대학교"):
         d_spe = d[6] if (isinstance(d, tuple) and len(d) > 6) else (d.get("specialized_quota") or 0)
         d_rural = d[7] if (isinstance(d, tuple) and len(d) > 7) else (d.get("rural_quota") or 0)
         d_opp = d[8] if (isinstance(d, tuple) and len(d) > 8) else (d.get("opportunity_quota") or 0)
+        d_college = d[9] if (isinstance(d, tuple) and len(d) > 9) else (d.get("college") if isinstance(d, dict) else None)
+        d_group_bac = d[10] if (isinstance(d, tuple) and len(d) > 10) else (d.get("bachelor_group_quota") if isinstance(d, dict) else 0) or 0
 
         dept_apps = []
         for app in apps:
@@ -1589,7 +1593,8 @@ def get_quota_departments(univ: str = "가천대학교"):
             (d_bac is None or d_bac == 0) and
             (d_spe is None or d_spe == 0) and
             (d_rural is None or d_rural == 0) and
-            (d_opp is None or d_opp == 0)
+            (d_opp is None or d_opp == 0) and
+            (d_group_bac is None or d_group_bac == 0)
         )
 
         result.append({
@@ -1602,6 +1607,9 @@ def get_quota_departments(univ: str = "가천대학교"):
             "spe": d_spe,
             "rural": d_rural,
             "opp": d_opp,
+            "college": d_college,
+            "bachelor_group_quota": d_group_bac,
+            "is_bachelor_group": bool(d_group_bac > 0 and (d_bac is None or d_bac == 0)),
             "applicants": dept_apps,
             "past_admissions": dept_past,
             "is_closed": is_closed
@@ -1696,7 +1704,9 @@ def search_global_majors(keyword: str = "", dept: str = "ALL"):
             COALESCE(bachelor_quota, 0) AS bac,
             COALESCE(specialized_quota, 0) AS spe,
             COALESCE(rural_quota, 0) AS rural,
-            COALESCE(opportunity_quota, 0) AS opp
+            COALESCE(opportunity_quota, 0) AS opp,
+            college,
+            COALESCE(bachelor_group_quota, 0) AS bachelor_group_quota
         FROM recruit_quota
         WHERE year = 2026 AND major LIKE %s
     """
@@ -1735,6 +1745,8 @@ def search_global_majors(keyword: str = "", dept: str = "ALL"):
         spe_val = r.get("spe") or 0
         rural_val = r.get("rural") or 0
         opp_val = r.get("opp") or 0
+        col_val = r.get("college")
+        bg_val = r.get("bachelor_group_quota") or 0
         p_cnt = past_map.get((r["univ"], r["major"]), 0)
         result.append({
             "id": r["id"],
@@ -1746,8 +1758,11 @@ def search_global_majors(keyword: str = "", dept: str = "ALL"):
             "spe": spe_val,
             "rural": rural_val,
             "opp": opp_val,
+            "college": col_val,
+            "bachelor_group_quota": bg_val,
+            "is_bachelor_group": bool(bg_val > 0 and bac_val == 0),
             "past_count": p_cnt,
-            "is_closed": bool(gen_val == 0 and bac_val == 0 and spe_val == 0 and rural_val == 0 and opp_val == 0)
+            "is_closed": bool(gen_val == 0 and bac_val == 0 and spe_val == 0 and rural_val == 0 and opp_val == 0 and bg_val == 0)
         })
 
     return result

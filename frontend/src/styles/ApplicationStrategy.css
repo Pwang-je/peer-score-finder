@@ -4769,3 +4769,125 @@
   transform: translateY(12px);
 }
 
+/* =====================================================================
+   🏛️ 단과대학(계열) 그룹 헤더 & 학사 통합 선발 스타일 (성균관대, 가톨릭대 등)
+   ===================================================================== */
+.college-group-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.college-group-section:last-child {
+  margin-bottom: 0;
+}
+
+.college-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  margin-bottom: 2px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+.college-header-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.college-header-left .college-icon {
+  display: inline-flex;
+  align-items: center;
+  color: #475569;
+}
+
+.college-header-left .college-name {
+  font-size: 13px;
+  font-weight: 800;
+  color: #1e293b;
+  letter-spacing: -0.2px;
+}
+
+.college-header-left .college-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #64748b;
+  background: #ffffff;
+  padding: 1.5px 7px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+}
+
+.college-header-right {
+  display: flex;
+  align-items: center;
+}
+
+.group-quota-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #7e22ce;
+  background: #faf5ff;
+  border: 1px solid #d8b4fe;
+  padding: 2.5px 9px;
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgba(126, 34, 206, 0.08);
+}
+
+.group-quota-badge .group-quota-num {
+  font-weight: 900;
+  font-size: 12px;
+  color: #6b21a8;
+  margin-left: 2px;
+}
+
+/* 학사 통합 뱃지 스타일 */
+.quota-pill.bac.group-pill {
+  background: #faf5ff;
+  border-color: #d8b4fe;
+  color: #7e22ce;
+  font-size: 10.5px;
+  letter-spacing: -0.4px;
+}
+.quota-pill.bac.group-pill .num {
+  font-size: 10px;
+  font-weight: 800;
+  color: #6b21a8;
+}
+.quota-pill.bac.group-pill:hover {
+  background: #f3e8ff;
+  border-color: #c084fc;
+}
+
+/* Tab 1 메인 테이블 내 단과대 태그 및 학사 통합 뱃지 */
+.college-sub-tag {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #64748b;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  padding: 1px 6px;
+  border-radius: 4px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.badge-tab1-group-bac {
+  font-size: 11px;
+  font-weight: 800;
+  color: #7e22ce;
+  background: #faf5ff;
+  border: 1px solid #d8b4fe;
+  padding: 2px 7px;
+  border-radius: 4px;
+  display: inline-block;
+}
+
