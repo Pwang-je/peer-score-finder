@@ -89,7 +89,8 @@
           <p class="guide-text">
             엑셀(.xlsx) 파일의 첫 행에 아래 4개 컬럼을 필수로 입력해 주세요.<br>
             <strong>필수 컬럼:</strong> <code>학생 이름</code>, <code>기출 년도</code>, <code>내 총점</code>, <code>평균</code><br>
-            <strong>선택 컬럼:</strong> <code>구분</code>(영어 / 수학 / 영+수), <code>대학명</code> (미입력 시 현재 선택된 <strong>{{ formUniv || '대학' }}</strong> 자동 적용), <code>메모</code>
+            <strong>선택 컬럼:</strong> <code>구분</code>(인문: 영어 / 자연: 수학 또는 영+수), <code>대학명</code> (미입력 시 현재 선택된 <strong>{{ formUniv || '대학' }}</strong> 자동 적용), <code>메모</code><br>
+            <span style="color: #64748b; font-size: 11px;">※ 공인영어(토익) 100% 전형인 인천대, 상명대는 기출 양식 목록에서 제외되었습니다.</span>
           </p>
           <div class="sample-table-wrap">
             <table class="sample-table">
@@ -1747,19 +1748,22 @@
                 <span class="similar-icon"><Sparkles :size="16" :stroke-width="2" /></span>
                 <h4 class="similar-title">성적 유사 지난 합격생 진학 대학</h4>
                 <span class="similar-badge">
-                  {{ similarSeniorsTarget?.is_natural ? '자연계열 지난 합격생' : '인문계열 지난 합격생' }} 매칭
+                  {{ (similarSeniorsTarget ? similarSeniorsTarget.is_natural : studentScoreData?.is_natural) ? '자연계열 지난 합격생' : '인문계열 지난 합격생' }} 매칭
                 </span>
               </div>
             </div>
 
             <div v-if="similarSeniorsTarget" class="similar-target-bar">
-              <span>
+              <span v-if="similarSeniorsTarget.test_count > 0">
                 기준: <strong>{{ similarSeniorsTarget.test_count }}회</strong> 응시
                 <template v-if="similarSeniorsTarget.tested_months && similarSeniorsTarget.tested_months.length">
                   ({{ similarSeniorsTarget.tested_months.join(', ') }}월 시험 기준)
                 </template>
                 · 평균 영 <strong>{{ similarSeniorsTarget.avg_eng }}점</strong>
                 <span v-if="similarSeniorsTarget.is_natural && similarSeniorsTarget.avg_math"> / 수 <strong>{{ similarSeniorsTarget.avg_math }}점</strong></span>
+              </span>
+              <span v-else>
+                기준: <strong>모의고사 미응시</strong> ({{ (similarSeniorsTarget.is_natural ?? studentScoreData?.is_natural) ? '자연계열' : '인문계열' }} 지난 합격생 추천 현황)
               </span>
             </div>
 

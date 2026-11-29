@@ -360,6 +360,72 @@ def get_all_students_2026():
 
 
 
+# 🌟 재원생 계열 종합 판정 헬퍼 (peer_data, 기출고사 과목, 지원원서 모집요강 연동)
+def check_student_is_natural(student_name: str, conn=None) -> bool:
+    close_conn = False
+    if conn is None:
+        conn = pymysql.connect(**DB_CONFIG)
+        close_conn = True
+    try:
+        cursor = conn.cursor(pymysql.cursors.DictCursor)
+        # 1) peer_data 계열 및 수학점수
+        cursor.execute("""
+            SELECT department, math_total
+            FROM peer_data
+            WHERE year = 2026 AND student_name = %s
+        """, (student_name,))
+        p_rows = cursor.fetchall()
+        for r in p_rows:
+            if '자연' in str(r.get('department') or ''):
+                return True
+            m_val = r.get('math_total')
+            if m_val is not None and str(m_val).strip() not in ['', 'None', 'nan', 'null', '-', '0']:
+                try:
+                    if float(m_val) > 0:
+                        return True
+                except ValueError:
+                    pass
+
+        # 2) 기출고사 응시 과목 및 점수 (수학 또는 영+수 응시 여부)
+        cursor.execute("""
+            SELECT subject_type, math_score
+            FROM student_past_exam_scores
+            WHERE student_name = %s
+        """, (student_name,))
+        ex_rows = cursor.fetchall()
+        for r in ex_rows:
+            st = str(r.get('subject_type') or '')
+            if '수' in st or '영수' in st:
+                return True
+            m_sc = r.get('math_score')
+            if m_sc is not None and str(m_sc).strip() not in ['', 'None', 'nan', 'null', '-', '0']:
+                try:
+                    if float(m_sc) > 0:
+                        return True
+                except ValueError:
+                    pass
+
+        # 3) 지원 원서 학과의 모집요강 계열 확인
+        cursor.execute("""
+            SELECT q.department
+            FROM student_applications a
+            INNER JOIN recruit_quota q ON a.univ = q.univ AND a.major = q.major
+            WHERE a.student_name = %s
+        """, (student_name,))
+        app_rows = cursor.fetchall()
+        for r in app_rows:
+            if '자연' in str(r.get('department') or ''):
+                return True
+
+        return False
+    except Exception as e:
+        print("check_student_is_natural 에러:", e)
+        return False
+    finally:
+        if close_conn:
+            conn.close()
+
+
 # 2026 재원생 성적 조회 및 자연/인문 자동 판정 API
 
 @app.get("/get-student-score")
@@ -406,6 +472,8 @@ def get_student_score(student_name: str, month: int):
         if result:
             curr_dept = str(result.get('department') or '')
             is_natural = has_math_history or is_dept_natural or ('자연' in curr_dept)
+            if not is_natural:
+                is_natural = check_student_is_natural(student_name, conn)
 
             # 수학 점수 정밀 파싱
             raw_math = result.get('math_total')
@@ -501,6 +569,8 @@ def get_student_monthly_scores(student_name: str):
             }
 
         is_natural = has_math_history or is_dept_natural
+        if not is_natural:
+            is_natural = check_student_is_natural(student_name, conn)
 
         # 1월부터 10월까지 점수 리스트 구성
         monthly_scores = []
@@ -2463,6 +2533,10 @@ async def upload_past_exam_excel(
                 skipped_count += 1
                 continue
 
+            # 🌟 템플릿의 [작성예시] 행은 DB 저장 시 자동 제외
+            if any(kw in s_name for kw in ['[작성예시', '작성예시', '[예시', '예시1', '예시2', '예시3', '예시4', '홍길동', '이순신', '강감찬', '유관순']):
+                continue
+
             u_name = str(row[univ_col]).strip() if univ_col and pd.notna(row[univ_col]) else ""
             if not u_name or u_name in ['nan', 'None']:
                 u_name = (default_univ or "").strip()
@@ -2521,6 +2595,10 @@ async def upload_past_exam_excel(
                 s_name = (default_student or "").strip()
             if not s_name:
                 skipped_count += 1
+                continue
+
+            # 🌟 템플릿의 [작성예시] 행은 DB 저장 시 자동 제외
+            if any(kw in s_name for kw in ['[작성예시', '작성예시', '[예시', '예시1', '예시2', '예시3', '예시4', '홍길동', '이순신', '강감찬', '유관순']):
                 continue
 
             u_name = str(row[univ_col]).strip() if univ_col and pd.notna(row[univ_col]) else ""
@@ -2639,7 +2717,12 @@ async def upload_past_exam_excel(
 
 @app.get("/api/student-past-exams/sample-template")
 def download_past_exam_template():
-    # 전체 학교 및 세션 목록
+    import openpyxl
+    from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+    from openpyxl.worksheet.datavalidation import DataValidation
+    from openpyxl.utils import get_column_letter
+
+    # 전체 학교 및 세션 목록 (공인영어/토익 전형인 인천대학교, 상명대학교 제외)
     template_universities = [
         # 서성한
         "서강대학교", "성균관대학교", "한양대학교",
@@ -2649,10 +2732,10 @@ def download_past_exam_template():
         "건국대학교", "동국대학교", "홍익대학교",
         # 국숭세단
         "국민대학교", "숭실대학교", "세종대학교", "단국대학교(오전)", "단국대학교(오후)",
-        # 광명가
-        "광운대학교", "명지대학교", "명지대학교(오전)", "명지대학교(오후)", "가톨릭대학교", "상명대학교",
-        # 인가경
-        "인하대학교", "인천대학교", "가천대학교(A형)", "가천대학교(B형)", "경기대학교", "아주대학교",
+        # 광명가 (상명대학교 제외)
+        "광운대학교", "명지대학교", "명지대학교(오전)", "명지대학교(오후)", "가톨릭대학교",
+        # 인가경 (인천대학교 제외)
+        "인하대학교", "가천대학교(A형)", "가천대학교(B형)", "경기대학교", "아주대학교",
         # 여대라인
         "이화여자대학교", "숙명여자대학교(A형)", "숙명여자대학교(B형)", "동덕여자대학교",
         "덕성여자대학교(1교시)", "덕성여자대학교(2교시)", "덕성여자대학교(3교시)",
@@ -2661,27 +2744,118 @@ def download_past_exam_template():
         "한성대학교", "한국항공대학교"
     ]
 
-    sample_rows = []
-    # 예시 학생명 (홍길동 예시 1행 + 빈 입력용 행들)
-    for idx, univ in enumerate(template_universities):
-        sample_rows.append({
-            "학생 이름": "홍길동" if idx == 0 else "",
-            "대학명": univ,
-            "과목 구분(영어/수학/영+수)": "영어",
-            "2020년": 75.0 if idx == 0 else None,
-            "2021년": 68.0 if idx == 0 else None,
-            "2022년": 82.5 if idx == 0 else None,
-            "2023년": None,
-            "2024년": None,
-            "2025년": None,
-            "2026년": None,
-            "비고": "인문 영어 기출" if idx == 0 else ""
-        })
+    wb = openpyxl.Workbook()
 
-    df = pd.DataFrame(sample_rows)
+    # 1. 시트 1: 기출성적입력
+    ws = wb.active
+    ws.title = "기출성적입력"
+    ws.views.sheetView[0].showGridLines = True
+
+    headers = [
+        "학생 이름", "대학명", "과목 구분 (영어/수학/영+수 중 선택)",
+        "2020년", "2021년", "2022년", "2023년", "2024년", "2025년", "2026년", "비고 (계열 및 메모)"
+    ]
+    ws.append(headers)
+
+    # 4가지 상황별 명확한 작성 예시 행
+    examples = [
+        ["[작성예시1] 인문계열 학생", "서강대학교", "영어", 75.0, 80.0, 82.5, 78.0, 85.0, 90.0, None, "인문계열은 과목에 '영어' 입력"],
+        ["[작성예시2] 자연계열(수학만)", "중앙대학교", "수학", 60.0, 72.5, 75.0, 80.0, 78.0, 85.0, None, "자연계열 수학만 보는 시험은 '수학' 입력"],
+        ["[작성예시3] 자연계열(영수합산)", "성균관대학교", "영+수", 140.0, 150.0, 158.0, 162.0, 165.0, None, None, "영어+수학 통합/합산 점수는 '영+수' 또는 '영수' 입력"],
+        ["[작성예시4] 자연계열(영수분리)", "한양대학교", "영어", 70.0, 75.0, 80.0, 78.0, 82.0, None, None, "영/수 분리 채점 시 영어 1줄, 수학 1줄 각각 입력 가능"]
+    ]
+    for ex in examples:
+        ws.append(ex)
+
+    # 학생이 작성할 대학별 빈 행들
+    for univ in template_universities:
+        ws.append(["", univ, "", None, None, None, None, None, None, None, ""])
+
+    # 스타일 서식 적용
+    header_fill = PatternFill(start_color="1E293B", end_color="1E293B", fill_type="solid")
+    header_font = Font(name="맑은 고딕", size=10, bold=True, color="FFFFFF")
+    example_fill = PatternFill(start_color="FEF3C7", end_color="FEF3C7", fill_type="solid")
+    example_font = Font(name="맑은 고딕", size=10, bold=False, color="92400E")
+    regular_font = Font(name="맑은 고딕", size=10, bold=False, color="0F172A")
+    thin_border = Border(
+        left=Side(style='thin', color='CBD5E1'),
+        right=Side(style='thin', color='CBD5E1'),
+        top=Side(style='thin', color='CBD5E1'),
+        bottom=Side(style='thin', color='CBD5E1')
+    )
+
+    total_rows = 1 + len(examples) + len(template_universities)
+    for row_idx in range(1, total_rows + 1):
+        for col_idx in range(1, len(headers) + 1):
+            cell = ws.cell(row=row_idx, column=col_idx)
+            cell.border = thin_border
+            if row_idx == 1:
+                cell.fill = header_fill
+                cell.font = header_font
+                cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+            elif 2 <= row_idx <= 1 + len(examples):
+                cell.fill = example_fill
+                cell.font = example_font
+                cell.alignment = Alignment(horizontal="center" if col_idx in [1, 2, 3] else ("left" if col_idx == 11 else "right"), vertical="center")
+            else:
+                cell.font = regular_font
+                cell.alignment = Alignment(horizontal="center" if col_idx in [1, 2, 3] else ("left" if col_idx == 11 else "right"), vertical="center")
+
+    # 과목 구분 드롭다운 유효성 검사 (영어, 수학, 영+수)
+    dv = DataValidation(type="list", formula1='"영어,수학,영+수"', allow_blank=True)
+    dv.error = "목록에서 영어, 수학, 영+수 중 하나를 선택해 주세요."
+    dv.errorTitle = "잘못된 과목 구분"
+    dv.prompt = "영어(인문), 수학(자연), 영+수(자연합산) 중 선택"
+    dv.promptTitle = "과목 구분 선택"
+    ws.add_data_validation(dv)
+    dv.add(f"C2:C{total_rows}")
+
+    # 컬럼 너비 설정
+    col_widths = {
+        1: 24, # 학생 이름
+        2: 24, # 대학명
+        3: 34, # 과목 구분
+        4: 11, 5: 11, 6: 11, 7: 11, 8: 11, 9: 11, 10: 11, # 년도들
+        11: 42 # 비고
+    }
+    for col_idx, width in col_widths.items():
+        ws.column_dimensions[get_column_letter(col_idx)].width = width
+    ws.row_dimensions[1].height = 26
+
+    # 2. 시트 2: 작성방법_안내
+    guide_ws = wb.create_sheet(title="작성방법_안내")
+    guide_ws.views.sheetView[0].showGridLines = True
+    guide_lines = [
+        ["편입학 기출고사 성적표 엑셀 양식 작성 가이드"],
+        [""],
+        ["1. 과목 구분 작성 안내 (중요!)"],
+        ["  • 인문계열 지원자: '과목 구분'에 '영어' 를 입력하고 각 년도별 100점 만점 환산 점수를 적어주세요."],
+        ["  • 자연계열 지원자 (수학만 반영 대학): '과목 구분'에 '수학' 을 입력하고 점수를 적어주세요. (예: 중앙대 자연, 세종대 자연 등)"],
+        ["  • 자연계열 지원자 (영어+수학 동시/합산 대학): '과목 구분'에 '영+수' 또는 '영수' 를 입력하고 두 과목 합산 점수를 적어주세요. (예: 성균관대, 건국대, 숭실대 등)"],
+        ["  • 자연계열 지원자 (영어/수학 별도 채점 대학): 학교 행을 2줄로 나누어 한 줄은 '영어', 한 줄은 '수학'으로 각각 적으셔도 정상 등록됩니다."],
+        [""],
+        ["2. 점수 및 년도 입력"],
+        ["  • 응시하지 않은 년도는 그냥 빈칸으로 남겨두시면 됩니다."],
+        ["  • 점수는 소수점 1자리(예: 77.5)까지 입력 가능합니다."],
+        [""],
+        ["3. 제외 대학 안내"],
+        ["  • 인천대학교, 상명대학교는 공인영어(토익) 100% 반영 전형이므로 본 편입 필기고사 기출 양식에서 제외되었습니다."],
+        [""],
+        ["4. 엑셀 업로드 안내"],
+        ["  • 작성을 완료하신 후 상단의 노란색 [작성예시] 행들은 지우지 않고 그대로 업로드하셔도 시스템에서 자동으로 제외 처리됩니다."]
+    ]
+    for row in guide_lines:
+        guide_ws.append(row)
+
+    guide_ws.column_dimensions['A'].width = 100
+    guide_ws.cell(row=1, column=1).font = Font(name="맑은 고딕", size=14, bold=True, color="1E3A8A")
+    guide_ws.cell(row=3, column=1).font = Font(name="맑은 고딕", size=11, bold=True, color="0F172A")
+    guide_ws.cell(row=9, column=1).font = Font(name="맑은 고딕", size=11, bold=True, color="0F172A")
+    guide_ws.cell(row=13, column=1).font = Font(name="맑은 고딕", size=11, bold=True, color="0F172A")
+    guide_ws.cell(row=16, column=1).font = Font(name="맑은 고딕", size=11, bold=True, color="0F172A")
+
     output = io.BytesIO()
-    with pd.ExcelWriter(output, engine='openpyxl') as writer:
-        df.to_excel(writer, index=False, sheet_name='기출성적입력')
+    wb.save(output)
     output.seek(0)
     return StreamingResponse(
         output,
@@ -2819,13 +2993,60 @@ def get_similar_senior_destinations(student_name: str):
                 target_month_scores[int(m)] = {"eng": e_val, "math": m_val}
 
         is_natural = is_dept_natural or has_math
+        if not is_natural:
+            is_natural = check_student_is_natural(student_name, conn)
+
         target_months = set(target_month_scores.keys())
 
         if not target_months:
+            # 🌟 모의고사 미응시 학생도 계열(자연/인문)에 맞춘 지난 합격생 대표 진학 대학 제공
+            past_students = get_cached_past_admissions()
+            fallback_seniors = []
+            seen = set()
+            from collections import defaultdict
+            by_year = defaultdict(list)
+            for (year, name), info in past_students.items():
+                if info["is_natural"] == is_natural:
+                    by_year[year].append((name, info))
+
+            for y in sorted(by_year.keys(), reverse=True):
+                for name, info in by_year[y]:
+                    key = f"{info['univ']}_{info['major']}"
+                    if key not in seen:
+                        seen.add(key)
+                        p_scores = info["scores"]
+                        p_eng_list = [v["eng"] for v in p_scores.values() if v["eng"] is not None]
+                        p_math_list = [v["math"] for v in p_scores.values() if v["math"] is not None]
+                        fallback_seniors.append({
+                            "student_name": name,
+                            "senior_name": name,
+                            "year": year,
+                            "apply_type": info.get("apply_type", "일반"),
+                            "univ": info["univ"],
+                            "major": info["major"],
+                            "test_count": len(p_scores),
+                            "overlap_count": 0,
+                            "avg_eng": round(sum(p_eng_list) / len(p_eng_list), 1) if p_eng_list else None,
+                            "avg_math": round(sum(p_math_list) / len(p_math_list), 1) if p_math_list else None,
+                            "distance": 0.0
+                        })
+                        if len(fallback_seniors) >= 10:
+                            break
+                if len(fallback_seniors) >= 10:
+                    break
+
             return {
-                "status": "empty",
-                "message": f"{student_name} 학생의 모의고사 성적 데이터가 없습니다.",
-                "similar_seniors": []
+                "status": "success",
+                "student_name": student_name,
+                "target": {
+                    "test_count": 0,
+                    "tested_months": [],
+                    "avg_eng": None,
+                    "avg_math": None,
+                    "is_natural": is_natural
+                },
+                "similar_seniors": fallback_seniors,
+                "is_fallback": True
             }
 
         # 대상 학생 평균 점수 집계
