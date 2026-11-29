@@ -361,8 +361,8 @@
   justify-content: flex-end;
 }
 .label-right-cols.extra-cols {
-  width: 370px;
-  gap: 5px;
+  width: 328px;
+  gap: 6px;
 }
 .label-right-cols .col-head {
   font-size: 11px;
@@ -388,29 +388,24 @@
   min-width: 28px;
 }
 .label-right-cols.extra-cols .col-head.gen {
-  width: 50px;
-  min-width: 50px;
-  max-width: 50px;
+  width: 52px;
+  min-width: 52px;
+  max-width: 52px;
 }
 .label-right-cols.extra-cols .col-head.bac {
-  width: 50px;
-  min-width: 50px;
-  max-width: 50px;
+  width: 52px;
+  min-width: 52px;
+  max-width: 52px;
 }
 .label-right-cols.extra-cols .col-head.rural {
-  width: 54px;
-  min-width: 54px;
-  max-width: 54px;
+  width: 58px;
+  min-width: 58px;
+  max-width: 58px;
 }
 .label-right-cols.extra-cols .col-head.spe {
-  width: 54px;
-  min-width: 54px;
-  max-width: 54px;
-}
-.label-right-cols.extra-cols .col-head.opp {
-  width: 56px;
-  min-width: 56px;
-  max-width: 56px;
+  width: 58px;
+  min-width: 58px;
+  max-width: 58px;
 }
 .label-right-cols.extra-cols .col-head.past {
   width: 48px;
@@ -418,9 +413,9 @@
   max-width: 48px;
 }
 .label-right-cols.extra-cols .col-head.btn {
-  width: 28px;
-  min-width: 28px;
-  max-width: 28px;
+  width: 30px;
+  min-width: 30px;
+  max-width: 30px;
 }
 
 /* 테이블 및 공통 스타일 */
@@ -1938,11 +1933,11 @@
   justify-content: flex-end;
 }
 .major-right.extra-cols {
-  width: 370px;
-  gap: 5px;
+  width: 328px;
+  gap: 6px;
 }
 
-/* 선발 정원 뱃지 디자인 (일반 / 학사 / 농어촌 / 특성화 / 기회균형) */
+/* 선발 정원 뱃지 디자인 (일반 / 학사 / 농어촌 / 특성화) */
 .quota-tag-group {
   display: flex;
   align-items: center;
@@ -1950,7 +1945,7 @@
   flex-shrink: 0;
 }
 .quota-tag-group.extra-cols {
-  gap: 5px;
+  gap: 6px;
 }
 .quota-pill {
   width: 60px;
@@ -1969,29 +1964,24 @@
   text-align: center;
 }
 .quota-tag-group.extra-cols .quota-pill.gen {
-  width: 50px;
-  min-width: 50px;
-  max-width: 50px;
+  width: 52px;
+  min-width: 52px;
+  max-width: 52px;
 }
 .quota-tag-group.extra-cols .quota-pill.bac {
-  width: 50px;
-  min-width: 50px;
-  max-width: 50px;
+  width: 52px;
+  min-width: 52px;
+  max-width: 52px;
 }
 .quota-tag-group.extra-cols .quota-pill.rural {
-  width: 54px;
-  min-width: 54px;
-  max-width: 54px;
+  width: 58px;
+  min-width: 58px;
+  max-width: 58px;
 }
 .quota-tag-group.extra-cols .quota-pill.spe {
-  width: 54px;
-  min-width: 54px;
-  max-width: 54px;
-}
-.quota-tag-group.extra-cols .quota-pill.opp {
-  width: 56px;
-  min-width: 56px;
-  max-width: 56px;
+  width: 58px;
+  min-width: 58px;
+  max-width: 58px;
 }
 .major-right.extra-cols .past-mini,
 .major-right.extra-cols .past-empty-slot {
@@ -2000,9 +1990,9 @@
   max-width: 48px;
 }
 .major-right.extra-cols .pick-status-btn {
-  width: 28px;
-  min-width: 28px;
-  max-width: 28px;
+  width: 30px;
+  min-width: 30px;
+  max-width: 30px;
 }
 .quota-pill .num {
   font-weight: 800;
@@ -2027,11 +2017,6 @@
   color: #b45309;
   border: 1px solid #fde68a;
 }
-.quota-pill.opp {
-  background: #f0fdfa;
-  color: #0f766e;
-  border: 1px solid #99f6e4;
-}
 .quota-pill.active {
   box-shadow: 0 0 0 2px #0f172a inset;
   font-weight: 800;
@@ -2052,6 +2037,42 @@
 }
 .quota-pill.zero .num {
   font-weight: 600;
+}
+
+/* 정원 0명일 때 투명 빈칸 슬롯 (사각형/대시 없이 공간만 차지하여 열 정렬 유지) */
+.quota-slot-blank {
+  display: inline-block;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  pointer-events: none;
+  visibility: hidden;
+}
+.quota-slot-blank.std {
+  width: 60px;
+  min-width: 60px;
+  max-width: 60px;
+}
+.quota-tag-group.extra-cols .quota-slot-blank.gen {
+  width: 52px;
+  min-width: 52px;
+  max-width: 52px;
+}
+.quota-tag-group.extra-cols .quota-slot-blank.bac {
+  width: 52px;
+  min-width: 52px;
+  max-width: 52px;
+}
+.quota-tag-group.extra-cols .quota-slot-blank.rural {
+  width: 58px;
+  min-width: 58px;
+  max-width: 58px;
+}
+.quota-tag-group.extra-cols .quota-slot-blank.spe {
+  width: 58px;
+  min-width: 58px;
+  max-width: 58px;
 }
 
 .tag-type-badge {
@@ -4542,6 +4563,39 @@
   line-height: 1.4;
 }
 
+.closed-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  background: #f1f5f9;
+  border-radius: 6px;
+  margin-bottom: 6px;
+  border: 1px solid #e2e8f0;
+}
+.closed-list-header .col-head {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  user-select: none;
+}
+.closed-list-header .col-head.major {
+  width: 290px;
+  min-width: 290px;
+  flex-shrink: 0;
+}
+.closed-list-header .col-head.past {
+  flex: 1;
+  min-width: 0;
+  padding-left: 8px;
+}
+.closed-list-header .col-head.btn {
+  width: 76px;
+  min-width: 76px;
+  flex-shrink: 0;
+  text-align: center;
+}
+
 .closed-form-list {
   display: flex;
   flex-direction: column;
@@ -4567,9 +4621,19 @@
 .closed-item-main .major-left {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-shrink: 0;
-  min-width: 170px;
+  width: 290px;
+  min-width: 290px;
+}
+
+.closed-item-main .major-left .major-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e293b;
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
 }
 
 .closed-item-main .major-mid-past {
@@ -4577,6 +4641,7 @@
   align-items: center;
   flex: 1;
   min-width: 0;
+  padding-left: 8px;
 }
 
 .inline-past {
@@ -4602,6 +4667,9 @@
 .closed-item-main .major-right {
   display: flex;
   align-items: center;
+  justify-content: center;
+  width: 76px;
+  min-width: 76px;
   flex-shrink: 0;
 }
 
@@ -4610,9 +4678,12 @@
   font-weight: 700;
   color: #b91c1c;
   background: #fee2e2;
-  padding: 1px 5px;
-  border-radius: 3px;
+  padding: 2px 6px;
+  border-radius: 4px;
   margin-left: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1.2;
 }
 
 .past-mini.highlight {
@@ -4621,7 +4692,13 @@
   background: #e0f2fe;
 }
 
-.pick-status-btn.disabled {
+.closed-item-main .pick-status-btn.disabled {
+  width: 72px;
+  min-width: 72px;
+  text-align: center;
+  padding: 4px 0;
+  font-size: 11px;
+  font-weight: 600;
   background: #f1f5f9 !important;
   color: #94a3b8 !important;
   border: 1px solid #e2e8f0 !important;
