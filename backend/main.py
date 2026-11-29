@@ -1692,7 +1692,11 @@ def search_global_majors(keyword: str = "", dept: str = "ALL"):
     query = """
         SELECT 
             id, univ, department AS dept, major, 
-            general_quota AS gen, bachelor_quota AS bac
+            COALESCE(general_quota, 0) AS gen, 
+            COALESCE(bachelor_quota, 0) AS bac,
+            COALESCE(specialized_quota, 0) AS spe,
+            COALESCE(rural_quota, 0) AS rural,
+            COALESCE(opportunity_quota, 0) AS opp
         FROM recruit_quota
         WHERE year = 2026 AND major LIKE %s
     """
@@ -1728,6 +1732,9 @@ def search_global_majors(keyword: str = "", dept: str = "ALL"):
     for r in rows:
         gen_val = r.get("gen") or 0
         bac_val = r.get("bac") or 0
+        spe_val = r.get("spe") or 0
+        rural_val = r.get("rural") or 0
+        opp_val = r.get("opp") or 0
         p_cnt = past_map.get((r["univ"], r["major"]), 0)
         result.append({
             "id": r["id"],
@@ -1736,8 +1743,11 @@ def search_global_majors(keyword: str = "", dept: str = "ALL"):
             "major": r["major"],
             "gen": gen_val,
             "bac": bac_val,
+            "spe": spe_val,
+            "rural": rural_val,
+            "opp": opp_val,
             "past_count": p_cnt,
-            "is_closed": bool(gen_val == 0 and bac_val == 0)
+            "is_closed": bool(gen_val == 0 and bac_val == 0 and spe_val == 0 and rural_val == 0 and opp_val == 0)
         })
 
     return result
