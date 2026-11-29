@@ -2423,6 +2423,68 @@ def get_student_past_exams(student_name: str, univ: Optional[str] = None):
     return {"scores": results}
 
 
+
+# 🏛️ 학교별/연도별 공식 기출고사 평균 점수 기준표 (관리자 확정)
+OFFICIAL_PAST_EXAM_AVERAGES = {
+    (2022, "건국"): 48.1,
+    (2022, "경기"): 53.4,
+    (2022, "서울여"): 55.1,
+    (2022, "단국"): 55.7,
+    (2022, "동국"): 59.0,
+    (2022, "명지"): 52.6,
+    (2022, "숭실"): 52.6,
+    (2022, "외대"): 57.6,
+    (2022, "한국외"): 57.6,
+    (2023, "홍익"): 55.4,
+    (2023, "경기"): 62.1,
+    (2023, "항공"): 53.8,
+    (2023, "한국항공"): 53.8,
+    (2023, "단국"): 57.1,
+    (2023, "외대"): 52.7,
+    (2023, "한국외"): 52.7,
+    (2023, "인하"): 61.5,
+    (2023, "건국"): 59.0,
+    (2023, "세종"): 61.0,
+    (2023, "서강"): 61.7,
+    (2024, "서울여"): 54.8,
+    (2024, "명지"): 58.5,
+    (2024, "숭실"): 56.8,
+    (2024, "단국"): 60.4,
+    (2024, "동국"): 59.4,
+    (2024, "외대"): 55.0,
+    (2024, "한국외"): 55.0,
+    (2024, "숙명여"): 52.5,
+    (2024, "인하"): 64.9,
+    (2024, "건국"): 62.2,
+    (2025, "경희"): 59.3,
+    (2025, "단국"): 67.6,
+    (2025, "세종"): 59.1,
+    (2025, "외대"): 56.7,
+    (2025, "한국외"): 56.7,
+    (2025, "아주"): 52.1,
+    (2025, "명지"): 66.0,
+    (2025, "숭실"): 66.5,
+    (2025, "경기"): 61.5,
+    (2025, "홍익"): 59.1,
+    (2026, "건국"): 59.9,
+    (2021, "국민"): 57.6,
+    (2026, "외대"): 62.8,
+    (2026, "한국외"): 62.8,
+    (2026, "경희"): 64.9,
+    (2026, "항공"): 50.9,
+    (2026, "한국항공"): 50.9,
+}
+
+def get_official_past_exam_avg(univ: str, year: int) -> Optional[float]:
+    """대학명과 기출연도에 맞는 공식 평균 점수 반환 (없으면 None)"""
+    if not univ or not year:
+        return None
+    for (yr, kw), avg in OFFICIAL_PAST_EXAM_AVERAGES.items():
+        if yr == year and kw in univ:
+            return avg
+    return None
+
+
 @app.post("/api/student-past-exams")
 def save_student_past_exam(data: PastExamScoreCreate):
     conn = get_db_connection()
@@ -2434,9 +2496,13 @@ def save_student_past_exam(data: PastExamScoreCreate):
     if subject_type == "영+수" and (my_score == 0 or my_score is None) and (data.eng_score or data.math_score):
         my_score = (data.eng_score or 0) + (data.math_score or 0)
 
+    avg_score = data.avg_score
+    if avg_score is None or avg_score <= 0:
+        avg_score = get_official_past_exam_avg(data.univ, data.exam_year)
+
     score_gap = None
-    if data.avg_score is not None and data.avg_score > 0:
-        score_gap = round(my_score - float(data.avg_score), 2)
+    if avg_score is not None and avg_score > 0:
+        score_gap = round(my_score - float(avg_score), 2)
 
     cursor.execute("""
         INSERT INTO student_past_exam_scores 
@@ -2457,7 +2523,7 @@ def save_student_past_exam(data: PastExamScoreCreate):
         data.exam_year,
         subject_type,
         my_score,
-        data.avg_score,
+        avg_score,
         score_gap,
         data.eng_score,
         data.math_score,
@@ -2501,9 +2567,13 @@ def save_student_past_exams_batch(data: PastExamScoreBatchSave):
             my_score = float(item.my_score)
             if subj == "영+수" and (my_score == 0 or my_score is None) and (item.eng_score or item.math_score):
                 my_score = (item.eng_score or 0) + (item.math_score or 0)
+            avg_score = item.avg_score
+            if avg_score is None or avg_score <= 0:
+                avg_score = get_official_past_exam_avg(item.univ, item.exam_year)
+
             score_gap = None
-            if item.avg_score is not None and item.avg_score > 0:
-                score_gap = round(my_score - float(item.avg_score), 2)
+            if avg_score is not None and avg_score > 0:
+                score_gap = round(my_score - float(avg_score), 2)
 
             cursor.execute("""
                 INSERT INTO student_past_exam_scores 
@@ -2524,7 +2594,7 @@ def save_student_past_exams_batch(data: PastExamScoreBatchSave):
                 item.exam_year,
                 subj,
                 my_score,
-                item.avg_score,
+                avg_score,
                 score_gap,
                 item.eng_score,
                 item.math_score,
@@ -2597,18 +2667,28 @@ async def upload_past_exam_excel(
     skipped_count = 0
     records = []
 
+    example_kws = ['[작성예시', '작성예시', '[예시', '예시1', '예시2', '예시3', '예시4', '홍길동', '이순신', '강감찬', '유관순', '영/수 분리 채점', '자연계열 수학만', '인문계열은 과목에', '통합/합산 점수']
+
     if is_wide_year_format:
         # 가로형 년도 컬럼 처리
         for _, row in df.iterrows():
-            s_name = str(row[student_col]).strip() if student_col and pd.notna(row[student_col]) else ""
+            row_str = " ".join([str(v) for v in row.values if pd.notna(v)])
+            # 🌟 템플릿의 [작성예시] 관련 행은 행 전체 내용(메모/가이드 등)을 포함하여 DB 저장 시 자동 제외
+            if any(kw in row_str for kw in example_kws):
+                continue
+
+            raw_s = str(row[student_col]).strip() if student_col and pd.notna(row[student_col]) else ""
+            if any(kw in raw_s for kw in example_kws):
+                continue
+
+            s_name = raw_s
             if not s_name or s_name in ['nan', 'None']:
                 s_name = (default_student or "").strip()
             if not s_name:
                 skipped_count += 1
                 continue
 
-            # 🌟 템플릿의 [작성예시] 행은 DB 저장 시 자동 제외
-            if any(kw in s_name for kw in ['[작성예시', '작성예시', '[예시', '예시1', '예시2', '예시3', '예시4', '홍길동', '이순신', '강감찬', '유관순']):
+            if any(kw in s_name for kw in example_kws):
                 continue
 
             u_name = str(row[univ_col]).strip() if univ_col and pd.notna(row[univ_col]) else ""
@@ -2653,7 +2733,9 @@ async def upload_past_exam_excel(
 
                 eng_score = score if subj_type == "영어" else None
                 math_score = score if subj_type == "수학" else None
-                records.append((s_name, curr_u_name, yr_val, subj_type, score, None, None, eng_score, math_score, memo))
+                official_avg = get_official_past_exam_avg(curr_u_name, yr_val)
+                gap = round(score - official_avg, 2) if official_avg else None
+                records.append((s_name, curr_u_name, yr_val, subj_type, score, official_avg, gap, eng_score, math_score, memo))
 
     else:
         # 2. 기존 단일 행(행별 년도) 방식
@@ -2751,6 +2833,9 @@ async def upload_past_exam_excel(
                 try: avg_score = float(re.sub(r"[^\d.]", "", str(row[avg_col])))
                 except Exception: pass
             
+            if avg_score is None or avg_score <= 0:
+                avg_score = get_official_past_exam_avg(curr_u_name, exam_year)
+
             score_gap = None
             if avg_score is not None and avg_score > 0:
                 score_gap = round(my_score - avg_score, 2)
