@@ -239,7 +239,10 @@
 
                   <!-- 학과 툴팁/안내 -->
                   <div class="matrix-major-preview" :title="row.appsByUniv[univ].major">
-                    {{ row.appsByUniv[univ].major }}
+                    <span v-if="row.appsByUniv[univ].apply_type && row.appsByUniv[univ].apply_type !== '일반' && row.appsByUniv[univ].apply_type !== '학사'" :class="['spe-chip', getSpecialChipClass(row.appsByUniv[univ].apply_type)]">
+                      {{ row.appsByUniv[univ].apply_type }}
+                    </span>
+                    <span>{{ row.appsByUniv[univ].major }}</span>
                   </div>
                 </div>
 
@@ -325,7 +328,12 @@
                 :class="{ 'row-enrolled': app.is_enrolled }"
               >
                 <td><strong class="univ-text">{{ app.univ }}</strong></td>
-                <td><span class="major-text">{{ app.major }}</span></td>
+                <td>
+                  <span class="major-text">{{ app.major }}</span>
+                  <span v-if="app.apply_type && app.apply_type !== '일반' && app.apply_type !== '학사'" :class="['spe-chip', getSpecialChipClass(app.apply_type)]" style="margin-left: 6px;">
+                    {{ app.apply_type }}
+                  </span>
+                </td>
 
                 <!-- 1차 결과 토글 -->
                 <td style="text-align: center;">
@@ -716,6 +724,13 @@ export default {
       this.stats.final_added = apps.filter(a => a.final_result === '추가합').length;
       this.stats.final_fail = apps.filter(a => a.final_result === '불합격').length;
       this.stats.enrolled = apps.filter(a => a.is_enrolled).length;
+    },
+
+    getSpecialChipClass(type) {
+      if (type === '특성화') return 'spe';
+      if (type === '농어촌') return 'rural';
+      if (type === '기회균형') return 'opp';
+      return '';
     }
   }
 };

@@ -1128,6 +1128,7 @@ class ApplicationCreate(BaseModel):
     univ: str
     major: str
     memo: Optional[str] = "적정"
+    apply_type: Optional[str] = None
 
 
 # 0. student_applications 테이블 자동 보장 함수
@@ -1423,7 +1424,10 @@ def get_quota_departments(univ: str = "가천대학교"):
     target_year = max_year_row[0] if (max_year_row and max_year_row[0]) else 2026
 
     cursor.execute("""
-                   SELECT id, univ, department, major, general_quota, bachelor_quota
+                   SELECT id, univ, department, major, general_quota, bachelor_quota, 
+                          COALESCE(specialized_quota, 0) AS specialized_quota,
+                          COALESCE(rural_quota, 0) AS rural_quota,
+                          COALESCE(opportunity_quota, 0) AS opportunity_quota
                    FROM recruit_quota
                    WHERE year = %s AND univ = %s
                    ORDER BY department DESC, major ASC;
@@ -1439,7 +1443,8 @@ def get_quota_departments(univ: str = "가천대학교"):
                           a.memo,
                           p.department  AS student_dept,
                           COALESCE(p_eng.latest_eng, p.total_score)    AS eng_score,
-                          COALESCE(p_math.latest_math, p.math_total)   AS math_score
+                          COALESCE(p_math.latest_math, p.math_total)   AS math_score,
+                          a.apply_type
                    FROM student_applications a
                             LEFT JOIN (
                         SELECT p1.student_name, p1.department, p1.total_score, p1.math_total
@@ -1521,6 +1526,9 @@ def get_quota_departments(univ: str = "가천대학교"):
         d_major = d[3] if isinstance(d, tuple) else d["major"]
         d_gen = d[4] if isinstance(d, tuple) else d["general_quota"]
         d_bac = d[5] if isinstance(d, tuple) else d["bachelor_quota"]
+        d_spe = d[6] if (isinstance(d, tuple) and len(d) > 6) else (d.get("specialized_quota") or 0)
+        d_rural = d[7] if (isinstance(d, tuple) and len(d) > 7) else (d.get("rural_quota") or 0)
+        d_opp = d[8] if (isinstance(d, tuple) and len(d) > 8) else (d.get("opportunity_quota") or 0)
 
         dept_apps = []
         for app in apps:
@@ -1532,7 +1540,11 @@ def get_quota_departments(univ: str = "가천대학교"):
                 eng = app[6] if isinstance(app, tuple) else app["eng_score"]
                 math = app[7] if isinstance(app, tuple) else app["math_score"]
 
-                apply_type = "학사" if "학사" in s_dept else "일반"
+                custom_type = app[8] if isinstance(app, tuple) else app.get("apply_type")
+                if custom_type and str(custom_type).strip():
+                    apply_type = str(custom_type).strip()
+                else:
+                    apply_type = "학사" if "학사" in s_dept else "일반"
 
                 dept_apps.append({
                     "app_id": app[0] if isinstance(app, tuple) else app["app_id"],
@@ -1572,6 +1584,14 @@ def get_quota_departments(univ: str = "가천대학교"):
                         "major": p_major
                     })
 
+        is_closed = bool(
+            (d_gen is None or d_gen == 0) and
+            (d_bac is None or d_bac == 0) and
+            (d_spe is None or d_spe == 0) and
+            (d_rural is None or d_rural == 0) and
+            (d_opp is None or d_opp == 0)
+        )
+
         result.append({
             "id": d_id,
             "univ": d_univ,
@@ -1579,9 +1599,12 @@ def get_quota_departments(univ: str = "가천대학교"):
             "major": d_major,
             "gen": d_gen,
             "bac": d_bac,
+            "spe": d_spe,
+            "rural": d_rural,
+            "opp": d_opp,
             "applicants": dept_apps,
             "past_admissions": dept_past,
-            "is_closed": bool((d_gen is None or d_gen == 0) and (d_bac is None or d_bac == 0))
+            "is_closed": is_closed
         })
 
     # 5) 현행 모집요강(recruit_quota)에 매칭되지 않은 과거 학과(미모집/개편 학과) 추출
@@ -1914,11 +1937,15 @@ def get_student_applications(student_name: str):
                           q.id                          AS quota_id,
                           COALESCE(q.general_quota, 0)  AS gen_quota,
                           COALESCE(q.bachelor_quota, 0) AS bac_quota,
+                          COALESCE(q.specialized_quota, 0) AS spe_quota,
+                          COALESCE(q.rural_quota, 0)       AS rural_quota,
+                          COALESCE(q.opportunity_quota, 0) AS opp_quota,
                           (SELECT COUNT(*) FROM recruit_quota rq WHERE rq.year = 2026 AND rq.univ = a.univ) AS univ_quota_count,
                           COALESCE(a.stage1_result, '대기') AS stage1_result,
                           COALESCE(a.final_result, '대기')  AS final_result,
                           a.waitlist_no,
-                          COALESCE(a.is_enrolled, 0)    AS is_enrolled
+                          COALESCE(a.is_enrolled, 0)    AS is_enrolled,
+                          a.apply_type
                    FROM student_applications a
                             LEFT JOIN recruit_quota q
                                        ON a.year = q.year AND a.univ = q.univ AND a.major = q.major
@@ -1935,10 +1962,19 @@ def get_student_applications(student_name: str):
         q_id = r[4] if isinstance(r, tuple) else r["quota_id"]
         g_quota = r[5] if isinstance(r, tuple) else r["gen_quota"]
         b_quota = r[6] if isinstance(r, tuple) else r["bac_quota"]
-        u_count = r[7] if isinstance(r, tuple) else r["univ_quota_count"]
+        s_quota = r[7] if isinstance(r, tuple) else r["spe_quota"]
+        r_quota = r[8] if isinstance(r, tuple) else r["rural_quota"]
+        o_quota = r[9] if isinstance(r, tuple) else r["opp_quota"]
+        u_count = r[10] if isinstance(r, tuple) else r["univ_quota_count"]
 
         is_released = bool(u_count and u_count > 0)
-        has_quota = bool((g_quota and g_quota > 0) or (b_quota and b_quota > 0))
+        has_quota = bool(
+            (g_quota and g_quota > 0) or 
+            (b_quota and b_quota > 0) or 
+            (s_quota and s_quota > 0) or 
+            (r_quota and r_quota > 0) or 
+            (o_quota and o_quota > 0)
+        )
         # 대학의 2026 모집요강이 등록되어 있으나 해당 학과가 미선발(정원 0명 또는 미개설)인 경우
         is_closed = bool(is_released and (not q_id or not has_quota))
 
@@ -1949,13 +1985,17 @@ def get_student_applications(student_name: str):
             "memo": r[3] if isinstance(r, tuple) else r["memo"],
             "gen_quota": g_quota,
             "bac_quota": b_quota,
+            "spe_quota": s_quota,
+            "rural_quota": r_quota,
+            "opp_quota": o_quota,
             "is_quota_released": is_released,
             "has_quota": has_quota,
             "is_closed": is_closed,
-            "stage1_result": r[8] if isinstance(r, tuple) else r["stage1_result"],
-            "final_result": r[9] if isinstance(r, tuple) else r["final_result"],
-            "waitlist_no": r[10] if isinstance(r, tuple) else r["waitlist_no"],
-            "is_enrolled": bool(r[11] if isinstance(r, tuple) else r["is_enrolled"])
+            "stage1_result": r[11] if isinstance(r, tuple) else r["stage1_result"],
+            "final_result": r[12] if isinstance(r, tuple) else r["final_result"],
+            "waitlist_no": r[13] if isinstance(r, tuple) else r["waitlist_no"],
+            "is_enrolled": bool(r[14] if isinstance(r, tuple) else r["is_enrolled"]),
+            "apply_type": r[15] if isinstance(r, tuple) else r["apply_type"]
         })
     return cards
 
@@ -1966,17 +2006,19 @@ def add_application(app_data: ApplicationCreate):
     conn = get_db_connection()
     cursor = conn.cursor()
     query = """
-            INSERT INTO student_applications (year, student_name, univ, major, memo)
-            VALUES (2026, %s, %s, %s, %s)
+            INSERT INTO student_applications (year, student_name, univ, major, memo, apply_type)
+            VALUES (2026, %s, %s, %s, %s, %s)
             ON DUPLICATE KEY UPDATE
                 major = VALUES(major),
-                memo = VALUES(memo)
+                memo = VALUES(memo),
+                apply_type = VALUES(apply_type)
             """
     cursor.execute(query, (
         app_data.student_name,
         app_data.univ,
         app_data.major,
-        app_data.memo
+        app_data.memo,
+        app_data.apply_type
     ))
     conn.commit()
     cursor.close()
@@ -2005,6 +2047,7 @@ class ApplicationResultUpdate(BaseModel):
     waitlist_no: Optional[int] = None
     is_enrolled: Optional[bool] = None
     memo: Optional[str] = None
+    apply_type: Optional[str] = None
 
 
 @app.get("/api/applications/results-board")
@@ -2016,7 +2059,7 @@ def get_applications_results_board():
     # 1) 전체 지원 내역 조회 (학생의 최신 계열 정보 서브쿼리로 조인)
     cursor.execute("""
         SELECT 
-            a.id, a.year, a.student_name, a.univ, a.major, a.memo,
+            a.id, a.year, a.student_name, a.univ, a.major, a.memo, a.apply_type,
             COALESCE(a.stage1_result, '대기') AS stage1_result,
             COALESCE(a.final_result, '대기') AS final_result,
             a.waitlist_no,
@@ -2083,7 +2126,7 @@ def update_application_result(app_id: int, payload: ApplicationResultUpdate):
     cursor = conn.cursor(pymysql.cursors.DictCursor)
 
     # 1) 기존 데이터 확인
-    cursor.execute("SELECT id, student_name, year FROM student_applications WHERE id = %s", (app_id,))
+    cursor.execute("SELECT id, student_name, univ, year FROM student_applications WHERE id = %s", (app_id,))
     target = cursor.fetchone()
     if not target:
         cursor.close()
@@ -2092,6 +2135,7 @@ def update_application_result(app_id: int, payload: ApplicationResultUpdate):
 
     student_name = target['student_name']
     year = target['year']
+    univ = target['univ']
 
     # 2) 최종 등록이 True로 설정된 경우, 이 학생의 다른 모든 원서는 is_enrolled = 0 처리
     if payload.is_enrolled is True:
@@ -2125,6 +2169,10 @@ def update_application_result(app_id: int, payload: ApplicationResultUpdate):
         updates.append("memo = %s")
         params.append(payload.memo)
 
+    if payload.apply_type is not None:
+        updates.append("apply_type = %s")
+        params.append(payload.apply_type)
+
     if updates:
         params.append(app_id)
         sql = f"UPDATE student_applications SET {', '.join(updates)} WHERE id = %s"
@@ -2133,6 +2181,7 @@ def update_application_result(app_id: int, payload: ApplicationResultUpdate):
 
     cursor.close()
     conn.close()
+    DEPT_CACHE.pop(univ, None)
 
     return {"status": "success", "message": "결과 상태가 정상적으로 업데이트되었습니다."}
 

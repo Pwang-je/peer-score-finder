@@ -436,11 +436,14 @@
           <thead>
             <tr>
               <th style="width: 65px;" class="text-center">계열</th>
-              <th style="width: 180px;">모집단위 (학과명)</th>
-              <th style="width: 75px;" class="text-center">일반 정원</th>
-              <th style="width: 75px;" class="text-center">학사 정원</th>
+              <th style="width: 170px;">모집단위 (학과명)</th>
+              <th style="width: 65px;" class="text-center">일반 정원</th>
+              <th style="width: 65px;" class="text-center">학사 정원</th>
+              <th style="width: 65px;" class="text-center">특성화</th>
+              <th style="width: 65px;" class="text-center">농어촌</th>
+              <th style="width: 65px;" class="text-center">기회균형</th>
               <th style="min-width: 220px;">지원 명단 (모의고사 성적)</th>
-              <th style="width: 140px;" class="text-center">지원 인원</th>
+              <th style="width: 150px;" class="text-center">지원 인원</th>
               <th style="min-width: 260px;">지난 합격생 이력 (합격년도 / 성적)</th>
             </tr>
           </thead>
@@ -456,6 +459,15 @@
               <td class="text-center" :class="{ 'highlight-bac': dept.bac > 0 && dept.bac <= 2 }">
                 {{ dept.bac > 0 ? dept.bac + '명' : '-' }}
               </td>
+              <td class="text-center" :class="{ 'highlight-spe': dept.spe > 0 }">
+                {{ dept.spe > 0 ? dept.spe + '명' : '-' }}
+              </td>
+              <td class="text-center" :class="{ 'highlight-rural': dept.rural > 0 }">
+                {{ dept.rural > 0 ? dept.rural + '명' : '-' }}
+              </td>
+              <td class="text-center" :class="{ 'highlight-opp': dept.opp > 0 }">
+                {{ dept.opp > 0 ? dept.opp + '명' : '-' }}
+              </td>
               <td>
                 <div v-if="!dept.applicants || dept.applicants.length === 0" class="empty-applicant">
                   -
@@ -466,7 +478,7 @@
                     :key="app.app_id"
                     class="student-tag"
                   >
-                    <span :class="['tag-type', app.type === '학사' ? 'tag-bac' : 'tag-gen']">
+                    <span :class="['tag-type', getTagTypeClass(app.type)]">
                       {{ app.type }}
                     </span>
                     <span class="tag-name">{{ app.student_name }}</span>
@@ -483,7 +495,7 @@
                 <div v-if="dept.applicants && dept.applicants.length > 0" class="count-summary-cell">
                   <span class="total-app-badge">총 {{ dept.applicants.length }}명</span>
                   <span class="sub-app-detail">
-                    (일반 {{ getGenCount(dept) }} / 학사 {{ getBacCount(dept) }})
+                    (일반 {{ getGenCount(dept) }} / 학사 {{ getBacCount(dept) }}<template v-if="getSpeCount(dept) > 0"> / 특성화 {{ getSpeCount(dept) }}</template><template v-if="getRuralCount(dept) > 0"> / 농어촌 {{ getRuralCount(dept) }}</template><template v-if="getOppCount(dept) > 0"> / 기회균형 {{ getOppCount(dept) }}</template>)
                   </span>
                 </div>
                 <span v-else class="zero-app-text">0명</span>
@@ -499,7 +511,7 @@
                     class="past-student-tag"
                   >
                     <span class="tag-year">{{ String(past.year).slice(-2) }}'</span>
-                    <span :class="['tag-type', past.type === '학사' ? 'tag-bac' : 'tag-gen']">
+                    <span :class="['tag-type', getTagTypeClass(past.type)]">
                       {{ past.type }}
                     </span>
                     <span class="tag-name">{{ past.student_name }}</span>
@@ -571,7 +583,7 @@
                         class="past-student-tag"
                       >
                         <span class="tag-year">{{ String(past.year).slice(-2) }}'</span>
-                        <span :class="['tag-type', past.type === '학사' ? 'tag-bac' : 'tag-gen']">
+                        <span :class="['tag-type', getTagTypeClass(past.type)]">
                           {{ past.type }}
                         </span>
                         <span class="tag-name">{{ past.student_name }}</span>
@@ -1152,16 +1164,42 @@
               <div class="major-right">
                 <div class="quota-tag-group">
                   <span
-                    :class="['quota-pill', 'gen', { zero: !d.gen || d.gen == 0 }]"
-                    :title="`일반편입 정원: ${d.gen || 0}명`"
+                    :class="['quota-pill', 'gen', { zero: !d.gen || d.gen == 0, active: getAppliedMajorType(d.univ, d.major) === '일반' }]"
+                    :title="`일반편입 정원: ${d.gen || 0}명 (클릭 시 일반 전형으로 선택)`"
+                    @click.stop="applyWithSpecificType(d, '일반')"
                   >
                     일반 <strong class="num">{{ d.gen || 0 }}</strong>명
                   </span>
                   <span
-                    :class="['quota-pill', 'bac', { zero: !d.bac || d.bac == 0 }]"
-                    :title="`학사편입 정원: ${d.bac || 0}명`"
+                    :class="['quota-pill', 'bac', { zero: !d.bac || d.bac == 0, active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
+                    :title="`학사편입 정원: ${d.bac || 0}명 (클릭 시 학사 전형으로 선택)`"
+                    @click.stop="applyWithSpecificType(d, '학사')"
                   >
                     학사 <strong class="num">{{ d.bac || 0 }}</strong>명
+                  </span>
+                  <span
+                    v-if="d.spe > 0"
+                    :class="['quota-pill', 'spe', { active: getAppliedMajorType(d.univ, d.major) === '특성화' }]"
+                    :title="`특성화고편입 정원: ${d.spe}명 (클릭 시 특성화 전형으로 선택)`"
+                    @click.stop="applyWithSpecificType(d, '특성화')"
+                  >
+                    특성화 <strong class="num">{{ d.spe }}</strong>명
+                  </span>
+                  <span
+                    v-if="d.rural > 0"
+                    :class="['quota-pill', 'rural', { active: getAppliedMajorType(d.univ, d.major) === '농어촌' }]"
+                    :title="`농어촌편입 정원: ${d.rural}명 (클릭 시 농어촌 전형으로 선택)`"
+                    @click.stop="applyWithSpecificType(d, '농어촌')"
+                  >
+                    농어촌 <strong class="num">{{ d.rural }}</strong>명
+                  </span>
+                  <span
+                    v-if="d.opp > 0"
+                    :class="['quota-pill', 'opp', { active: getAppliedMajorType(d.univ, d.major) === '기회균형' }]"
+                    :title="`기회균형편입 정원: ${d.opp}명 (클릭 시 기회균형 전형으로 선택)`"
+                    @click.stop="applyWithSpecificType(d, '기회균형')"
+                  >
+                    기회균형 <strong class="num">{{ d.opp }}</strong>명
                   </span>
                 </div>
                 <span
@@ -1238,7 +1276,7 @@
                           class="past-student-tag mini"
                         >
                           <span class="tag-year">{{ String(past.year).slice(-2) }}'</span>
-                          <span :class="['tag-type', past.type === '학사' ? 'tag-bac' : 'tag-gen']">
+                          <span :class="['tag-type', getTagTypeClass(past.type)]">
                             {{ past.type }}
                           </span>
                           <span class="tag-name">{{ past.student_name }}</span>
@@ -1521,6 +1559,14 @@
                     <div class="card-main-content" @click="jumpToFormUniv(app.univ)" title="클릭 시 좌측에서 해당 대학 열기">
                       <div class="card-top-row">
                         <span class="card-univ-title">{{ app.univ }}</span>
+                        <button
+                          type="button"
+                          :class="['tag-type-badge', getTypeBadgeClass(app.apply_type)]"
+                          @click.stop="cycleApplyType(app)"
+                          title="클릭 시 전형 변경 (일반 ➔ 학사 ➔ 특성화 ➔ 농어촌 ➔ 기회균형)"
+                        >
+                          {{ app.apply_type || '일반' }}
+                        </button>
 
                         <!-- 전형 결과 뱃지 -->
                         <span v-if="app.is_enrolled" class="status-tag enrolled">최종등록</span>
@@ -1593,6 +1639,14 @@
                       <div class="card-main-content" @click="jumpToFormUniv(app.univ)" title="클릭 시 좌측에서 해당 대학 열기">
                         <div class="card-top-row">
                           <span class="card-univ-title">{{ app.univ }}</span>
+                          <button
+                            type="button"
+                            :class="['tag-type-badge', getTypeBadgeClass(app.apply_type)]"
+                            @click.stop="cycleApplyType(app)"
+                            title="클릭 시 전형 변경 (일반 ➔ 학사 ➔ 특성화 ➔ 농어촌 ➔ 기회균형)"
+                          >
+                            {{ app.apply_type || '일반' }}
+                          </button>
 
                           <!-- 전형 결과 뱃지 -->
                           <span v-if="app.is_enrolled" class="status-tag enrolled">최종등록</span>
@@ -1678,6 +1732,14 @@
                       <div class="card-main-content" @click="jumpToFormUniv(app.univ)" title="클릭 시 좌측에서 해당 대학 열기">
                         <div class="card-top-row">
                           <span class="card-univ-title">{{ app.univ }}</span>
+                          <button
+                            type="button"
+                            :class="['tag-type-badge', getTypeBadgeClass(app.apply_type)]"
+                            @click.stop="cycleApplyType(app)"
+                            title="클릭 시 전형 변경 (일반 ➔ 학사 ➔ 특성화 ➔ 농어촌 ➔ 기회균형)"
+                          >
+                            {{ app.apply_type || '일반' }}
+                          </button>
 
                           <!-- 전형 결과 뱃지 -->
                           <span v-if="app.is_enrolled" class="status-tag enrolled">최종등록</span>
@@ -2191,10 +2253,14 @@ const printDisplayList = computed(() => {
   if (printViewMode.value === 'applied') {
     return sortedStudentApplications.value.map((app, idx) => {
       const meta = getUnivMeta(app.univ)
+      let majorLabel = app.major
+      if (app.apply_type && app.apply_type !== '일반' && app.apply_type !== '학사') {
+        majorLabel += ` [${app.apply_type}]`
+      }
       return {
         id: app.id || idx,
         displayUniv: app.univ,
-        displayMajor: app.is_closed ? `${app.major} (올해 미선발)` : app.major,
+        displayMajor: app.is_closed ? `${majorLabel} (올해 미선발)` : majorLabel,
         isApplied: true,
         is_closed: app.is_closed,
         rank: meta.rank
@@ -2210,10 +2276,14 @@ const printDisplayList = computed(() => {
       if (apps.length > 0) {
         apps.forEach(app => {
           matchedAppIds.add(app.id)
+          let majorLabel = app.major
+          if (app.apply_type && app.apply_type !== '일반' && app.apply_type !== '학사') {
+            majorLabel += ` [${app.apply_type}]`
+          }
           result.push({
             id: app.id,
             displayUniv: app.univ,
-            displayMajor: app.is_closed ? `${app.major} (올해 미선발)` : app.major,
+            displayMajor: app.is_closed ? `${majorLabel} (올해 미선발)` : majorLabel,
             isApplied: true,
             is_closed: app.is_closed,
             rank: sIdx
@@ -2411,6 +2481,42 @@ function getGenCount(dept) {
 function getBacCount(dept) {
   if (!dept.applicants) return 0
   return dept.applicants.filter(a => a.type === '학사').length
+}
+
+function getSpeCount(dept) {
+  if (!dept.applicants) return 0
+  return dept.applicants.filter(a => a.type === '특성화').length
+}
+
+function getRuralCount(dept) {
+  if (!dept.applicants) return 0
+  return dept.applicants.filter(a => a.type === '농어촌').length
+}
+
+function getOppCount(dept) {
+  if (!dept.applicants) return 0
+  return dept.applicants.filter(a => a.type === '기회균형').length
+}
+
+function getTagTypeClass(type) {
+  if (type === '특성화') return 'tag-spe'
+  if (type === '농어촌') return 'tag-rural'
+  if (type === '기회균형') return 'tag-opp'
+  if (type === '학사') return 'tag-bac'
+  return 'tag-gen'
+}
+
+function getTypeBadgeClass(type) {
+  if (type === '특성화') return 'type-spe'
+  if (type === '농어촌') return 'type-rural'
+  if (type === '기회균형') return 'type-opp'
+  if (type === '학사') return 'type-bac'
+  return 'type-gen'
+}
+
+function getAppliedMajorType(univ, major) {
+  const found = studentApplications.value.find(a => a.univ === univ && a.major === major)
+  return found ? (found.apply_type || '일반') : null
 }
 
 // 공통 대학 데이터 로더 (캐시 우선 사용 -> 0ms 전환)
@@ -3037,6 +3143,89 @@ async function undoRemoveApplication() {
     undoToast.value.appData = null
   }
 }
+
+async function applyWithSpecificType(deptItem, type) {
+  if (deptItem.is_closed || isSavingApp.value || !selectedStudent.value) return
+
+  const existing = studentApplications.value.find(
+    a => a.univ === deptItem.univ && a.major === deptItem.major
+  )
+
+  if (existing) {
+    if (existing.apply_type === type) {
+      await handleRemoveApplication(existing.id)
+    } else {
+      existing.apply_type = type
+      try {
+        await fetch(`${API_BASE}/api/applications/${existing.id}/result`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ apply_type: type })
+        })
+        delete deptCache[existing.univ]
+        if (selectedUniv.value === existing.univ) await fetchUnivDepartments(true)
+      } catch (err) {
+        console.error('전형 변경 실패:', err)
+      }
+    }
+    return
+  }
+
+  isSavingApp.value = true
+  try {
+    const res = await fetch(`${API_BASE}/api/applications`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        student_name: selectedStudent.value,
+        univ: deptItem.univ,
+        major: deptItem.major,
+        apply_type: type
+      })
+    })
+    if (res.ok) {
+      delete deptCache[deptItem.univ]
+      await fetchStudentApplications()
+      if (selectedUniv.value === deptItem.univ) await fetchUnivDepartments(true)
+    }
+  } catch (err) {
+    console.error('원서 추가 실패:', err)
+  } finally {
+    isSavingApp.value = false
+  }
+}
+
+async function cycleApplyType(app) {
+  const current = app.apply_type || '일반'
+  let next = '학사'
+  if (current === '일반') {
+    next = '학사'
+  } else if (current === '학사') {
+    next = '특성화'
+  } else if (current === '특성화') {
+    next = '농어촌'
+  } else if (current === '농어촌') {
+    next = '기회균형'
+  } else {
+    next = '일반'
+  }
+
+  app.apply_type = next
+  try {
+    await fetch(`${API_BASE}/api/applications/${app.id}/result`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ apply_type: next })
+    })
+    delete deptCache[app.univ]
+    if (selectedUniv.value === app.univ) {
+      await fetchUnivDepartments(true)
+    }
+  } catch (err) {
+    console.error('전형 변경 실패:', err)
+  }
+}
+
 
 async function uploadQuotaFile() {
   const fileEl = quotaFileInput.value
