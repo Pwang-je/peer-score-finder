@@ -444,15 +444,41 @@
 
 .quota-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .quota-table th {
-  background: #f8fafc;
-  color: #475569;
-  font-weight: 600;
-  padding: 12px 14px;
-  border-bottom: 1px solid #e2e8f0;
+  background: #f1f5f9;
+  color: #334155;
+  font-weight: 700;
+  padding: 11px 12px;
+  border-bottom: 2px solid #cbd5e1;
   text-align: left;
 }
-.quota-table td { padding: 11px 14px; border-bottom: 1px solid #f1f5f9; }
-.row-highlight { background-color: #f8fafc; }
+.quota-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  vertical-align: middle;
+  background-color: #ffffff;
+  transition: background-color 0.12s ease;
+}
+
+/* 일반 행 마우스 호버 */
+.quota-table tbody tr:not(.tab1-college-group-row):not(.row-highlight):hover td {
+  background-color: #f8fafc;
+}
+
+/* 🎯 지원된 학과 행 (row-highlight) : 부드러운 스카이블루 + 확실한 경계 테두리 + 좌측 블루 액센트 바 */
+.quota-table tr.row-highlight td {
+  background-color: #f0f7ff !important;
+  border-bottom: 1px solid #bfdbfe !important;
+}
+.quota-table tr.row-highlight td:first-child {
+  border-left: 3.5px solid #2563eb !important;
+}
+.quota-table tr.row-highlight:hover td {
+  background-color: #dbeafe !important;
+}
+.quota-table tr.row-highlight td.text-dark span {
+  color: #1e40af;
+  font-weight: 800;
+}
 
 .text-center { text-align: center; }
 .font-bold { font-weight: 700; }
@@ -472,6 +498,7 @@
   border-radius: 6px;
   padding: 3px 7px;
   gap: 5px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
 }
 
 .tag-type { font-size: 10px; padding: 1px 5px; border-radius: 3px; font-weight: 700; line-height: 1.2; }
@@ -483,23 +510,106 @@
 .tag-name { font-weight: 700; color: #1e293b; }
 .tag-score { font-size: 11px; color: #0284c7; font-family: monospace; font-weight: 600; }
 
+/* 🌟 탭 1 지난 합격생 2명씩(2열 그리드) 및 더보기/접기 스타일 */
+.th-past-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.btn-toggle-all-past {
+  font-size: 11px;
+  font-weight: 600;
+  color: #2563eb;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  padding: 2px 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+.btn-toggle-all-past:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+
+.past-tag-container {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+}
+
+.past-tag-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 6px;
+  width: 100%;
+}
+
 .past-tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .past-student-tag {
   display: inline-flex;
   align-items: center;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
-  padding: 3px 7px;
-  gap: 5px;
-}
-.tag-year {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  padding: 2.5px 6px;
+  gap: 4px;
   font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+.past-student-tag .tag-year {
+  font-size: 10.5px;
   font-weight: 700;
   color: #0284c7;
   background: #e0f2fe;
-  padding: 1px 5px;
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+.past-student-tag .tag-type {
+  font-size: 9.5px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.past-student-tag .tag-name {
+  font-weight: 700;
+  color: #1e293b;
+  font-size: 11px;
+}
+.past-student-tag .tag-score {
+  font-size: 10.5px;
+  color: #0284c7;
+  font-family: monospace;
+  font-weight: 600;
+}
+
+.btn-past-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  font-size: 11px;
+  font-weight: 600;
+  color: #2563eb;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
   border-radius: 4px;
+  padding: 2.5px 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  margin-top: 2px;
+}
+.btn-past-more:hover {
+  background: #dbeafe;
+  border-color: #93c5fd;
+  color: #1d4ed8;
 }
 
 .count-summary-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; }
@@ -5058,10 +5168,10 @@
    🏛️ Tab 1 테이블 내 계열/단과대 그룹핑 헤더 행 및 뱃지 스타일
    ===================================================================== */
 .tab1-college-group-row td {
-  background: #f8fafc !important;
+  background: #f1f5f9 !important;
   padding: 8px 16px !important;
-  border-top: 2px solid #e2e8f0 !important;
-  border-bottom: 1px solid #cbd5e1 !important;
+  border-top: 2px solid #cbd5e1 !important;
+  border-bottom: 2px solid #cbd5e1 !important;
 }
 
 .tab1-college-header-content {

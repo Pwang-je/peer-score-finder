@@ -505,7 +505,19 @@
               <th style="width: 65px;" class="text-center">특성화</th>
               <th style="min-width: 220px;">지원 명단 (모의고사 성적)</th>
               <th style="width: 150px;" class="text-center">지원 인원</th>
-              <th style="min-width: 260px;">지난 합격생 이력 (합격년도 / 성적)</th>
+              <th style="min-width: 310px; width: 330px;">
+                <div class="th-past-header">
+                  <span>지난 합격생 이력</span>
+                  <button
+                    type="button"
+                    class="btn-toggle-all-past"
+                    @click="toggleAllPastExpanded"
+                    :title="isAllPastExpanded ? '모든 학과 지난 합격생 기본 2명으로 접기' : '모든 학과 지난 합격생 전체 펼치기'"
+                  >
+                    {{ isAllPastExpanded ? '전체 접기' : '전체 펼치기' }}
+                  </button>
+                </div>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -649,24 +661,39 @@
                 <div v-if="!dept.past_admissions || dept.past_admissions.length === 0" class="empty-applicant">
                   -
                 </div>
-                <div v-else class="past-tag-list">
-                  <div
-                    v-for="(past, pIdx) in dept.past_admissions"
-                    :key="pIdx"
-                    class="past-student-tag"
-                  >
-                    <span class="tag-year">{{ String(past.year).slice(-2) }}'</span>
-                    <span :class="['tag-type', getTagTypeClass(past.type)]">
-                      {{ past.type }}
-                    </span>
-                    <span class="tag-name">{{ past.student_name }}</span>
-                    <span class="tag-score">
-                      <template v-if="past.eng && past.eng !== '-'">영{{ past.eng }}</template>
-                      <template v-if="past.eng && past.eng !== '-' && past.math && past.math !== '-' && Number(past.math) > 0"> / </template>
-                      <template v-if="past.math && past.math !== '-' && Number(past.math) > 0">수{{ past.math }}</template>
-                      <template v-if="(!past.eng || past.eng === '-') && (!past.math || past.math === '-' || Number(past.math) <= 0)">-</template>
-                    </span>
+                <div v-else class="past-tag-container">
+                  <div class="past-tag-grid">
+                    <div
+                      v-for="(past, pIdx) in getVisiblePastAdmissions(dept)"
+                      :key="pIdx"
+                      class="past-student-tag"
+                    >
+                      <span class="tag-year">{{ String(past.year).slice(-2) }}'</span>
+                      <span :class="['tag-type', getTagTypeClass(past.type)]">
+                        {{ past.type }}
+                      </span>
+                      <span class="tag-name">{{ past.student_name }}</span>
+                      <span class="tag-score">
+                        <template v-if="past.eng && past.eng !== '-'">영{{ past.eng }}</template>
+                        <template v-if="past.eng && past.eng !== '-' && past.math && past.math !== '-' && Number(past.math) > 0"> / </template>
+                        <template v-if="past.math && past.math !== '-' && Number(past.math) > 0">수{{ past.math }}</template>
+                        <template v-if="(!past.eng || past.eng === '-') && (!past.math || past.math === '-' || Number(past.math) <= 0)">-</template>
+                      </span>
+                    </div>
                   </div>
+                  <button
+                    v-if="dept.past_admissions && dept.past_admissions.length > 2"
+                    type="button"
+                    class="btn-past-more"
+                    @click.stop="toggleExpandPast(dept.id)"
+                  >
+                    <template v-if="isPastExpanded(dept.id)">
+                      접기 ▲
+                    </template>
+                    <template v-else>
+                      +{{ dept.past_admissions.length - 2 }}명 더보기 (총 {{ dept.past_admissions.length }}명) ▼
+                    </template>
+                  </button>
                 </div>
               </td>
             </tr>
@@ -722,24 +749,39 @@
                   <td class="text-center text-muted">선발 없음</td>
                   <td>
                     <div v-if="!dept.past_admissions || dept.past_admissions.length === 0" class="empty-applicant">-</div>
-                    <div v-else class="past-tag-list">
-                      <div
-                        v-for="(past, pIdx) in dept.past_admissions"
-                        :key="pIdx"
-                        class="past-student-tag"
-                      >
-                        <span class="tag-year">{{ String(past.year).slice(-2) }}'</span>
-                        <span :class="['tag-type', getTagTypeClass(past.type)]">
-                          {{ past.type }}
-                        </span>
-                        <span class="tag-name">{{ past.student_name }}</span>
-                        <span class="tag-score">
-                          <template v-if="past.eng && past.eng !== '-'">영{{ past.eng }}</template>
-                          <template v-if="past.eng && past.eng !== '-' && past.math && past.math !== '-' && Number(past.math) > 0"> / </template>
-                          <template v-if="past.math && past.math !== '-' && Number(past.math) > 0">수{{ past.math }}</template>
-                          <template v-if="(!past.eng || past.eng === '-') && (!past.math || past.math === '-' || Number(past.math) <= 0)">-</template>
-                        </span>
+                    <div v-else class="past-tag-container">
+                      <div class="past-tag-grid">
+                        <div
+                          v-for="(past, pIdx) in getVisiblePastAdmissions(dept)"
+                          :key="pIdx"
+                          class="past-student-tag"
+                        >
+                          <span class="tag-year">{{ String(past.year).slice(-2) }}'</span>
+                          <span :class="['tag-type', getTagTypeClass(past.type)]">
+                            {{ past.type }}
+                          </span>
+                          <span class="tag-name">{{ past.student_name }}</span>
+                          <span class="tag-score">
+                            <template v-if="past.eng && past.eng !== '-'">영{{ past.eng }}</template>
+                            <template v-if="past.eng && past.eng !== '-' && past.math && past.math !== '-' && Number(past.math) > 0"> / </template>
+                            <template v-if="past.math && past.math !== '-' && Number(past.math) > 0">수{{ past.math }}</template>
+                            <template v-if="(!past.eng || past.eng === '-') && (!past.math || past.math === '-' || Number(past.math) <= 0)">-</template>
+                          </span>
+                        </div>
                       </div>
+                      <button
+                        v-if="dept.past_admissions && dept.past_admissions.length > 2"
+                        type="button"
+                        class="btn-past-more"
+                        @click.stop="toggleExpandPast(dept.id)"
+                      >
+                        <template v-if="isPastExpanded(dept.id)">
+                          접기 ▲
+                        </template>
+                        <template v-else>
+                          +{{ dept.past_admissions.length - 2 }}명 더보기 (총 {{ dept.past_admissions.length }}명) ▼
+                        </template>
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -2247,6 +2289,40 @@ const univSearchKeyword = ref('')
 const selectedUniv = ref('가천대학교')
 const deptFilter = ref('ALL')
 const departmentRows = ref([])
+
+// 🌟 탭 1 지난 합격생 펼치기/접기 상태 관리
+const expandedPastDepts = ref(new Set())
+const isAllPastExpanded = ref(false)
+
+function isPastExpanded(deptId) {
+  if (isAllPastExpanded.value) return true
+  return expandedPastDepts.value.has(deptId)
+}
+
+function toggleExpandPast(deptId) {
+  if (expandedPastDepts.value.has(deptId)) {
+    expandedPastDepts.value.delete(deptId)
+  } else {
+    expandedPastDepts.value.add(deptId)
+  }
+  expandedPastDepts.value = new Set(expandedPastDepts.value)
+}
+
+function toggleAllPastExpanded() {
+  isAllPastExpanded.value = !isAllPastExpanded.value
+  if (!isAllPastExpanded.value) {
+    expandedPastDepts.value.clear()
+    expandedPastDepts.value = new Set()
+  }
+}
+
+function getVisiblePastAdmissions(dept) {
+  if (!dept || !dept.past_admissions) return []
+  if (dept.past_admissions.length <= 2 || isPastExpanded(dept.id)) {
+    return dept.past_admissions
+  }
+  return dept.past_admissions.slice(0, 2)
+}
 
 // 최신 2026/2027 모집요강 등록 대학 상태 및 판별 함수
 const newUnivList = ref([])
