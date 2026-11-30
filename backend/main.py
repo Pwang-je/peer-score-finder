@@ -1429,7 +1429,8 @@ def get_quota_departments(univ: str = "가천대학교"):
                           COALESCE(rural_quota, 0) AS rural_quota,
                           COALESCE(opportunity_quota, 0) AS opportunity_quota,
                           college,
-                          COALESCE(bachelor_group_quota, 0) AS bachelor_group_quota
+                          COALESCE(bachelor_group_quota, 0) AS bachelor_group_quota,
+                          COALESCE(general_group_quota, 0) AS general_group_quota
                    FROM recruit_quota
                    WHERE year = %s AND univ = %s
                    ORDER BY department DESC, id ASC;
@@ -1533,6 +1534,7 @@ def get_quota_departments(univ: str = "가천대학교"):
         d_opp = d[8] if (isinstance(d, tuple) and len(d) > 8) else (d.get("opportunity_quota") or 0)
         d_college = d[9] if (isinstance(d, tuple) and len(d) > 9) else (d.get("college") if isinstance(d, dict) else None)
         d_group_bac = d[10] if (isinstance(d, tuple) and len(d) > 10) else (d.get("bachelor_group_quota") if isinstance(d, dict) else 0) or 0
+        d_group_gen = d[11] if (isinstance(d, tuple) and len(d) > 11) else (d.get("general_group_quota") if isinstance(d, dict) else 0) or 0
 
         dept_apps = []
         for app in apps:
@@ -1594,8 +1596,32 @@ def get_quota_departments(univ: str = "가천대학교"):
             (d_spe is None or d_spe == 0) and
             (d_rural is None or d_rural == 0) and
             (d_opp is None or d_opp == 0) and
-            (d_group_bac is None or d_group_bac == 0)
+            (d_group_bac is None or d_group_bac == 0) and
+            (d_group_gen is None or d_group_gen == 0)
         )
+
+        # 단과대/계열 전체 단위로 지원한 원생 매칭 (예: 항공대 공과대학 지원생)
+        col_apps = []
+        if d_college:
+            for app in apps:
+                app_major = app[3] if isinstance(app, tuple) else app["major"]
+                if app_major == d_college:
+                    s_name = app[1] if isinstance(app, tuple) else app["student_name"]
+                    s_memo = app[4] if isinstance(app, tuple) else app["memo"]
+                    s_dept = (app[5] if isinstance(app, tuple) else app["student_dept"]) or ""
+                    eng = app[6] if isinstance(app, tuple) else app["eng_score"]
+                    math = app[7] if isinstance(app, tuple) else app["math_score"]
+                    custom_type = app[8] if isinstance(app, tuple) else app.get("apply_type")
+                    apply_type = str(custom_type).strip() if custom_type and str(custom_type).strip() else ("학사" if "학사" in s_dept else "일반")
+                    col_apps.append({
+                        "app_id": app[0] if isinstance(app, tuple) else app["app_id"],
+                        "student_name": s_name,
+                        "type": apply_type,
+                        "dept_full": s_dept,
+                        "eng": format_eng_val(eng),
+                        "math": format_score_val(math),
+                        "memo": s_memo
+                    })
 
         result.append({
             "id": d_id,
@@ -1610,7 +1636,10 @@ def get_quota_departments(univ: str = "가천대학교"):
             "college": d_college,
             "bachelor_group_quota": d_group_bac,
             "is_bachelor_group": bool(d_group_bac > 0 and (d_bac is None or d_bac == 0)),
+            "general_group_quota": d_group_gen,
+            "is_general_group": bool(d_group_gen > 0 and (d_gen is None or d_gen == 0)),
             "applicants": dept_apps,
+            "college_applicants": col_apps,
             "past_admissions": dept_past,
             "is_closed": is_closed
         })
@@ -1706,7 +1735,8 @@ def search_global_majors(keyword: str = "", dept: str = "ALL"):
             COALESCE(rural_quota, 0) AS rural,
             COALESCE(opportunity_quota, 0) AS opp,
             college,
-            COALESCE(bachelor_group_quota, 0) AS bachelor_group_quota
+            COALESCE(bachelor_group_quota, 0) AS bachelor_group_quota,
+            COALESCE(general_group_quota, 0) AS general_group_quota
         FROM recruit_quota
         WHERE year = 2026 AND major LIKE %s
     """
@@ -1747,6 +1777,7 @@ def search_global_majors(keyword: str = "", dept: str = "ALL"):
         opp_val = r.get("opp") or 0
         col_val = r.get("college")
         bg_val = r.get("bachelor_group_quota") or 0
+        gg_val = r.get("general_group_quota") or 0
         p_cnt = past_map.get((r["univ"], r["major"]), 0)
         result.append({
             "id": r["id"],
@@ -1761,8 +1792,10 @@ def search_global_majors(keyword: str = "", dept: str = "ALL"):
             "college": col_val,
             "bachelor_group_quota": bg_val,
             "is_bachelor_group": bool(bg_val > 0 and bac_val == 0),
+            "general_group_quota": gg_val,
+            "is_general_group": bool(gg_val > 0 and gen_val == 0),
             "past_count": p_cnt,
-            "is_closed": bool(gen_val == 0 and bac_val == 0 and spe_val == 0 and rural_val == 0 and opp_val == 0 and bg_val == 0)
+            "is_closed": bool(gen_val == 0 and bac_val == 0 and spe_val == 0 and rural_val == 0 and opp_val == 0 and bg_val == 0 and gg_val == 0)
         })
 
     return result

@@ -509,30 +509,82 @@
             </tr>
           </thead>
           <tbody>
-            <tr
-              v-for="dept in filteredDepartments"
-              :key="dept.id"
-              :class="{ 'row-highlight': dept.applicants && dept.applicants.length > 0 }"
-            >
-              <td class="text-center font-medium">{{ dept.dept }}</td>
-              <td class="font-bold text-dark">
-                <span>{{ dept.major }}</span>
-                <span v-if="dept.college" class="college-sub-tag">{{ dept.college }}</span>
-              </td>
-              <td class="text-center">{{ dept.gen > 0 ? dept.gen + '명' : '' }}</td>
-              <td class="text-center" :class="{ 'highlight-bac': (dept.bac > 0 && dept.bac <= 2) || dept.is_bachelor_group }">
-                <template v-if="dept.bac > 0">{{ dept.bac }}명</template>
-                <template v-else-if="dept.is_bachelor_group || (dept.bachelor_group_quota > 0)">
-                  <span class="badge-tab1-group-bac" :title="`${dept.college || '단과대'} 학사 통합 ${dept.bachelor_group_quota}명 선발`">통합</span>
-                </template>
-                <template v-else></template>
-              </td>
-              <td class="text-center" :class="{ 'highlight-rural': dept.rural > 0 }">
-                {{ dept.rural > 0 ? dept.rural + '명' : '' }}
-              </td>
-              <td class="text-center" :class="{ 'highlight-spe': dept.spe > 0 }">
-                {{ dept.spe > 0 ? dept.spe + '명' : '' }}
-              </td>
+            <template v-for="group in groupedTab1Departments" :key="group.collegeName">
+              <!-- 🏛️ 단과대학/계열 그룹핑 헤더 행 (단과대 구분이 있는 대학) -->
+              <tr v-if="group.college" class="tab1-college-group-row">
+                <td colspan="9">
+                  <div class="tab1-college-header-content">
+                    <div class="tab1-col-left">
+                      <span class="tab1-col-icon"><Building2 :size="13" :stroke-width="2.2" /></span>
+                      <strong class="tab1-col-name">{{ group.college }}</strong>
+                      <span class="tab1-col-count">{{ group.items.length }}개 학과</span>
+                    </div>
+                    <div class="tab1-col-right">
+                      <span v-if="group.general_group_quota > 0" class="tab1-group-quota-badge gen" :title="`${group.college} 일반 광역/통합 ${group.general_group_quota}명 선발`">
+                        일반 광역선발 <strong>{{ group.general_group_quota }}명</strong>
+                      </span>
+                      <span v-if="group.bachelor_group_quota > 0" class="tab1-group-quota-badge bac" :title="`${group.college} 학사 계열통합 ${group.bachelor_group_quota}명 선발`">
+                        <GraduationCap :size="12" />
+                        학사 계열통합 <strong>{{ group.bachelor_group_quota }}명</strong>
+                      </span>
+                      <!-- 단과대 전체 단위로 접수된 지원자 표시 (예: 항공대 공과대학 지원생) -->
+                      <div v-if="group.college_applicants && group.college_applicants.length > 0" class="tab1-col-apps-wrap">
+                        <span class="tab1-col-apps-label">단과대 지원:</span>
+                        <div class="applicant-tag-list inline">
+                          <div
+                            v-for="app in group.college_applicants"
+                            :key="app.app_id"
+                            class="student-tag"
+                          >
+                            <span :class="['tag-type', getTagTypeClass(app.type)]">{{ app.type }}</span>
+                            <span class="tag-name">{{ app.student_name }}</span>
+                            <span class="tag-score">
+                              <template v-if="app.eng && app.eng !== '-'">영{{ app.eng }}</template>
+                              <template v-if="app.eng && app.eng !== '-' && app.math && app.math !== '-' && Number(app.math) > 0"> / </template>
+                              <template v-if="app.math && app.math !== '-' && Number(app.math) > 0">수{{ app.math }}</template>
+                              <template v-if="(!app.eng || app.eng === '-') && (!app.math || app.math === '-' || Number(app.math) <= 0)">-</template>
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+
+              <tr
+                v-for="dept in group.items"
+                :key="dept.id"
+                :class="{ 'row-highlight': dept.applicants && dept.applicants.length > 0 }"
+              >
+                <td class="text-center font-medium">{{ dept.dept }}</td>
+                <td class="font-bold text-dark">
+                  <span>{{ dept.major }}</span>
+                </td>
+                <td class="text-center">
+                  <template v-if="dept.gen > 0">{{ dept.gen }}명</template>
+                  <template v-else-if="dept.is_general_group || (dept.general_group_quota > 0)">
+                    <span class="badge-tab1-group-gen" :title="`${dept.college || '계열'} 일반 광역선발 ${dept.general_group_quota}명`">
+                      통합 {{ dept.general_group_quota }}명
+                    </span>
+                  </template>
+                  <template v-else></template>
+                </td>
+                <td class="text-center" :class="{ 'highlight-bac': (dept.bac > 0 && dept.bac <= 2) || dept.is_bachelor_group }">
+                  <template v-if="dept.bac > 0">{{ dept.bac }}명</template>
+                  <template v-else-if="dept.is_bachelor_group || (dept.bachelor_group_quota > 0)">
+                    <span class="badge-tab1-group-bac" :title="`${dept.college || '단과대'} 학사 통합 ${dept.bachelor_group_quota}명 선발`">
+                      통합 {{ dept.bachelor_group_quota }}명
+                    </span>
+                  </template>
+                  <template v-else></template>
+                </td>
+                <td class="text-center" :class="{ 'highlight-rural': dept.rural > 0 }">
+                  {{ dept.rural > 0 ? dept.rural + '명' : '' }}
+                </td>
+                <td class="text-center" :class="{ 'highlight-spe': dept.spe > 0 }">
+                  {{ dept.spe > 0 ? dept.spe + '명' : '' }}
+                </td>
               <td>
                 <div v-if="!dept.applicants || dept.applicants.length === 0" class="empty-applicant">
                   -
@@ -590,7 +642,8 @@
                 </div>
               </td>
             </tr>
-          </tbody>
+          </template>
+        </tbody>
         </table>
       </div>
 
@@ -1254,10 +1307,13 @@
                   <strong class="college-name">{{ group.college }}</strong>
                   <span class="college-badge">{{ group.majors.length }}개 학과</span>
                 </div>
-                <div v-if="group.bachelor_group_quota > 0" class="college-header-right">
-                  <span class="group-quota-badge">
+                <div v-if="group.general_group_quota > 0 || group.bachelor_group_quota > 0" class="college-header-right">
+                  <span v-if="group.general_group_quota > 0" class="group-quota-badge gen-group" :title="`${group.college} 일반 광역/통합 ${group.general_group_quota}명 선발`">
+                    일반 통합 <strong class="group-quota-num">{{ group.general_group_quota }}명</strong>
+                  </span>
+                  <span v-if="group.bachelor_group_quota > 0" class="group-quota-badge" :title="`${group.college} 학사 통합 ${group.bachelor_group_quota}명 선발`">
                     <GraduationCap :size="12" />
-                    학사 단과대 통합 선발 <strong class="group-quota-num">{{ group.bachelor_group_quota }}명</strong>
+                    학사 통합 <strong class="group-quota-num">{{ group.bachelor_group_quota }}명</strong>
                   </span>
                 </div>
               </div>
@@ -1285,6 +1341,14 @@
                           @click.stop="applyWithSpecificType(d, '일반')"
                         >
                           일반 <strong class="num">{{ d.gen }}</strong>
+                        </span>
+                        <span
+                          v-else-if="d.is_general_group || (d.general_group_quota > 0)"
+                          :class="['quota-pill', 'gen', 'group-pill', { active: getAppliedMajorType(d.univ, d.major) === '일반' }]"
+                          :title="`${d.college || '계열'} 일반편입 통합 ${d.general_group_quota}명 선발 (클릭 시 일반 전형으로 선택)`"
+                          @click.stop="applyWithSpecificType(d, '일반')"
+                        >
+                          일반 <strong class="num">통합</strong>
                         </span>
                         <span v-else class="quota-slot-blank gen" aria-hidden="true"></span>
 
@@ -1336,6 +1400,14 @@
                           @click.stop="applyWithSpecificType(d, '일반')"
                         >
                           일반 <strong class="num">{{ d.gen || 0 }}</strong>명
+                        </span>
+                        <span
+                          v-else-if="d.is_general_group || (d.general_group_quota > 0)"
+                          :class="['quota-pill', 'gen', 'group-pill', { active: getAppliedMajorType(d.univ, d.major) === '일반' }]"
+                          :title="`${d.college || '계열'} 일반편입 통합 ${d.general_group_quota}명 선발`"
+                          @click.stop="applyWithSpecificType(d, '일반')"
+                        >
+                          일반 <strong class="num">통합</strong>
                         </span>
                         <span v-else class="quota-slot-blank gen std" aria-hidden="true"></span>
 
@@ -2570,6 +2642,57 @@ const filteredDepartments = computed(() => {
   return activeDepartments.value
 })
 
+// Tab 1: 단과대학(계열) 존재 여부 및 그룹핑
+const hasCollegesTab1 = computed(() => {
+  return filteredDepartments.value.some(d => !!d.college)
+})
+
+const groupedTab1Departments = computed(() => {
+  if (!hasCollegesTab1.value) {
+    return [{
+      collegeName: 'all',
+      college: null,
+      general_group_quota: 0,
+      bachelor_group_quota: 0,
+      college_applicants: [],
+      items: filteredDepartments.value
+    }]
+  }
+
+  const groups = []
+  const groupMap = new Map()
+
+  filteredDepartments.value.forEach(d => {
+    const colName = d.college || '기타'
+    if (!groupMap.has(colName)) {
+      const g = {
+        collegeName: colName,
+        college: d.college || null,
+        general_group_quota: d.general_group_quota || 0,
+        bachelor_group_quota: d.bachelor_group_quota || 0,
+        college_applicants: d.college_applicants || [],
+        items: []
+      }
+      groupMap.set(colName, g)
+      groups.push(g)
+    } else {
+      const g = groupMap.get(colName)
+      if (!g.general_group_quota && d.general_group_quota) {
+        g.general_group_quota = d.general_group_quota
+      }
+      if (!g.bachelor_group_quota && d.bachelor_group_quota) {
+        g.bachelor_group_quota = d.bachelor_group_quota
+      }
+      if ((!g.college_applicants || g.college_applicants.length === 0) && d.college_applicants && d.college_applicants.length > 0) {
+        g.college_applicants = d.college_applicants
+      }
+    }
+    groupMap.get(colName).items.push(d)
+  })
+
+  return groups
+})
+
 const filteredStudentList = computed(() => {
   const kw = studentSearch.value.trim()
   if (!kw) return studentList.value
@@ -2596,6 +2719,7 @@ const groupedFormMajors = computed(() => {
   if (!hasColleges.value) {
     return [{
       college: null,
+      general_group_quota: 0,
       bachelor_group_quota: 0,
       majors: filteredFormMajors.value
     }]
@@ -2609,6 +2733,7 @@ const groupedFormMajors = computed(() => {
     if (!groupMap.has(colName)) {
       const g = {
         college: colName,
+        general_group_quota: d.general_group_quota || 0,
         bachelor_group_quota: d.bachelor_group_quota || 0,
         majors: []
       }
@@ -2616,6 +2741,9 @@ const groupedFormMajors = computed(() => {
       groups.push(g)
     } else {
       const g = groupMap.get(colName)
+      if (!g.general_group_quota && d.general_group_quota) {
+        g.general_group_quota = d.general_group_quota
+      }
       if (!g.bachelor_group_quota && d.bachelor_group_quota) {
         g.bachelor_group_quota = d.bachelor_group_quota
       }
@@ -2641,6 +2769,7 @@ const trackModalOptions = computed(() => {
   const bacQuota = d.bac ?? d.bac_quota ?? 0
   const ruralQuota = d.rural ?? d.rural_quota ?? 0
   const speQuota = d.spe ?? d.spe_quota ?? 0
+  const groupGenQuota = d.general_group_quota ?? (d.is_general_group ? (d.general_group_quota || 0) : 0)
   const groupBacQuota = d.bachelor_group_quota ?? (d.is_bachelor_group ? (d.bachelor_group_quota || 0) : 0)
 
   if (genQuota > 0) {
@@ -2650,6 +2779,14 @@ const trackModalOptions = computed(() => {
       quota: `${genQuota}명`,
       badgeClass: 'type-gen',
       desc: '일반편입학 전형'
+    })
+  } else if (groupGenQuota > 0 || d.is_general_group) {
+    opts.push({
+      type: '일반',
+      label: '일반편입 (광역선발)',
+      quota: groupGenQuota > 0 ? `${groupGenQuota}명 (광역통합)` : '광역통합',
+      badgeClass: 'type-gen',
+      desc: `${d.college || '계열'} 광역/통합 선발 (입학 후 전공 결정)`
     })
   }
   if (bacQuota > 0) {
@@ -2728,6 +2865,8 @@ function openTrackSelectModalFromApp(app) {
       rural: app.rural_quota ?? 0,
       spe: app.spe_quota ?? 0,
       college: app.college,
+      general_group_quota: app.general_group_quota ?? 0,
+      is_general_group: app.is_general_group,
       bachelor_group_quota: app.bachelor_group_quota ?? 0,
       is_bachelor_group: app.is_bachelor_group,
       is_closed: app.is_closed
@@ -2782,6 +2921,13 @@ function getAvailableTracks(d) {
   const tracks = []
   if (d.gen > 0) {
     tracks.push({ type: '일반', label: '일반', quotaText: `${d.gen}명`, badgeClass: 'type-gen' })
+  } else if (d.is_general_group || (d.general_group_quota > 0)) {
+    tracks.push({
+      type: '일반',
+      label: '일반',
+      quotaText: d.general_group_quota > 0 ? `통합 ${d.general_group_quota}명` : '통합',
+      badgeClass: 'type-gen'
+    })
   }
   if (d.bac > 0) {
     tracks.push({ type: '학사', label: '학사', quotaText: `${d.bac}명`, badgeClass: 'type-bac' })
