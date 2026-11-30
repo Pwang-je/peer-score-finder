@@ -500,12 +500,12 @@
 
 .tag-type { font-size: 10px; padding: 1px 5px; border-radius: 3px; font-weight: 700; line-height: 1.2; }
 .tag-bac { background: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; }
-.tag-gen { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+.tag-gen { background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; }
 .tag-spe { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
 .tag-rural { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
 .tag-opp { background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; }
 .tag-name { font-weight: 700; color: #1e293b; }
-.tag-score { font-size: 11px; color: #0284c7; font-family: monospace; font-weight: 600; }
+.tag-score { font-size: 11px; color: #334155; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", sans-serif; font-weight: 700; white-space: nowrap; }
 
 /* 🌟 탭 1 지난 합격생 2명씩(2열 그리드) 및 더보기/접기 스타일 */
 .th-past-header {
@@ -517,7 +517,7 @@
 .btn-toggle-all-past {
   font-size: 11px;
   font-weight: 600;
-  color: #2563eb;
+  color: #475569;
   background: #ffffff;
   border: 1px solid #cbd5e1;
   border-radius: 4px;
@@ -527,9 +527,9 @@
   transition: all 0.15s ease;
 }
 .btn-toggle-all-past:hover {
-  background: #eff6ff;
-  border-color: #93c5fd;
-  color: #1d4ed8;
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  color: #1e293b;
 }
 
 .past-tag-container {
@@ -541,7 +541,7 @@
 
 .past-tag-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 4px 6px;
   width: 100%;
 }
@@ -551,22 +551,24 @@
   display: inline-flex;
   align-items: center;
   background: #ffffff;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #e2e8f0;
   border-radius: 5px;
-  padding: 2.5px 6px;
+  padding: 3px 6px;
   gap: 4px;
   font-size: 11px;
   white-space: nowrap;
-  overflow: hidden;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  box-sizing: border-box;
 }
 .past-student-tag .tag-year {
   font-size: 10.5px;
   font-weight: 700;
-  color: #0284c7;
-  background: #e0f2fe;
+  color: #475569;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
   padding: 1px 4px;
   border-radius: 3px;
+  flex-shrink: 0;
 }
 .past-student-tag .tag-type {
   font-size: 9.5px;
@@ -574,17 +576,21 @@
   border-radius: 3px;
   font-weight: 700;
   line-height: 1.1;
+  flex-shrink: 0;
 }
 .past-student-tag .tag-name {
   font-weight: 700;
   color: #1e293b;
   font-size: 11px;
+  flex-shrink: 0;
 }
 .past-student-tag .tag-score {
-  font-size: 10.5px;
-  color: #0284c7;
-  font-family: monospace;
-  font-weight: 600;
+  font-size: 11px;
+  color: #334155;
+  font-family: -apple-system, BlinkMacSystemFont, "Pretendard", sans-serif;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .btn-past-more {
@@ -594,14 +600,18 @@
   align-self: flex-start;
   font-size: 11px;
   font-weight: 600;
-  color: #2563eb;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  color: #475569;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
   border-radius: 4px;
   padding: 2.5px 8px;
   cursor: pointer;
   transition: all 0.15s ease;
   margin-top: 2px;
+}
+.btn-past-more:hover {
+  background: #e2e8f0;
+  color: #1e293b;
 }
 .btn-past-more:hover {
   background: #dbeafe;
@@ -2112,9 +2122,9 @@
   font-weight: 800;
 }
 .quota-pill.gen {
-  background: #eff6ff;
-  color: #1d4ed8;
-  border: 1px solid #bfdbfe;
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
 }
 .quota-pill.bac {
   background: #faf5ff;
@@ -2214,9 +2224,9 @@
   border-color: #e9d5ff;
 }
 .tag-type-badge.type-gen {
-  background: #eff6ff;
-  color: #1d4ed8;
-  border-color: #bfdbfe;
+  background: #f1f5f9;
+  color: #334155;
+  border-color: #cbd5e1;
 }
 .tag-type-badge.type-spe {
   background: #ecfdf5;
@@ -2888,33 +2898,33 @@
   transition: background-color 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out;
 }
 
-/* 상향 열 헤더: 단정하고 신뢰감 있는 소프트 인디고 뉘앙스 */
+/* 상향 열 헤더: 눈이 편안한 소프트 라이트 그레이 */
 .matrix-header-col.upward-col {
-  background: #f8faff;
-  border: 1px solid #e0e7ff;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
 }
 
 .matrix-header-col.upward-col:hover {
-  background: #f1f5fd;
-  border-color: #c7d2fe;
+  background: #f1f5f9;
+  border-color: #cbd5e1;
 }
 
 .matrix-header-col.upward-col.is-drag-over {
-  background: #eff6ff;
-  border-color: #6366f1;
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  box-shadow: 0 0 0 2px rgba(148, 163, 184, 0.2);
 }
 
 .matrix-header-col.upward-col .header-col-icon.up {
-  color: #2563eb;
+  color: #475569;
 }
 
 .matrix-header-col.upward-col .column-count-chip.up {
   font-size: 11px;
   font-weight: 700;
-  color: #1d4ed8;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  color: #334155;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
   padding: 0 7px;
   border-radius: 10px;
   line-height: 1.4;
@@ -2922,33 +2932,33 @@
   text-align: center;
 }
 
-/* 하향 열 헤더: 안정적이고 차분한 소프트 세이지/에메랄드 뉘앙스 */
+/* 하향 열 헤더: 눈이 편안한 소프트 라이트 그레이 */
 .matrix-header-col.downward-col {
-  background: #f6fbf8;
-  border: 1px solid #d1fae5;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
 }
 
 .matrix-header-col.downward-col:hover {
-  background: #edf7f1;
-  border-color: #a7f3d0;
+  background: #f1f5f9;
+  border-color: #cbd5e1;
 }
 
 .matrix-header-col.downward-col.is-drag-over {
-  background: #ecfdf5;
-  border-color: #10b981;
-  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  box-shadow: 0 0 0 2px rgba(148, 163, 184, 0.2);
 }
 
 .matrix-header-col.downward-col .header-col-icon.down {
-  color: #059669;
+  color: #475569;
 }
 
 .matrix-header-col.downward-col .column-count-chip.down {
   font-size: 11px;
   font-weight: 700;
-  color: #047857;
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
+  color: #334155;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
   padding: 0 7px;
   border-radius: 10px;
   line-height: 1.4;
@@ -3105,19 +3115,10 @@
   background: #ffffff;
 }
 
-.split-slot.up-slot .app-card.split-card:hover {
-  border-color: #bfdbfe;
-  box-shadow: 0 3px 8px rgba(37, 99, 235, 0.08);
-}
-
-.split-slot.down-slot .app-card.split-card {
-  border: 1px solid #e2e8f0;
-  background: #ffffff;
-}
-
+.split-slot.up-slot .app-card.split-card:hover,
 .split-slot.down-slot .app-card.split-card:hover {
-  border-color: #a7f3d0;
-  box-shadow: 0 3px 8px rgba(16, 185, 129, 0.08);
+  border-color: #cbd5e1;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
 }
 
 /* 반대쪽 빈 슬롯 (클릭 및 드롭존) */
@@ -3132,26 +3133,17 @@
   transition: background-color 150ms ease-out, border-color 150ms ease-out, transform 150ms ease-out, box-shadow 150ms ease-out;
 }
 
-.split-slot.up-slot .empty-tier-slot {
-  border: 1.2px dashed #c7d2fe;
-  background: rgba(240, 244, 255, 0.45);
-}
-
-.split-slot.up-slot .empty-tier-slot:hover {
-  background: #eff6ff;
-  border-color: #93c5fd;
-  box-shadow: 0 1px 3px rgba(37, 99, 235, 0.08);
-}
-
+.split-slot.up-slot .empty-tier-slot,
 .split-slot.down-slot .empty-tier-slot {
-  border: 1.2px dashed #a7f3d0;
-  background: rgba(240, 253, 244, 0.45);
+  border: 1.2px dashed #cbd5e1;
+  background: #fafbfc;
 }
 
+.split-slot.up-slot .empty-tier-slot:hover,
 .split-slot.down-slot .empty-tier-slot:hover {
-  background: #ecfdf5;
-  border-color: #6ee7b7;
-  box-shadow: 0 1px 3px rgba(16, 185, 129, 0.08);
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
 }
 
 .empty-tier-slot:active {
@@ -3188,9 +3180,9 @@
 }
 
 .app-card.is-target-changing {
-  border-color: #3b82f6;
-  background: #eff6ff;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+  border-color: #64748b;
+  background: #f8fafc;
+  box-shadow: 0 0 0 2px rgba(100, 116, 139, 0.15);
 }
 
 .card-drag-handle {
@@ -3399,16 +3391,11 @@
   color: #1e293b;
 }
 
-.split-slot.up-slot .btn-card-shift:hover {
-  background: #ecfdf5;
-  border-color: #a7f3d0;
-  color: #047857;
-}
-
+.split-slot.up-slot .btn-card-shift:hover,
 .split-slot.down-slot .btn-card-shift:hover {
-  background: #eff6ff;
-  border-color: #bfdbfe;
-  color: #1d4ed8;
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #0f172a;
 }
 
 .btn-card-shift:active {

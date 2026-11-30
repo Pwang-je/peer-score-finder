@@ -505,7 +505,7 @@
               <th style="width: 65px;" class="text-center">특성화</th>
               <th style="min-width: 220px;">지원 명단 (모의고사 성적)</th>
               <th style="width: 150px;" class="text-center">지원 인원</th>
-              <th style="min-width: 310px; width: 330px;">
+              <th style="min-width: 440px;">
                 <div class="th-past-header">
                   <span>지난 합격생 이력</span>
                   <button
@@ -736,7 +736,7 @@
                   <th style="width: 65px;" class="text-center">계열</th>
                   <th style="width: 220px;">과거 모집단위 (학과명)</th>
                   <th style="width: 90px;" class="text-center">모집 상태</th>
-                  <th style="min-width: 280px;">지난 합격생 이력 (합격년도 / 전형 / 성적)</th>
+                  <th style="min-width: 440px;">지난 합격생 이력 (합격년도 / 전형 / 성적)</th>
                 </tr>
               </thead>
               <tbody>
