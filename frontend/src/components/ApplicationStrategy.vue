@@ -514,7 +514,7 @@
                     @click="toggleAllPastExpanded"
                     :title="isAllPastExpanded ? '모든 학과 지난 합격생 기본 2명으로 접기' : '모든 학과 지난 합격생 전체 펼치기'"
                   >
-                    {{ isAllPastExpanded ? '전체 접기' : '전체 펼치기' }}
+                    {{ isAllPastExpanded ? '기본 2명으로 접기' : '전체 펼치기' }}
                   </button>
                 </div>
               </th>
@@ -597,7 +597,7 @@
                 :key="dept.id"
                 :class="{ 'row-highlight': dept.applicants && dept.applicants.length > 0 }"
               >
-                <td class="text-center font-medium">{{ dept.dept }}</td>
+                <td class="text-center font-medium" style="white-space: nowrap;">{{ dept.dept }}</td>
                 <td class="font-bold text-dark">
                   <span>{{ dept.major }}</span>
                 </td>
@@ -741,7 +741,7 @@
               </thead>
               <tbody>
                 <tr v-for="dept in closedDepartments" :key="dept.id" class="closed-row">
-                  <td class="text-center font-medium">{{ dept.dept }}</td>
+                  <td class="text-center font-medium" style="white-space: nowrap;">{{ dept.dept }}</td>
                   <td>
                     <strong class="closed-major-title">{{ dept.major }}</strong>
                     <span class="closed-status-pill">현행 미선발</span>
@@ -2290,9 +2290,9 @@ const selectedUniv = ref('가천대학교')
 const deptFilter = ref('ALL')
 const departmentRows = ref([])
 
-// 🌟 탭 1 지난 합격생 펼치기/접기 상태 관리
+// 🌟 탭 1 지난 합격생 펼치기/접기 상태 관리 (접지 않고 기본적으로 모든 지난 합격생이 다 나오도록 기본값 true)
 const expandedPastDepts = ref(new Set())
-const isAllPastExpanded = ref(false)
+const isAllPastExpanded = ref(true)
 
 function isPastExpanded(deptId) {
   if (isAllPastExpanded.value) return true
@@ -2318,7 +2318,7 @@ function toggleAllPastExpanded() {
 
 function getVisiblePastAdmissions(dept) {
   if (!dept || !dept.past_admissions) return []
-  if (dept.past_admissions.length <= 2 || isPastExpanded(dept.id)) {
+  if (isAllPastExpanded.value || isPastExpanded(dept.id) || dept.past_admissions.length <= 2) {
     return dept.past_admissions
   }
   return dept.past_admissions.slice(0, 2)

@@ -1659,7 +1659,8 @@ def get_quota_departments(univ: str = "가천대학교"):
                         })
 
         # 세부전공 자체 과거 합격생이 없고 단과대 단위 합격생이 존재하는 경우 -> 세부전공에도 매핑
-        if len(dept_past) == 0 and len(col_past) > 0:
+        # (단, 한국항공대학교는 단과대학 헤더에만 단독 노출되도록 세부학과 매핑에서 제외)
+        if len(dept_past) == 0 and len(col_past) > 0 and '항공' not in d_univ:
             dept_past = col_past
 
         # 세부전공으로 분리 개편된 이전 단과대 더미 행(정원 0)은 중복 방지를 위해 제외
