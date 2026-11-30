@@ -1336,16 +1336,22 @@ def extract_major_variants(s: str) -> set:
 
 
 def normalize_major_core(s: str) -> str:
-    """특수기호, 공백, 접미어(학전공/공학전공/공학과/학과/학부/전공/과)를 일관 제거한 핵심 키워드 반환"""
+    """특수기호, 공백, 접미어(전공/학부/[과부]) 및 2음절 초과 단어 끝의 '학'/'공' 제거"""
     if not s:
         return ""
     # 1. 특수기호 및 공백 제거
     clean_s = re.sub(r'[*()\[\]·•ㆍ/,\-_~\s]', '', str(s))
     if not clean_s:
         return ""
-    # 2. 끝부분 접미어(학전공|공학전공|공학과|학과|학부|전공|과) 제거
-    core = re.sub(r'(학전공|공학전공|공학과|학과|학부|전공|과)$', '', clean_s)
-    return core if core else clean_s
+    # 2. 전공, 학부, 과, 부 제거 (화학과 -> 화학, 생명공학과 -> 생명공학, 정보통신공학부 -> 정보통신공학)
+    c1 = re.sub(r'(전공|학부|[과부])$', '', clean_s)
+    # 3. 남은 단어에서 끝의 '학'이나 '공' 제거 (길이 > 2인 경우만, 화학/수학/법학 등 2글자 핵심어는 보존)
+    c2 = c1
+    if len(c2) > 2 and c2.endswith('학'):
+        c2 = c2[:-1]
+    if len(c2) > 2 and c2.endswith('공'):
+        c2 = c2[:-1]
+    return c2 if c2 else clean_s
 
 
 def clean_major_name(s: str) -> str:
@@ -1623,6 +1629,43 @@ def get_quota_departments(univ: str = "가천대학교"):
                         "memo": s_memo
                     })
 
+        # 단과대/계열 전체 단위로 합격한 과거 합격생 매칭 (예: 항공대 공과대학/AI융합대학 합격생)
+        col_past = []
+        if d_college:
+            seen_col_past = set()
+            for idx_p, p in enumerate(past_rows):
+                p_year = p[0] if isinstance(p, tuple) else p["year"]
+                p_name = p[1] if isinstance(p, tuple) else p["student_name"]
+                p_major = p[3] if isinstance(p, tuple) else p["major"]
+                p_dept = (p[4] if isinstance(p, tuple) else p["department"]) or ""
+                p_eng = p[5] if isinstance(p, tuple) else p["eng_score"]
+                p_math = p[6] if isinstance(p, tuple) else p["math_score"]
+
+                if is_major_matched(d_college, p_major):
+                    matched_past_indices.add(idx_p)
+                    key = (p_year, p_name)
+                    if key not in seen_col_past:
+                        seen_col_past.add(key)
+                        apply_type = "학사" if "학사" in p_dept else "일반"
+                        col_past.append({
+                            "year": int(p_year),
+                            "student_name": p_name,
+                            "type": apply_type,
+                            "dept_full": p_dept,
+                            "eng": format_eng_val(p_eng),
+                            "math": format_score_val(p_math),
+                            "major": p_major,
+                            "is_college_group": True
+                        })
+
+        # 세부전공 자체 과거 합격생이 없고 단과대 단위 합격생이 존재하는 경우 -> 세부전공에도 매핑
+        if len(dept_past) == 0 and len(col_past) > 0:
+            dept_past = col_past
+
+        # 세부전공으로 분리 개편된 이전 단과대 더미 행(정원 0)은 중복 방지를 위해 제외
+        if is_closed and d_major in ('공과대학', 'AI융합대학', '항공·경영대학'):
+            continue
+
         result.append({
             "id": d_id,
             "univ": d_univ,
@@ -1640,6 +1683,7 @@ def get_quota_departments(univ: str = "가천대학교"):
             "is_general_group": bool(d_group_gen > 0 and (d_gen is None or d_gen == 0)),
             "applicants": dept_apps,
             "college_applicants": col_apps,
+            "college_past_admissions": col_past,
             "past_admissions": dept_past,
             "is_closed": is_closed
         })
@@ -1992,12 +2036,14 @@ def get_student_applications(student_name: str):
                           a.univ,
                           a.major,
                           a.memo,
-                          q.id                          AS quota_id,
-                          COALESCE(q.general_quota, 0)  AS gen_quota,
-                          COALESCE(q.bachelor_quota, 0) AS bac_quota,
-                          COALESCE(q.specialized_quota, 0) AS spe_quota,
-                          COALESCE(q.rural_quota, 0)       AS rural_quota,
-                          COALESCE(q.opportunity_quota, 0) AS opp_quota,
+                          MAX(q.id)                          AS quota_id,
+                          MAX(COALESCE(q.general_quota, 0))  AS gen_quota,
+                          MAX(COALESCE(q.bachelor_quota, 0)) AS bac_quota,
+                          MAX(COALESCE(q.specialized_quota, 0)) AS spe_quota,
+                          MAX(COALESCE(q.rural_quota, 0))       AS rural_quota,
+                          MAX(COALESCE(q.opportunity_quota, 0)) AS opp_quota,
+                          MAX(COALESCE(q.general_group_quota, 0)) AS general_group_quota,
+                          MAX(COALESCE(q.bachelor_group_quota, 0)) AS bachelor_group_quota,
                           (SELECT COUNT(*) FROM recruit_quota rq WHERE rq.year = 2026 AND rq.univ = a.univ) AS univ_quota_count,
                           COALESCE(a.stage1_result, '대기') AS stage1_result,
                           COALESCE(a.final_result, '대기')  AS final_result,
@@ -2006,9 +2052,10 @@ def get_student_applications(student_name: str):
                           a.apply_type
                    FROM student_applications a
                             LEFT JOIN recruit_quota q
-                                       ON a.year = q.year AND a.univ = q.univ AND a.major = q.major
+                                       ON a.year = q.year AND a.univ = q.univ AND (a.major = q.major OR (q.college IS NOT NULL AND a.major = q.college))
                     WHERE a.year = 2026
                       AND a.student_name = %s
+                    GROUP BY a.id
                     ORDER BY a.created_at ASC;
                     """, (student_name,))
     rows = cursor.fetchall()
@@ -2023,7 +2070,9 @@ def get_student_applications(student_name: str):
         s_quota = r[7] if isinstance(r, tuple) else r["spe_quota"]
         r_quota = r[8] if isinstance(r, tuple) else r["rural_quota"]
         o_quota = r[9] if isinstance(r, tuple) else r["opp_quota"]
-        u_count = r[10] if isinstance(r, tuple) else r["univ_quota_count"]
+        gg_quota = r[10] if isinstance(r, tuple) else r["general_group_quota"]
+        bg_quota = r[11] if isinstance(r, tuple) else r["bachelor_group_quota"]
+        u_count = r[12] if isinstance(r, tuple) else r["univ_quota_count"]
 
         is_released = bool(u_count and u_count > 0)
         has_quota = bool(
@@ -2031,7 +2080,9 @@ def get_student_applications(student_name: str):
             (b_quota and b_quota > 0) or 
             (s_quota and s_quota > 0) or 
             (r_quota and r_quota > 0) or 
-            (o_quota and o_quota > 0)
+            (o_quota and o_quota > 0) or
+            (gg_quota and gg_quota > 0) or
+            (bg_quota and bg_quota > 0)
         )
         # 대학의 2026 모집요강이 등록되어 있으나 해당 학과가 미선발(정원 0명 또는 미개설)인 경우
         is_closed = bool(is_released and (not q_id or not has_quota))
@@ -2046,14 +2097,16 @@ def get_student_applications(student_name: str):
             "spe_quota": s_quota,
             "rural_quota": r_quota,
             "opp_quota": o_quota,
+            "general_group_quota": gg_quota,
+            "bachelor_group_quota": bg_quota,
             "is_quota_released": is_released,
             "has_quota": has_quota,
             "is_closed": is_closed,
-            "stage1_result": r[11] if isinstance(r, tuple) else r["stage1_result"],
-            "final_result": r[12] if isinstance(r, tuple) else r["final_result"],
-            "waitlist_no": r[13] if isinstance(r, tuple) else r["waitlist_no"],
-            "is_enrolled": bool(r[14] if isinstance(r, tuple) else r["is_enrolled"]),
-            "apply_type": r[15] if isinstance(r, tuple) else r["apply_type"]
+            "stage1_result": r[13] if isinstance(r, tuple) else r["stage1_result"],
+            "final_result": r[14] if isinstance(r, tuple) else r["final_result"],
+            "waitlist_no": r[15] if isinstance(r, tuple) else r["waitlist_no"],
+            "is_enrolled": bool(r[16] if isinstance(r, tuple) else r["is_enrolled"]),
+            "apply_type": r[17] if isinstance(r, tuple) else r["apply_type"]
         })
     return cards
 

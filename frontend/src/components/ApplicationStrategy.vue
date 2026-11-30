@@ -527,6 +527,12 @@
                         <GraduationCap :size="12" />
                         학사 계열통합 <strong>{{ group.bachelor_group_quota }}명</strong>
                       </span>
+                      <span v-if="group.specialized_quota > 0" class="tab1-group-quota-badge spe" :title="`${group.college} 특성화고교 ${group.specialized_quota}명 선발`">
+                        특성화 <strong>{{ group.specialized_quota }}명</strong>
+                      </span>
+                      <span v-if="group.rural_quota > 0" class="tab1-group-quota-badge rural" :title="`${group.college} 농어촌학생 ${group.rural_quota}명 선발`">
+                        농어촌 <strong>{{ group.rural_quota }}명</strong>
+                      </span>
                       <!-- 단과대 전체 단위로 접수된 지원자 표시 (예: 항공대 공과대학 지원생) -->
                       <div v-if="group.college_applicants && group.college_applicants.length > 0" class="tab1-col-apps-wrap">
                         <span class="tab1-col-apps-label">단과대 지원:</span>
@@ -543,6 +549,28 @@
                               <template v-if="app.eng && app.eng !== '-' && app.math && app.math !== '-' && Number(app.math) > 0"> / </template>
                               <template v-if="app.math && app.math !== '-' && Number(app.math) > 0">수{{ app.math }}</template>
                               <template v-if="(!app.eng || app.eng === '-') && (!app.math || app.math === '-' || Number(app.math) <= 0)">-</template>
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- 단과대 전체 단위 과거 합격생 표시 (예: 항공대 공과대학 합격생들) -->
+                      <div v-if="group.college_past_admissions && group.college_past_admissions.length > 0" class="tab1-col-past-wrap">
+                        <span class="tab1-col-past-label">단과대 과거합격 ({{ group.college_past_admissions.length }}명):</span>
+                        <div class="past-tag-list inline">
+                          <div
+                            v-for="(past, pIdx) in group.college_past_admissions"
+                            :key="pIdx"
+                            class="past-student-tag"
+                          >
+                            <span class="tag-year">{{ String(past.year).slice(-2) }}'</span>
+                            <span :class="['tag-type', getTagTypeClass(past.type)]">{{ past.type }}</span>
+                            <span class="tag-name">{{ past.student_name }}</span>
+                            <span class="tag-score">
+                              <template v-if="past.eng && past.eng !== '-'">영{{ past.eng }}</template>
+                              <template v-if="past.eng && past.eng !== '-' && past.math && past.math !== '-' && Number(past.math) > 0"> / </template>
+                              <template v-if="past.math && past.math !== '-' && Number(past.math) > 0">수{{ past.math }}</template>
+                              <template v-if="(!past.eng || past.eng === '-') && (!past.math || past.math === '-' || Number(past.math) <= 0)">-</template>
                             </span>
                           </div>
                         </div>
@@ -2655,6 +2683,7 @@ const groupedTab1Departments = computed(() => {
       general_group_quota: 0,
       bachelor_group_quota: 0,
       college_applicants: [],
+      college_past_admissions: [],
       items: filteredDepartments.value
     }]
   }
@@ -2670,7 +2699,10 @@ const groupedTab1Departments = computed(() => {
         college: d.college || null,
         general_group_quota: d.general_group_quota || 0,
         bachelor_group_quota: d.bachelor_group_quota || 0,
+        specialized_quota: d.spe || 0,
+        rural_quota: d.rural || 0,
         college_applicants: d.college_applicants || [],
+        college_past_admissions: d.college_past_admissions || [],
         items: []
       }
       groupMap.set(colName, g)
@@ -2683,8 +2715,17 @@ const groupedTab1Departments = computed(() => {
       if (!g.bachelor_group_quota && d.bachelor_group_quota) {
         g.bachelor_group_quota = d.bachelor_group_quota
       }
+      if (!g.specialized_quota && d.spe) {
+        g.specialized_quota = d.spe
+      }
+      if (!g.rural_quota && d.rural) {
+        g.rural_quota = d.rural
+      }
       if ((!g.college_applicants || g.college_applicants.length === 0) && d.college_applicants && d.college_applicants.length > 0) {
         g.college_applicants = d.college_applicants
+      }
+      if ((!g.college_past_admissions || g.college_past_admissions.length === 0) && d.college_past_admissions && d.college_past_admissions.length > 0) {
+        g.college_past_admissions = d.college_past_admissions
       }
     }
     groupMap.get(colName).items.push(d)
