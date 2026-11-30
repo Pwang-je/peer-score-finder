@@ -472,7 +472,7 @@ SET major = TRIM(REPLACE(REPLACE(major, '스마트시티공학부 ', ''), '호�
 WHERE univ = '경기대학교'
   AND (major LIKE '스마트시티공학부 %' OR major LIKE '호텔외식경영학부 %');
 
--- 3) 매칭 누락 여부 최종 검증 SQL
+
 SELECT
     p.student_name,
     p.univ,
@@ -506,13 +506,13 @@ SET year = 2026
 WHERE univ = '국민대학교'
   AND year = 2027;
 
--- 1) 앞의 '전자공학부 ' 제거하여 현행 모집단위명과 일치시키기
+
 UPDATE peer_data
 SET major = '나노·반도체전공'
 WHERE univ = '경기대학교'
   AND major LIKE '%나노·반도체전공%';
 
--- 2) 인문으로 잘못 들어간 행을 자연계열로 보정
+
 UPDATE peer_data
 SET department = '일반자연'
 WHERE univ = '경기대학교'
@@ -559,7 +559,7 @@ SET major = TRIM(REPLACE(REPLACE(REPLACE(major, '건설시스템공학부 ', '')
 WHERE univ = '국민대학교'
   AND (major LIKE '건설시스템공학부 %' OR major LIKE '소프트웨어학부 %' OR major LIKE '인공지능학부 %');
 
--- 건축학부 세부전공 명칭 통일
+
 UPDATE peer_data
 SET major = '건축설계전공(5년제)'
 WHERE univ = '국민대학교'
@@ -570,7 +570,7 @@ SET major = '건축학전공(4년제)'
 WHERE univ = '국민대학교'
   AND major IN ('건축학전공', '건축학부 건축학전공');
 
--- 3) 매칭 누락 여부 최종 검증 SQL
+
 SELECT
     p.student_name,
     p.univ,
@@ -593,3 +593,15 @@ LEFT JOIN recruit_quota rq
  AND REGEXP_REPLACE(REPLACE(REPLACE(REPLACE(p.major, '*', ''), '·', ''), ' ', ''), '(학전공|학과|학부|전공|과)$', '')
    = REGEXP_REPLACE(REPLACE(REPLACE(REPLACE(rq.major, '*', ''), '·', ''), ' ', ''), '(학전공|학과|학부|전공|과)$', '')
 ORDER BY 상태 ASC, p.department, p.major;
+
+
+SELECT
+    student_past_exam_scores.student_name,
+    student_past_exam_scores.univ,
+    student_past_exam_scores.eng_score,
+    student_past_exam_scores.math_score
+FROM student_past_exam_scores
+WHERE student_past_exam_scores.student_name = '하승민' AND student_past_exam_scores.univ = '명지대';
+
+
+
