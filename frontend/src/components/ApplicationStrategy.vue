@@ -505,19 +505,7 @@
               <th style="width: 65px;" class="text-center">특성화</th>
               <th style="min-width: 220px;">지원 명단 (모의고사 성적)</th>
               <th style="width: 150px;" class="text-center">지원 인원</th>
-              <th style="min-width: 440px;">
-                <div class="th-past-header">
-                  <span>지난 합격생 이력</span>
-                  <button
-                    type="button"
-                    class="btn-toggle-all-past"
-                    @click="toggleAllPastExpanded"
-                    :title="isAllPastExpanded ? '모든 학과 지난 합격생 기본 2명으로 접기' : '모든 학과 지난 합격생 전체 펼치기'"
-                  >
-                    {{ isAllPastExpanded ? '기본 2명으로 접기' : '전체 펼치기' }}
-                  </button>
-                </div>
-              </th>
+              <th style="min-width: 440px;">지난 합격생 이력</th>
             </tr>
           </thead>
           <tbody>
@@ -664,7 +652,7 @@
                 <div v-else class="past-tag-container">
                   <div class="past-tag-grid">
                     <div
-                      v-for="(past, pIdx) in getVisiblePastAdmissions(dept)"
+                      v-for="(past, pIdx) in dept.past_admissions"
                       :key="pIdx"
                       class="past-student-tag"
                     >
@@ -681,19 +669,6 @@
                       </span>
                     </div>
                   </div>
-                  <button
-                    v-if="dept.past_admissions && dept.past_admissions.length > 2"
-                    type="button"
-                    class="btn-past-more"
-                    @click.stop="toggleExpandPast(dept.id)"
-                  >
-                    <template v-if="isPastExpanded(dept.id)">
-                      접기 ▲
-                    </template>
-                    <template v-else>
-                      +{{ dept.past_admissions.length - 2 }}명 더보기 (총 {{ dept.past_admissions.length }}명) ▼
-                    </template>
-                  </button>
                 </div>
               </td>
             </tr>
@@ -752,7 +727,7 @@
                     <div v-else class="past-tag-container">
                       <div class="past-tag-grid">
                         <div
-                          v-for="(past, pIdx) in getVisiblePastAdmissions(dept)"
+                          v-for="(past, pIdx) in dept.past_admissions"
                           :key="pIdx"
                           class="past-student-tag"
                         >
@@ -769,19 +744,6 @@
                           </span>
                         </div>
                       </div>
-                      <button
-                        v-if="dept.past_admissions && dept.past_admissions.length > 2"
-                        type="button"
-                        class="btn-past-more"
-                        @click.stop="toggleExpandPast(dept.id)"
-                      >
-                        <template v-if="isPastExpanded(dept.id)">
-                          접기 ▲
-                        </template>
-                        <template v-else>
-                          +{{ dept.past_admissions.length - 2 }}명 더보기 (총 {{ dept.past_admissions.length }}명) ▼
-                        </template>
-                      </button>
                     </div>
                   </td>
                 </tr>
@@ -2289,40 +2251,6 @@ const univSearchKeyword = ref('')
 const selectedUniv = ref('가천대학교')
 const deptFilter = ref('ALL')
 const departmentRows = ref([])
-
-// 🌟 탭 1 지난 합격생 펼치기/접기 상태 관리 (접지 않고 기본적으로 모든 지난 합격생이 다 나오도록 기본값 true)
-const expandedPastDepts = ref(new Set())
-const isAllPastExpanded = ref(true)
-
-function isPastExpanded(deptId) {
-  if (isAllPastExpanded.value) return true
-  return expandedPastDepts.value.has(deptId)
-}
-
-function toggleExpandPast(deptId) {
-  if (expandedPastDepts.value.has(deptId)) {
-    expandedPastDepts.value.delete(deptId)
-  } else {
-    expandedPastDepts.value.add(deptId)
-  }
-  expandedPastDepts.value = new Set(expandedPastDepts.value)
-}
-
-function toggleAllPastExpanded() {
-  isAllPastExpanded.value = !isAllPastExpanded.value
-  if (!isAllPastExpanded.value) {
-    expandedPastDepts.value.clear()
-    expandedPastDepts.value = new Set()
-  }
-}
-
-function getVisiblePastAdmissions(dept) {
-  if (!dept || !dept.past_admissions) return []
-  if (isAllPastExpanded.value || isPastExpanded(dept.id) || dept.past_admissions.length <= 2) {
-    return dept.past_admissions
-  }
-  return dept.past_admissions.slice(0, 2)
-}
 
 // 최신 2026/2027 모집요강 등록 대학 상태 및 판별 함수
 const newUnivList = ref([])

@@ -507,30 +507,7 @@
 .tag-name { font-weight: 700; color: #1e293b; }
 .tag-score { font-size: 11px; color: #334155; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", sans-serif; font-weight: 700; white-space: nowrap; }
 
-/* 🌟 탭 1 지난 합격생 명단: 텍스트에 딱 맞게 정돈된 알약 태그 리스트 */
-.th-past-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.btn-toggle-all-past {
-  font-size: 11px;
-  font-weight: 600;
-  color: #475569;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  border-radius: 4px;
-  padding: 2px 7px;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.15s ease;
-}
-.btn-toggle-all-past:hover {
-  background: #f1f5f9;
-  border-color: #94a3b8;
-  color: #1e293b;
-}
+
 
 .past-tag-container {
   display: flex;
@@ -597,31 +574,7 @@
   flex-shrink: 0;
 }
 
-.btn-past-more {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  align-self: flex-start;
-  font-size: 11px;
-  font-weight: 600;
-  color: #475569;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  border-radius: 4px;
-  padding: 2.5px 8px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  margin-top: 2px;
-}
-.btn-past-more:hover {
-  background: #e2e8f0;
-  color: #1e293b;
-}
-.btn-past-more:hover {
-  background: #dbeafe;
-  border-color: #93c5fd;
-  color: #1d4ed8;
-}
+
 
 .count-summary-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .total-app-badge {
