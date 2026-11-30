@@ -2659,7 +2659,27 @@ async def upload_past_exam_excel(
         if filename.endswith(".csv"):
             df = pd.read_csv(io.BytesIO(content))
         else:
-            df = pd.read_excel(io.BytesIO(content))
+            excel_file = pd.ExcelFile(io.BytesIO(content))
+            # 🌟 여러 시트가 있을 경우 가장 유효한 데이터가 많은 시트 자동 선택
+            target_sheet = excel_file.sheet_names[0]
+            max_valid_count = -1
+            for s_name_cand in excel_file.sheet_names:
+                try:
+                    temp_df = pd.read_excel(excel_file, sheet_name=s_name_cand)
+                    if temp_df.empty:
+                        continue
+                    # 2020~2026 년도 컬럼 확인
+                    y_cols = [c for c in temp_df.columns if re.search(r'(20[12]\d)|\b([12]\d)년|([12]\d)\'', str(c))]
+                    valid_cnt = temp_df[y_cols].notna().sum().sum() if y_cols else len(temp_df)
+                    # 만약 시트 이름이 정확히 '기출성적입력'이고 (2) 같은 복사본이 아니면 가중치 부여
+                    if s_name_cand == '기출성적입력':
+                        valid_cnt += 100
+                    if valid_cnt > max_valid_count:
+                        max_valid_count = valid_cnt
+                        target_sheet = s_name_cand
+                except Exception:
+                    pass
+            df = pd.read_excel(excel_file, sheet_name=target_sheet)
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"엑셀 파일 읽기 실패: {str(e)}")
 
@@ -2701,6 +2721,7 @@ async def upload_past_exam_excel(
     records = []
 
     example_kws = ['[작성예시', '작성예시', '[예시', '예시1', '예시2', '예시3', '예시4', '홍길동', '이순신', '강감찬', '유관순', '영/수 분리 채점', '자연계열 수학만', '인문계열은 과목에', '통합/합산 점수']
+    track_words = ['자연계열', '인문계열', '자연', '인문', '계열', '전체']
 
     if is_wide_year_format:
         # 가로형 년도 컬럼 처리
@@ -2715,7 +2736,8 @@ async def upload_past_exam_excel(
                 continue
 
             s_name = raw_s
-            if not s_name or s_name in ['nan', 'None']:
+            # 학생 이름 자리에 '자연계열', '인문' 등 계열 텍스트가 들어가 있는 경우 기본 학생으로 대체
+            if not s_name or s_name in ['nan', 'None'] or s_name in track_words:
                 s_name = (default_student or "").strip()
             if not s_name:
                 skipped_count += 1
