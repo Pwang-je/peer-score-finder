@@ -1865,26 +1865,26 @@
             <!-- 상단 열 헤더: 화살표 아이콘 및 개수 -->
             <div class="matrix-column-headers">
               <div
-                :class="['matrix-header-col', { 'is-drag-over': dragOverTarget === 'upward' }]"
+                :class="['matrix-header-col', 'upward-col', { 'is-drag-over': dragOverTarget === 'upward' }]"
                 @dragover="onDragOver($event, 'upward')"
                 @dragleave="onDragLeave($event, 'upward')"
                 @drop="onDrop($event, 'upward')"
               >
                 <div class="header-col-title">
-                  <ArrowUp :size="14" :stroke-width="2.2" class="header-col-icon" />
-                  <span class="column-count-chip">{{ upwardApplications.length }}</span>
+                  <ArrowUp :size="14" :stroke-width="2.4" class="header-col-icon up" />
+                  <span class="column-count-chip up">{{ upwardApplications.length }}</span>
                 </div>
               </div>
 
               <div
-                :class="['matrix-header-col', { 'is-drag-over': dragOverTarget === 'downward' }]"
+                :class="['matrix-header-col', 'downward-col', { 'is-drag-over': dragOverTarget === 'downward' }]"
                 @dragover="onDragOver($event, 'downward')"
                 @dragleave="onDragLeave($event, 'downward')"
                 @drop="onDrop($event, 'downward')"
               >
                 <div class="header-col-title">
-                  <ArrowDown :size="14" :stroke-width="2.2" class="header-col-icon" />
-                  <span class="column-count-chip">{{ downwardApplications.length }}</span>
+                  <ArrowDown :size="14" :stroke-width="2.4" class="header-col-icon down" />
+                  <span class="column-count-chip down">{{ downwardApplications.length }}</span>
                 </div>
               </div>
             </div>

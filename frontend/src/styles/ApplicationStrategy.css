@@ -464,16 +464,13 @@
   background-color: #f8fafc;
 }
 
-/* 🎯 지원된 학과 행 (row-highlight) : 부드러운 스카이블루 + 확실한 경계 테두리 + 좌측 블루 액센트 바 */
+/* 🎯 지원된 학과 행 (row-highlight) : 부드러운 스카이블루 + 확실한 경계 테두리 */
 .quota-table tr.row-highlight td {
   background-color: #f0f7ff !important;
   border-bottom: 1px solid #bfdbfe !important;
 }
-.quota-table tr.row-highlight td:first-child {
-  border-left: 3.5px solid #2563eb !important;
-}
 .quota-table tr.row-highlight:hover td {
-  background-color: #dbeafe !important;
+  background-color: #e0f2fe !important;
 }
 .quota-table tr.row-highlight td.text-dark span {
   color: #1e40af;
@@ -841,14 +838,14 @@
   letter-spacing: -0.3px;
 }
 .dept-badge-pill.natural {
-  background: #e0f2fe;
-  color: #0369a1;
-  border: 1px solid #bae6fd;
+  background: #faf5ff;
+  color: #6b21a8;
+  border: 1px solid #e9d5ff;
 }
 .dept-badge-pill.humanities {
-  background: #ffedd5;
-  color: #c2410c;
-  border: 1px solid #fed7aa;
+  background: #eff6ff;
+  color: #1e40af;
+  border: 1px solid #dbeafe;
 }
 
 .test-cnt-badge {
@@ -2030,8 +2027,8 @@
   text-align: center;
   box-sizing: border-box;
 }
-.dept-pill.nat { background: #f3e8ff; color: #7e22ce; }
-.dept-pill.hum { background: #fef3c7; color: #92400e; }
+.dept-pill.nat { background: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; }
+.dept-pill.hum { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
 .major-title {
   font-size: 13.5px;
   font-weight: 700;
@@ -2883,25 +2880,80 @@
 }
 
 .matrix-header-col {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
   border-radius: 8px;
   padding: 8px 12px;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background-color 150ms ease-out, border-color 150ms ease-out;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out, box-shadow 150ms ease-out;
 }
 
-.matrix-header-col:hover {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
+/* 상향 열 헤더: 단정하고 신뢰감 있는 소프트 인디고 뉘앙스 */
+.matrix-header-col.upward-col {
+  background: #f8faff;
+  border: 1px solid #e0e7ff;
 }
 
-.matrix-header-col.is-drag-over {
-  background: #f1f5f9;
-  border-color: #94a3b8;
-  box-shadow: 0 0 0 2px rgba(148, 163, 184, 0.2);
+.matrix-header-col.upward-col:hover {
+  background: #f1f5fd;
+  border-color: #c7d2fe;
+}
+
+.matrix-header-col.upward-col.is-drag-over {
+  background: #eff6ff;
+  border-color: #6366f1;
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+}
+
+.matrix-header-col.upward-col .header-col-icon.up {
+  color: #2563eb;
+}
+
+.matrix-header-col.upward-col .column-count-chip.up {
+  font-size: 11px;
+  font-weight: 700;
+  color: #1d4ed8;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  padding: 0 7px;
+  border-radius: 10px;
+  line-height: 1.4;
+  min-width: 18px;
+  text-align: center;
+}
+
+/* 하향 열 헤더: 안정적이고 차분한 소프트 세이지/에메랄드 뉘앙스 */
+.matrix-header-col.downward-col {
+  background: #f6fbf8;
+  border: 1px solid #d1fae5;
+}
+
+.matrix-header-col.downward-col:hover {
+  background: #edf7f1;
+  border-color: #a7f3d0;
+}
+
+.matrix-header-col.downward-col.is-drag-over {
+  background: #ecfdf5;
+  border-color: #10b981;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+}
+
+.matrix-header-col.downward-col .header-col-icon.down {
+  color: #059669;
+}
+
+.matrix-header-col.downward-col .column-count-chip.down {
+  font-size: 11px;
+  font-weight: 700;
+  color: #047857;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  padding: 0 7px;
+  border-radius: 10px;
+  line-height: 1.4;
+  min-width: 18px;
+  text-align: center;
 }
 
 .header-col-title {
@@ -2911,7 +2963,6 @@
 }
 
 .header-col-icon {
-  color: #64748b;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2972,9 +3023,9 @@
 }
 
 .app-card.unified-card:hover {
-  background: #f8fafc;
+  background: #fafbfc;
   border-color: #cbd5e1;
-  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.06);
 }
 
 .app-card.unified-card .card-idx {
@@ -2982,6 +3033,12 @@
   left: 10px;
   top: 50%;
   transform: translateY(-50%);
+  background: #f1f5f9;
+  color: #475569;
+  border-radius: 4px;
+  padding: 1px 4px;
+  font-size: 10.5px;
+  font-weight: 700;
 }
 
 .app-card.unified-card .card-side-actions {
@@ -3043,28 +3100,58 @@
   box-sizing: border-box;
 }
 
-.split-slot.up-slot .app-card.split-card,
+.split-slot.up-slot .app-card.split-card {
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+
+.split-slot.up-slot .app-card.split-card:hover {
+  border-color: #bfdbfe;
+  box-shadow: 0 3px 8px rgba(37, 99, 235, 0.08);
+}
+
 .split-slot.down-slot .app-card.split-card {
   border: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+
+.split-slot.down-slot .app-card.split-card:hover {
+  border-color: #a7f3d0;
+  box-shadow: 0 3px 8px rgba(16, 185, 129, 0.08);
 }
 
 /* 반대쪽 빈 슬롯 (클릭 및 드롭존) */
 .empty-tier-slot {
   width: 100%;
   min-height: 48px;
-  border: 1px dashed #e2e8f0;
-  background: #fafbfc;
   border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: background-color 150ms ease-out, border-color 150ms ease-out, transform 150ms ease-out;
+  transition: background-color 150ms ease-out, border-color 150ms ease-out, transform 150ms ease-out, box-shadow 150ms ease-out;
 }
 
-.empty-tier-slot:hover {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
+.split-slot.up-slot .empty-tier-slot {
+  border: 1.2px dashed #c7d2fe;
+  background: rgba(240, 244, 255, 0.45);
+}
+
+.split-slot.up-slot .empty-tier-slot:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  box-shadow: 0 1px 3px rgba(37, 99, 235, 0.08);
+}
+
+.split-slot.down-slot .empty-tier-slot {
+  border: 1.2px dashed #a7f3d0;
+  background: rgba(240, 253, 244, 0.45);
+}
+
+.split-slot.down-slot .empty-tier-slot:hover {
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+  box-shadow: 0 1px 3px rgba(16, 185, 129, 0.08);
 }
 
 .empty-tier-slot:active {
@@ -3310,6 +3397,18 @@
   background: #f1f5f9;
   border-color: #cbd5e1;
   color: #1e293b;
+}
+
+.split-slot.up-slot .btn-card-shift:hover {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #047857;
+}
+
+.split-slot.down-slot .btn-card-shift:hover {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
 }
 
 .btn-card-shift:active {
