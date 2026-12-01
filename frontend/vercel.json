@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/secret-past-exam-2026",
+      "destination": "/secret-past-exam-2026.html"
+    }
+  ]
+}
