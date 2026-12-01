@@ -2701,6 +2701,112 @@ def save_student_past_exams_batch(data: PastExamScoreBatchSave):
     }
 
 
+class StudentPortalExamItem(BaseModel):
+    univ: str
+    exam_year: int
+    subject_type: str  # '영어' | '수학' | '영+수'
+    my_score: float
+    eng_score: Optional[float] = None
+    math_score: Optional[float] = None
+    memo: Optional[str] = ""
+
+
+class StudentPortalExamSubmit(BaseModel):
+    student_name: str
+    items: List[StudentPortalExamItem]
+
+
+@app.post("/api/student-portal/past-exams/submit")
+def submit_student_portal_past_exams(data: StudentPortalExamSubmit):
+    """학생 자가 기출 성적 입력 비밀 사이트 전용 저장 API (조회/삭제 불가, 엄격한 학생 명단 검증)"""
+    student_name = (data.student_name or "").strip()
+    if not student_name:
+        raise HTTPException(status_code=400, detail="학생 이름을 정확히 입력하거나 선택해 주세요.")
+
+    if not data.items or len(data.items) == 0:
+        raise HTTPException(status_code=400, detail="저장할 기출 점수를 최소 1개 이상 입력해 주세요.")
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    try:
+        # 등록된 2026 재원생 명단 검증
+        if ALLOWED_STUDENTS:
+            valid_students = set(ALLOWED_STUDENTS)
+        else:
+            cursor.execute("""
+                SELECT DISTINCT student_name
+                FROM peer_data
+                WHERE year = 2026 AND student_name != '' AND student_name IS NOT NULL
+            """)
+            valid_students = {row[0] for row in cursor.fetchall()}
+
+        if student_name not in valid_students:
+            raise HTTPException(
+                status_code=400,
+                detail=f"'{student_name}' 학생은 등록된 재원생 명단에 없습니다. 이름을 잘못 적었는지 확인해 주세요."
+            )
+
+        saved_count = 0
+        for item in data.items:
+            subj = (item.subject_type or "").strip()
+            if subj not in ("영어", "수학", "영+수"):
+                raise HTTPException(status_code=400, detail=f"올바르지 않은 과목 구분입니다: {subj}")
+            if item.exam_year < 2018 or item.exam_year > 2026:
+                raise HTTPException(status_code=400, detail=f"올바르지 않은 기출 연도입니다: {item.exam_year}")
+
+            my_score = float(item.my_score)
+            if my_score < 0 or my_score > 300:
+                raise HTTPException(status_code=400, detail=f"점수 범위(0~300)를 벗어났습니다: {my_score}")
+
+            if subj == "영+수" and my_score == 0 and (item.eng_score or item.math_score):
+                my_score = (item.eng_score or 0) + (item.math_score or 0)
+
+            avg_score = get_official_past_exam_avg(item.univ, item.exam_year)
+            score_gap = None
+            if avg_score is not None and avg_score > 0:
+                score_gap = round(my_score - float(avg_score), 2)
+
+            memo_val = (item.memo or "").strip()[:100]
+
+            cursor.execute("""
+                INSERT INTO student_past_exam_scores
+                (student_name, univ, exam_year, subject_type, my_score, avg_score, score_gap, eng_score, math_score, percentile, memo)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                ON DUPLICATE KEY UPDATE
+                    my_score = VALUES(my_score),
+                    avg_score = VALUES(avg_score),
+                    score_gap = VALUES(score_gap),
+                    eng_score = VALUES(eng_score),
+                    math_score = VALUES(math_score),
+                    memo = CASE WHEN VALUES(memo) != '' THEN VALUES(memo) ELSE memo END,
+                    updated_at = CURRENT_TIMESTAMP;
+            """, (
+                student_name,
+                item.univ.strip(),
+                item.exam_year,
+                subj,
+                my_score,
+                avg_score,
+                score_gap,
+                item.eng_score,
+                item.math_score,
+                "",
+                memo_val
+            ))
+            saved_count += 1
+
+        conn.commit()
+        return {
+            "status": "success",
+            "message": f"{student_name} 학생 기출 성적 {saved_count}건이 성공적으로 저장되었습니다.",
+            "saved_count": saved_count
+        }
+    finally:
+        cursor.close()
+        conn.close()
+
+
 @app.post("/api/student-past-exams/upload-excel")
 async def upload_past_exam_excel(
     file: UploadFile = File(...),
