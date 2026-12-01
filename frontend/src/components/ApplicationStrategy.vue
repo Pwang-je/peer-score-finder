@@ -4311,22 +4311,34 @@ async function uploadQuotaFile() {
 }
 
 // 3-2. 기출문제 성적 API 연동 함수
-async function fetchStudentPastExams() {
-  if (!selectedStudent.value) {
+let lastStrategyPastExamFetchAt = 0
+let strategyPastExamReqSeq = 0
+
+async function fetchStudentPastExams({ quiet = false } = {}) {
+  const targetStudent = selectedStudent.value
+  if (!targetStudent) {
     studentPastExams.value = []
     return
   }
-  isLoadingPastExams.value = true
+  const reqId = ++strategyPastExamReqSeq
+  if (!quiet) {
+    isLoadingPastExams.value = true
+  }
   try {
-    const res = await fetch(`${API_BASE}/api/student-past-exams?student_name=${encodeURIComponent(selectedStudent.value)}`)
+    const res = await fetch(`${API_BASE}/api/student-past-exams?student_name=${encodeURIComponent(targetStudent)}`)
     if (res.ok) {
       const data = await res.json()
-      studentPastExams.value = data.scores || []
+      if (reqId === strategyPastExamReqSeq && selectedStudent.value === targetStudent) {
+        studentPastExams.value = data.scores || []
+        lastStrategyPastExamFetchAt = Date.now()
+      }
     }
   } catch (err) {
     console.error('기출 성적 조회 실패:', err)
   } finally {
-    isLoadingPastExams.value = false
+    if (!quiet && reqId === strategyPastExamReqSeq) {
+      isLoadingPastExams.value = false
+    }
   }
 }
 
@@ -5203,8 +5215,22 @@ function handleStealthKeydown(e) {
   }
 }
 
+function refreshStrategyPastExamsOnFocus() {
+  if (currentTab.value !== 'student' || !selectedStudent.value || isSavingExam.value) return
+  if (Date.now() - lastStrategyPastExamFetchAt < 2500) return
+  fetchStudentPastExams({ quiet: true })
+}
+
+function handleStrategyVisibilityRefresh() {
+  if (!document.hidden) {
+    refreshStrategyPastExamsOnFocus()
+  }
+}
+
 onMounted(async () => {
   window.addEventListener('keydown', handleStealthKeydown)
+  window.addEventListener('focus', refreshStrategyPastExamsOnFocus)
+  document.addEventListener('visibilitychange', handleStrategyVisibilityRefresh)
   isInitialLoading.value = true
   try {
     await Promise.all([
@@ -5219,6 +5245,8 @@ onMounted(async () => {
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleStealthKeydown)
+  window.removeEventListener('focus', refreshStrategyPastExamsOnFocus)
+  document.removeEventListener('visibilitychange', handleStrategyVisibilityRefresh)
 })
 </script>
 

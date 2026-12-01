@@ -42,10 +42,25 @@
           </div>
         </div>
 
-        <!-- 선택된 학생 요약 통계 배지 -->
+        <!-- 선택된 학생 요약 통계 배지 및 최신 점수 새로고침 -->
         <div class="student-summary-pill" v-if="selectedStudent">
           <span class="stu-badge">{{ selectedStudent }} 학생</span>
-          <span class="score-count-badge">등록된 기출 점수: <strong>{{ studentScoreCount }}</strong>건</span>
+          <span class="score-count-badge">
+            등록된 기출 점수:
+            <strong v-if="!isLoadingScores">{{ studentScoreCount }}</strong>
+            <span v-else>조회중...</span>
+            <template v-if="!isLoadingScores">건</template>
+          </span>
+          <button
+            type="button"
+            @click="refreshScoresManually"
+            :disabled="isLoadingScores"
+            class="btn-refresh-scores"
+            title="학생이 비밀 사이트에서 방금 입력한 최신 점수 다시 불러오기"
+          >
+            <RefreshCw :size="13" :stroke-width="2.2" :class="{ spin: isLoadingScores }" />
+            <span>새로고침</span>
+          </button>
         </div>
 
         <!-- 🌟 2020~2026 기출 엑셀 다운로드 / 일괄 등록 버튼 -->
@@ -69,6 +84,15 @@
         </div>
       </div>
     </header>
+
+    <!-- 서버 조회 실패 / Cold start 안내 배너 -->
+    <div v-if="loadError" class="load-error-banner" role="alert">
+      <AlertTriangle :size="16" :stroke-width="2.2" />
+      <span class="load-error-text">{{ loadError }}</span>
+      <button type="button" @click="retryInitialOrScoresLoad" class="btn-retry-load">
+        다시 불러오기
+      </button>
+    </div>
 
     <!-- 🌟 기출 엑셀 일괄 등록 모달 -->
     <div v-if="showExcelUploadModal" class="modal-backdrop" @click.self="showExcelUploadModal = false">
@@ -154,7 +178,7 @@
       <button
         v-for="grp in UNIVERSITY_GROUPS"
         :key="grp.tier"
-        @click="activeTier = grp.tier"
+        @click="selectTier(grp)"
         :class="['tier-tab-btn', { active: activeTier === grp.tier }]"
       >
         <span class="tier-label">{{ grp.tier }}</span>
@@ -457,7 +481,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { Edit3, Save, Check, User, Loader2 } from 'lucide-vue-next'
+import { Edit3, Save, Check, User, Loader2, RefreshCw, AlertTriangle } from 'lucide-vue-next'
 
 const API_BASE = (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'))
   ? 'http://127.0.0.1:8000'
@@ -564,6 +588,11 @@ const rawStudentPastExams = ref([])
 
 // 현재 선택된 대학의 행별 데이터 모델 리스트
 const rows = ref([])
+
+const isLoadingScores = ref(false)
+const loadError = ref('')
+let fetchRequestSeq = 0
+let lastPastExamFetchAt = 0
 
 const isSavingBatch = ref(false)
 const statusMessage = ref('')
@@ -695,16 +724,61 @@ const currentUnivRegisteredCount = computed(() => {
 })
 
 // =========================================================================
-// 4. 초기화 및 학생 성적 데이터 로드
+// 4. 초기화 및 학생 성적 데이터 로드 (자동/수동 새로고침 포함)
 // =========================================================================
 onMounted(async () => {
   window.addEventListener('keydown', handleKeydown)
+  window.addEventListener('focus', handleWindowFocusRefresh)
+  document.addEventListener('visibilitychange', handleVisibilityRefresh)
   await fetchStudentList()
 })
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleKeydown)
+  window.removeEventListener('focus', handleWindowFocusRefresh)
+  document.removeEventListener('visibilitychange', handleVisibilityRefresh)
 })
+
+function handleWindowFocusRefresh() {
+  refreshStudentPastExamsIfSafe()
+}
+
+function handleVisibilityRefresh() {
+  if (!document.hidden) {
+    refreshStudentPastExamsIfSafe()
+  }
+}
+
+function refreshStudentPastExamsIfSafe() {
+  if (!selectedStudent.value) return
+  if (hasModifiedRows.value || isSavingBatch.value || rows.value.some(r => r.isSaving)) return
+  if (Date.now() - lastPastExamFetchAt < 2500) return
+  loadStudentPastExams({ quiet: true })
+}
+
+async function refreshScoresManually() {
+  if (!selectedStudent.value) {
+    await retryInitialOrScoresLoad()
+    return
+  }
+  if (hasModifiedRows.value) {
+    if (!confirm('수정 중인 미저장 점수가 있습니다. 새로고침하면 수정 내용이 초기화될 수 있습니다. 계속하시겠습니까?')) {
+      return
+    }
+  }
+  const ok = await loadStudentPastExams({ force: true })
+  if (ok) {
+    showToast(`✓ ${selectedStudent.value} 학생의 최신 기출 성적을 불러왔습니다.`)
+  }
+}
+
+async function retryInitialOrScoresLoad() {
+  if (studentList.value.length === 0) {
+    await fetchStudentList()
+  } else {
+    await loadStudentPastExams({ force: true })
+  }
+}
 
 function handleKeydown(e) {
   // Ctrl + S (or Cmd + S) 단축키로 전체 저장
@@ -717,40 +791,69 @@ function handleKeydown(e) {
 }
 
 async function fetchStudentList() {
+  loadError.value = ''
   try {
     const res = await fetch(`${API_BASE}/all-students-2026`)
-    if (res.ok) {
-      const data = await res.json()
-      if (Array.isArray(data) && data.length > 0) {
-        studentList.value = data
-        if (!selectedStudent.value) {
-          selectedStudent.value = data[0]
-          await loadStudentPastExams()
-        }
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`)
+    }
+    const data = await res.json()
+    if (Array.isArray(data) && data.length > 0) {
+      studentList.value = data
+      if (!selectedStudent.value) {
+        selectedStudent.value = data[0]
+        await loadStudentPastExams()
       }
+    } else {
+      loadError.value = '등록된 학생 명단을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'
     }
   } catch (err) {
     console.error('학생 명단 로드 오류:', err)
+    loadError.value = '서버에서 학생 명단을 불러오지 못했습니다. (서버가 깨어나는 중일 수 있으니 잠시 후 다시 불러오기를 눌러주세요.)'
   }
 }
 
-async function loadStudentPastExams() {
-  if (!selectedStudent.value) {
+async function loadStudentPastExams({ quiet = false, preserveJustSavedKeys = null } = {}) {
+  const targetStudent = selectedStudent.value
+  if (!targetStudent) {
     rawStudentPastExams.value = []
-    rebuildRows()
-    return
+    loadError.value = ''
+    rebuildRows({ preserveJustSavedKeys })
+    return true
   }
 
+  const reqId = ++fetchRequestSeq
+  if (!quiet) {
+    isLoadingScores.value = true
+  }
+  loadError.value = ''
+
   try {
-    const res = await fetch(`${API_BASE}/api/student-past-exams?student_name=${encodeURIComponent(selectedStudent.value)}`)
-    if (res.ok) {
-      const data = await res.json()
-      rawStudentPastExams.value = data.scores || []
+    const res = await fetch(`${API_BASE}/api/student-past-exams?student_name=${encodeURIComponent(targetStudent)}`)
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`)
     }
+    const data = await res.json()
+    if (reqId !== fetchRequestSeq || selectedStudent.value !== targetStudent) {
+      return false
+    }
+    rawStudentPastExams.value = data.scores || []
+    lastPastExamFetchAt = Date.now()
+    rebuildRows({ preserveJustSavedKeys })
+    return true
   } catch (err) {
     console.error('기출 성적 조회 오류:', err)
+    if (reqId === fetchRequestSeq && !quiet) {
+      loadError.value = `${targetStudent} 학생의 기출 성적을 불러오지 못했습니다. (서버가 깨어나는 중일 수 있으니 다시 불러오기를 눌러주세요.)`
+    }
+    if (reqId === fetchRequestSeq) {
+      rebuildRows({ preserveJustSavedKeys })
+    }
+    return false
   } finally {
-    rebuildRows()
+    if (!quiet && reqId === fetchRequestSeq) {
+      isLoadingScores.value = false
+    }
   }
 }
 
@@ -771,6 +874,13 @@ function onStudentSearchInput() {
 // =========================================================================
 // 5. 현재 대학 및 세션에 따른 테이블 행 구성
 // =========================================================================
+function selectTier(grp) {
+  activeTier.value = grp.tier
+  if (grp.universities.length > 0 && !grp.universities.some(u => u.name === currentUniv.value?.name)) {
+    selectUniversity(grp.universities[0])
+  }
+}
+
 function selectUniversity(univ) {
   currentUniv.value = univ
   activeSessionFilter.value = 'ALL'
@@ -792,7 +902,53 @@ function getUnivKeyForSession(univName, session) {
   return `${univName}(${session})`
 }
 
-function rebuildRows() {
+function isExcludedPastExamUniv(univStr) {
+  return (univStr || '').includes('천안')
+}
+
+function stripCampusSuffix(univStr) {
+  return (univStr || '').trim().replace(/\((서울|글로벌|죽전|ERICA|세종)\)\s*$/i, '').trim()
+}
+
+function matchesSessionlessAlias(normUniv, univName) {
+  if (!normUniv || normUniv.includes('(')) return false
+  if (normUniv === univName) return true
+  const shortBase = univName.replace('대학교', '')
+  if (normUniv === shortBase || normUniv === `${shortBase}대`) return true
+  if (univName === '한국외국어대학교' && (normUniv === '외대' || normUniv === '한국외대')) return true
+  if (univName === '한국항공대학교' && (normUniv === '항공대' || normUniv === '한국항공대')) return true
+  if (univName === '서울시립대학교' && (normUniv === '시립대' || normUniv === '서울시립대')) return true
+  return false
+}
+
+function doesRecordMatchRow(s, univName, session, year, isPrimarySession) {
+  if (Number(s.exam_year) !== year) return false
+  const rawUniv = (s.univ || '').trim()
+  if (!rawUniv || isExcludedPastExamUniv(rawUniv)) return false
+
+  const normUniv = stripCampusSuffix(rawUniv)
+  const univKey = getUnivKeyForSession(univName, session)
+
+  // 1. 정확히 일치 (또는 캠퍼스 표기 제거 후 일치)
+  if (normUniv === univKey) return true
+
+  // 2. 단일(공통) 세션 또는 다중 세션 대학의 첫 번째 기본 세션(예: 가천대 A형, 단국대 오전, 명지대 25+ 오전):
+  //    세션 표기 없이 대학명만 저장된 레코드('가천대학교', '단국대학교(죽전)', '명지대학교')를 기본 세션에 연결
+  if (session === '공통' || isPrimarySession) {
+    if (matchesSessionlessAlias(normUniv, univName)) {
+      return true
+    }
+  }
+
+  // 3. 명지대학교 2024년 이하: DB에 '명지대학교(오전)' 등으로 저장된 경우도 공통 행으로 호환 매칭
+  if (session === '공통' && univName === '명지대학교' && year <= 2024 && normUniv.startsWith('명지대')) {
+    return true
+  }
+
+  return false
+}
+
+function rebuildRows({ preserveJustSavedKeys = null } = {}) {
   if (!currentUniv.value) {
     rows.value = []
     return
@@ -803,49 +959,35 @@ function rebuildRows() {
 
   for (const year of EXAM_YEARS) {
     const sessionsForYear = getSessionsForUnivAndYear(currentUniv.value, year)
-    for (const session of sessionsForYear) {
+    for (let sIdx = 0; sIdx < sessionsForYear.length; sIdx++) {
+      const session = sessionsForYear[sIdx]
       const univKey = getUnivKeyForSession(univName, session)
+      const isPrimarySession = sIdx === 0
 
-      // DB 레코드 매칭: 정확히 일치하거나, 단일 세션 대학인 경우 이름 호환
-      const matchingScores = rawStudentPastExams.value.filter(s => {
-        if (s.exam_year !== year) return false
-        if (s.univ === univKey) return true
-        
-        // 공통 세션인 경우 괄호 없는 이름 매칭 (예: '명지대학교', '명지대')
-        if (session === '공통') {
-          if (s.univ === univName || (!s.univ.includes('(') && s.univ.includes(univName.replace('대학교', '')))) {
-            return true
-          }
-          // 혹시 2024년 이하인데 DB에 '명지대학교(오전)'으로 저장된 경우도 호환 매칭
-          if (univName === '명지대학교' && year <= 2024 && s.univ.startsWith('명지대')) {
-            return true
-          }
-        }
+      // DB 레코드 매칭
+      const matchingScores = rawStudentPastExams.value.filter(s =>
+        doesRecordMatchRow(s, univName, session, year, isPrimarySession)
+      )
 
-        // 명지대학교 2025년도 이상: DB에 세션 없이 '명지대학교'로 저장된 레거시 데이터는 '오전' 세션에 매칭
-        if (univName === '명지대학교' && year >= 2025 && session === '오전') {
-          if (s.univ === '명지대학교' || s.univ === '명지대') {
-            return true
-          }
-        }
+      // 영어, 수학, 영+수 점수 추출 (정확 일치 우선, 영+수 레코드에 내장된 세부점수 폴백)
+      const pickPreferred = (subj) => {
+        const cands = matchingScores.filter(s => s.subject_type === subj)
+        return cands.find(s => s.univ === univKey) || cands[0]
+      }
+      const engRecord = pickPreferred('영어')
+      const mathRecord = pickPreferred('수학')
+      const bothRecord = pickPreferred('영+수')
 
-        return false
-      })
-
-      // 영어, 수학, 영+수 점수 추출
-      const engRecord = matchingScores.find(s => s.subject_type === '영어')
-      const mathRecord = matchingScores.find(s => s.subject_type === '수학')
-      const bothRecord = matchingScores.find(s => s.subject_type === '영+수')
-
-      const engVal = engRecord ? engRecord.my_score : null
-      const mathVal = mathRecord ? mathRecord.my_score : null
+      const engVal = engRecord ? engRecord.my_score : (bothRecord?.eng_score ?? null)
+      const mathVal = mathRecord ? mathRecord.my_score : (bothRecord?.math_score ?? null)
       const bothVal = bothRecord ? bothRecord.my_score : null
 
       // 메모 (우선순위: 영+수 > 영어 > 수학)
       const memoVal = (bothRecord?.memo || engRecord?.memo || mathRecord?.memo || '')
+      const rowKey = `${univKey}_${year}`
 
       newRows.push({
-        key: `${univKey}_${year}`,
+        key: rowKey,
         univName: univName,
         session: session,
         univKey: univKey,
@@ -854,6 +996,12 @@ function rebuildRows() {
         math_score: mathVal,
         both_score: bothVal,
         memo: memoVal,
+        hasEngRow: Boolean(engRecord),
+        hasMathRow: Boolean(mathRecord),
+        hasBothRow: Boolean(bothRecord),
+        engRecordUniv: engRecord?.univ || null,
+        mathRecordUniv: mathRecord?.univ || null,
+        bothRecordUniv: bothRecord?.univ || null,
         // 원본 비교용 스냅샷
         original: {
           eng_score: engVal,
@@ -863,7 +1011,7 @@ function rebuildRows() {
         },
         isModified: false,
         isSaving: false,
-        justSaved: false
+        justSaved: Boolean(preserveJustSavedKeys && preserveJustSavedKeys.has(rowKey))
       })
     }
   }
@@ -922,6 +1070,111 @@ function showToast(msg, type = 'success') {
   }, 4000)
 }
 
+function isValidScoreInput(val) {
+  return val !== null && val !== '' && val !== undefined && !isNaN(Number(val))
+}
+
+function buildSaveItemsForRow(row) {
+  const items = []
+  const hasEng = isValidScoreInput(row.eng_score)
+  const hasMath = isValidScoreInput(row.math_score)
+  const hasBoth = isValidScoreInput(row.both_score)
+
+  const engChanged = Number(row.eng_score ?? '') !== Number(row.original.eng_score ?? '')
+  const mathChanged = Number(row.math_score ?? '') !== Number(row.original.math_score ?? '')
+  const memoChanged = (row.memo || '').trim() !== (row.original.memo || '').trim()
+
+  // 1. 영어
+  if (hasEng) {
+    if (row.hasEngRow || engChanged || !hasBoth) {
+      if (row.engRecordUniv && row.engRecordUniv !== row.univKey) {
+        items.push({
+          univ: row.engRecordUniv,
+          exam_year: row.year,
+          subject_type: '영어',
+          delete: true
+        })
+      }
+      if (row.hasEngRow || engChanged || !hasBoth || memoChanged) {
+        items.push({
+          univ: row.univKey,
+          exam_year: row.year,
+          subject_type: '영어',
+          my_score: Number(row.eng_score),
+          memo: row.memo || ''
+        })
+      }
+    }
+  } else if (row.hasEngRow) {
+    items.push({
+      univ: row.engRecordUniv || row.univKey,
+      exam_year: row.year,
+      subject_type: '영어',
+      delete: true
+    })
+  }
+
+  // 2. 수학
+  if (hasMath) {
+    if (row.hasMathRow || mathChanged || !hasBoth) {
+      if (row.mathRecordUniv && row.mathRecordUniv !== row.univKey) {
+        items.push({
+          univ: row.mathRecordUniv,
+          exam_year: row.year,
+          subject_type: '수학',
+          delete: true
+        })
+      }
+      if (row.hasMathRow || mathChanged || !hasBoth || memoChanged) {
+        items.push({
+          univ: row.univKey,
+          exam_year: row.year,
+          subject_type: '수학',
+          my_score: Number(row.math_score),
+          memo: row.memo || ''
+        })
+      }
+    }
+  } else if (row.hasMathRow) {
+    items.push({
+      univ: row.mathRecordUniv || row.univKey,
+      exam_year: row.year,
+      subject_type: '수학',
+      delete: true
+    })
+  }
+
+  // 3. 영+수
+  if (hasBoth) {
+    if (row.bothRecordUniv && row.bothRecordUniv !== row.univKey) {
+      items.push({
+        univ: row.bothRecordUniv,
+        exam_year: row.year,
+        subject_type: '영+수',
+        delete: true
+      })
+    }
+    items.push({
+      univ: row.univKey,
+      exam_year: row.year,
+      subject_type: '영+수',
+      my_score: Number(row.both_score),
+      eng_score: hasEng ? Number(row.eng_score) : null,
+      math_score: hasMath ? Number(row.math_score) : null,
+      memo: row.memo || ''
+    })
+  } else if (row.hasBothRow) {
+    items.push({
+      univ: row.bothRecordUniv || row.univKey,
+      exam_year: row.year,
+      subject_type: '영+수',
+      delete: true
+    })
+  }
+
+  return items
+}
+
 // 단일 행 저장
 async function saveSingleRow(row) {
   if (!selectedStudent.value) {
@@ -930,66 +1183,7 @@ async function saveSingleRow(row) {
   }
 
   row.isSaving = true
-  const itemsToSave = []
-
-  // 1. 영어
-  if (row.eng_score !== null && row.eng_score !== '' && !isNaN(Number(row.eng_score))) {
-    itemsToSave.push({
-      univ: row.univKey,
-      exam_year: row.year,
-      subject_type: '영어',
-      my_score: Number(row.eng_score),
-      memo: row.memo || ''
-    })
-  } else if (row.original.eng_score !== null && row.original.eng_score !== '') {
-    // 삭제
-    itemsToSave.push({
-      univ: row.univKey,
-      exam_year: row.year,
-      subject_type: '영어',
-      delete: true
-    })
-  }
-
-  // 2. 수학
-  if (row.math_score !== null && row.math_score !== '' && !isNaN(Number(row.math_score))) {
-    itemsToSave.push({
-      univ: row.univKey,
-      exam_year: row.year,
-      subject_type: '수학',
-      my_score: Number(row.math_score),
-      memo: row.memo || ''
-    })
-  } else if (row.original.math_score !== null && row.original.math_score !== '') {
-    // 삭제
-    itemsToSave.push({
-      univ: row.univKey,
-      exam_year: row.year,
-      subject_type: '수학',
-      delete: true
-    })
-  }
-
-  // 3. 영+수
-  if (row.both_score !== null && row.both_score !== '' && !isNaN(Number(row.both_score))) {
-    itemsToSave.push({
-      univ: row.univKey,
-      exam_year: row.year,
-      subject_type: '영+수',
-      my_score: Number(row.both_score),
-      eng_score: row.eng_score !== null && row.eng_score !== '' ? Number(row.eng_score) : null,
-      math_score: row.math_score !== null && row.math_score !== '' ? Number(row.math_score) : null,
-      memo: row.memo || ''
-    })
-  } else if (row.original.both_score !== null && row.original.both_score !== '') {
-    // 삭제
-    itemsToSave.push({
-      univ: row.univKey,
-      exam_year: row.year,
-      subject_type: '영+수',
-      delete: true
-    })
-  }
+  const itemsToSave = buildSaveItemsForRow(row)
 
   if (itemsToSave.length === 0) {
     row.isSaving = false
@@ -1008,18 +1202,16 @@ async function saveSingleRow(row) {
     })
 
     if (res.ok) {
-      row.original = {
-        eng_score: row.eng_score,
-        math_score: row.math_score,
-        both_score: row.both_score,
-        memo: row.memo
-      }
-      row.isModified = false
-      row.justSaved = true
-      setTimeout(() => { row.justSaved = false }, 2500)
+      const savedKey = row.key
       showToast(`✓ ${row.univKey} ${row.year}년도 점수가 성공적으로 저장되었습니다.`)
-      // 백그라운드 갱신
-      fetchStudentPastExamsQuietly()
+      await loadStudentPastExams({
+        quiet: true,
+        preserveJustSavedKeys: new Set([savedKey])
+      })
+      setTimeout(() => {
+        const target = rows.value.find(r => r.key === savedKey)
+        if (target) target.justSaved = false
+      }, 2500)
     } else {
       const err = await res.json()
       alert('저장 실패: ' + (err.detail || '오류가 발생했습니다.'))
@@ -1049,61 +1241,7 @@ async function saveAllForCurrentUniv() {
   const allBatchItems = []
 
   for (const row of modifiedRows) {
-    // 1. 영어
-    if (row.eng_score !== null && row.eng_score !== '' && !isNaN(Number(row.eng_score))) {
-      allBatchItems.push({
-        univ: row.univKey,
-        exam_year: row.year,
-        subject_type: '영어',
-        my_score: Number(row.eng_score),
-        memo: row.memo || ''
-      })
-    } else if (row.original.eng_score !== null && row.original.eng_score !== '') {
-      allBatchItems.push({
-        univ: row.univKey,
-        exam_year: row.year,
-        subject_type: '영어',
-        delete: true
-      })
-    }
-
-    // 2. 수학
-    if (row.math_score !== null && row.math_score !== '' && !isNaN(Number(row.math_score))) {
-      allBatchItems.push({
-        univ: row.univKey,
-        exam_year: row.year,
-        subject_type: '수학',
-        my_score: Number(row.math_score),
-        memo: row.memo || ''
-      })
-    } else if (row.original.math_score !== null && row.original.math_score !== '') {
-      allBatchItems.push({
-        univ: row.univKey,
-        exam_year: row.year,
-        subject_type: '수학',
-        delete: true
-      })
-    }
-
-    // 3. 영+수
-    if (row.both_score !== null && row.both_score !== '' && !isNaN(Number(row.both_score))) {
-      allBatchItems.push({
-        univ: row.univKey,
-        exam_year: row.year,
-        subject_type: '영+수',
-        my_score: Number(row.both_score),
-        eng_score: row.eng_score !== null && row.eng_score !== '' ? Number(row.eng_score) : null,
-        math_score: row.math_score !== null && row.math_score !== '' ? Number(row.math_score) : null,
-        memo: row.memo || ''
-      })
-    } else if (row.original.both_score !== null && row.original.both_score !== '') {
-      allBatchItems.push({
-        univ: row.univKey,
-        exam_year: row.year,
-        subject_type: '영+수',
-        delete: true
-      })
-    }
+    allBatchItems.push(...buildSaveItemsForRow(row))
   }
 
   if (allBatchItems.length === 0) {
@@ -1123,19 +1261,17 @@ async function saveAllForCurrentUniv() {
     })
 
     if (res.ok) {
-      for (const row of modifiedRows) {
-        row.original = {
-          eng_score: row.eng_score,
-          math_score: row.math_score,
-          both_score: row.both_score,
-          memo: row.memo
-        }
-        row.isModified = false
-        row.justSaved = true
-        setTimeout(() => { row.justSaved = false }, 2500)
-      }
+      const savedKeys = new Set(modifiedRows.map(r => r.key))
       showToast(`✓ ${currentUniv.value.name} 기출 성적 ${allBatchItems.length}건이 성공적으로 저장되었습니다.`)
-      fetchStudentPastExamsQuietly()
+      await loadStudentPastExams({
+        quiet: true,
+        preserveJustSavedKeys: savedKeys
+      })
+      setTimeout(() => {
+        for (const r of rows.value) {
+          if (savedKeys.has(r.key)) r.justSaved = false
+        }
+      }, 2500)
     } else {
       const err = await res.json()
       alert('일괄 저장 실패: ' + (err.detail || '오류가 발생했습니다.'))
@@ -1162,19 +1298,6 @@ async function clearRow(row) {
   await saveSingleRow(row)
 }
 
-async function fetchStudentPastExamsQuietly() {
-  if (!selectedStudent.value) return
-  try {
-    const res = await fetch(`${API_BASE}/api/student-past-exams?student_name=${encodeURIComponent(selectedStudent.value)}`)
-    if (res.ok) {
-      const data = await res.json()
-      rawStudentPastExams.value = data.scores || []
-    }
-  } catch (err) {
-    // 조용히 무시
-  }
-}
-
 // =========================================================================
 // 7. 이전 / 다음 대학 탐색 네비게이션
 // =========================================================================
@@ -1197,7 +1320,14 @@ function navigateUniv(delta) {
 // =========================================================================
 function getUnivScoreCount(univName) {
   return rawStudentPastExams.value.filter(s => {
-    return s.univ === univName || s.univ.startsWith(univName + '(')
+    const rawUniv = (s.univ || '').trim()
+    if (!rawUniv || isExcludedPastExamUniv(rawUniv)) return false
+    const normUniv = stripCampusSuffix(rawUniv)
+    return (
+      normUniv === univName ||
+      normUniv.startsWith(univName + '(') ||
+      matchesSessionlessAlias(normUniv, univName)
+    )
   }).length
 }
 
