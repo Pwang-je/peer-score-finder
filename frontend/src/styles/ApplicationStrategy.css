@@ -2009,6 +2009,21 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.major-applicant-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #475569;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  line-height: 1.35;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
 
 .major-right {
   flex-shrink: 0;
@@ -5381,11 +5396,6 @@
   margin-left: 2px;
   color: #94a3b8;
   font-weight: 800;
-}
-
-/* 1단계: 무표시 정렬 시 일반정원/학사정원 헤더에만 본인이 알아볼 수 있는 초미세 밑줄 */
-.col-head.stealth-track-active {
-  box-shadow: inset 0 -1px 0 #cbd5e1;
 }
 
 /* 2단계: 선생님 혼자 볼 때 명확한 순위 뱃지 */

@@ -1493,11 +1493,11 @@
             </div>
             <div v-if="currentUnivHasExtraQuotas" class="label-right-cols extra-cols">
               <span
-                :class="['col-head', 'gen', { 'stealth-track-active': stealthPlacementMode === 1 && placementApplyType === '일반' }]"
+                class="col-head gen"
                 @click="stealthPlacementMode > 0 && setPlacementApplyType('일반')"
               >일반</span>
               <span
-                :class="['col-head', 'bac', { 'stealth-track-active': stealthPlacementMode === 1 && placementApplyType === '학사' }]"
+                class="col-head bac"
                 @click="stealthPlacementMode > 0 && setPlacementApplyType('학사')"
               >학사</span>
               <span class="col-head rural">농어촌</span>
@@ -1507,11 +1507,11 @@
             </div>
             <div v-else class="label-right-cols">
               <span
-                :class="['col-head', 'gen', { 'stealth-track-active': stealthPlacementMode === 1 && placementApplyType === '일반' }]"
+                class="col-head gen"
                 @click="stealthPlacementMode > 0 && setPlacementApplyType('일반')"
               >일반정원</span>
               <span
-                :class="['col-head', 'bac', { 'stealth-track-active': stealthPlacementMode === 1 && placementApplyType === '학사' }]"
+                class="col-head bac"
                 @click="stealthPlacementMode > 0 && setPlacementApplyType('학사')"
               >학사정원</span>
               <span class="col-head past">과거합격</span>
@@ -1631,6 +1631,11 @@
                   <div class="major-left">
                     <span :class="['dept-pill', d.dept === '자연' ? 'nat' : 'hum']">{{ d.dept }}</span>
                     <span class="major-title" :title="d.major">{{ d.major }}</span>
+                    <span
+                      v-if="d.applicants && d.applicants.length > 0"
+                      class="major-applicant-pill"
+                      :title="getMajorApplicantTooltip(d)"
+                    >{{ d.applicants.length }}명</span>
                     <span
                       v-if="stealthPlacementMode === 2 && getPlacementRank(d.univ, d.major, d.dept, placementApplyType)"
                       class="placement-rank-pill"
@@ -4762,6 +4767,25 @@ const placementPasteText = ref('')
 const placementReplaceAll = ref(false)
 const isSavingPlacement = ref(false)
 const placementModalStatus = ref('')
+
+function getMajorApplicantTooltip(deptItem) {
+  const apps = deptItem?.applicants || []
+  if (apps.length === 0) return ''
+  const counts = {}
+  apps.forEach(a => {
+    const t = a.type || '일반'
+    counts[t] = (counts[t] || 0) + 1
+  })
+  const order = ['일반', '학사', '농어촌', '특성화', '기회균형']
+  const parts = Object.entries(counts)
+    .sort((a, b) => {
+      const ia = order.indexOf(a[0])
+      const ib = order.indexOf(b[0])
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib)
+    })
+    .map(([t, cnt]) => `${t} ${cnt}`)
+  return `현재 지원 ${apps.length}명 (${parts.join(' · ')})`
+}
 
 function cleanUnivForPlacement(name) {
   if (!name) return ''
