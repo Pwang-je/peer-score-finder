@@ -210,6 +210,13 @@
   box-shadow: 0 0 0 3px rgba(100, 116, 139, 0.12) !important;
 }
 
+.name-text-input:disabled,
+.name-select-dropdown:disabled {
+  background: #f1f5f9;
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
 /* 이름 검증 상태 배너 */
 .identity-status {
   margin-top: 12px;
@@ -236,6 +243,12 @@
   align-items: center;
 }
 
+.identity-status.pending-choice {
+  background: #f8fafc;
+  border: 1.5px solid #94a3b8;
+  color: #334155;
+}
+
 .identity-status.error {
   background: #ffffff;
   border: 1.5px solid #ef4444;
@@ -254,7 +267,8 @@
   gap: 6px;
 }
 
-.error-text {
+.error-text,
+.hint-text {
   margin: 0;
   font-weight: 700;
 }
@@ -283,7 +297,7 @@
   cursor: pointer;
 }
 
-.btn-suggestion-chip:hover {
+.btn-suggestion-chip:hover:not(:disabled) {
   background: #e2e8f0;
   border-color: #94a3b8;
 }
@@ -298,6 +312,7 @@
   margin-bottom: 16px;
   font-size: 13.5px;
   font-weight: 700;
+  flex-wrap: wrap;
 }
 
 .submit-feedback-banner.success {
@@ -312,8 +327,35 @@
   color: #b91c1c;
 }
 
-.btn-close-banner {
+.banner-msg-text {
+  flex: 1;
+  min-width: 220px;
+}
+
+.banner-right-actions {
   margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-finish-clear {
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.btn-finish-clear:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.btn-close-banner {
   border: none;
   background: transparent;
   color: inherit;

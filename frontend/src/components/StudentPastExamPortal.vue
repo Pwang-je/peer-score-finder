@@ -41,6 +41,7 @@
                   @input="onNameInputChange"
                   @blur="onNameInputBlur"
                   @keydown.enter.prevent="onNameEnter"
+                  :disabled="isSubmitting || isLoadingStudents || Boolean(studentLoadError)"
                   placeholder="이름 입력 (예: 홍길동)"
                   autocomplete="off"
                   class="name-text-input"
@@ -49,6 +50,7 @@
                   v-if="nameInput"
                   type="button"
                   @click="clearNameSelection"
+                  :disabled="isSubmitting"
                   class="btn-clear-name"
                   title="입력 지우기"
                   aria-label="입력 지우기"
@@ -68,24 +70,64 @@
                 id="studentNameSelect"
                 v-model="dropdownStudent"
                 @change="onDropdownChange"
+                :disabled="isSubmitting || isLoadingStudents || Boolean(studentLoadError)"
                 class="name-select-dropdown"
               >
-                <option value="">-- 본인 이름을 선택하세요 --</option>
+                <option value="">{{ isLoadingStudents ? '명단 불러오는 중...' : '-- 본인 이름을 선택하세요 --' }}</option>
                 <option v-for="stu in studentList" :key="stu" :value="stu">{{ stu }}</option>
               </select>
             </div>
           </div>
 
+          <!-- 명단 로드 중 / 로드 실패 안내 -->
+          <div v-if="isLoadingStudents" class="identity-status pending">
+            <Loader2 :size="15" class="spin" />
+            <span>학생 명단을 불러오는 중입니다. 잠시만 기다려 주세요...</span>
+          </div>
+
+          <div v-else-if="studentLoadError" class="identity-status error" role="alert">
+            <AlertTriangle :size="17" :stroke-width="2.2" class="error-icon" />
+            <div class="error-content">
+              <p class="error-text">{{ studentLoadError }}</p>
+              <div class="suggestion-row">
+                <button type="button" @click="fetchStudentNamesOnly" class="btn-suggestion-chip">
+                  명단 다시 불러오기
+                </button>
+              </div>
+            </div>
+          </div>
+
           <!-- 이름 확인 성공 배지 -->
-          <div v-if="selectedStudent && !nameError" class="identity-status verified">
+          <div v-else-if="selectedStudent && !nameError" class="identity-status verified">
             <CheckCircle2 :size="16" :stroke-width="2.2" />
             <span>
               <strong>{{ selectedStudent }}</strong> 학생 확인됨 — 아래에서 대학을 선택해 기출 점수를 입력해 주세요.
             </span>
           </div>
 
+          <!-- 이름 중복(접두사 일치) 선택 안내 배너 (예: 김진 vs 김진욱) -->
+          <div v-else-if="nameHint" class="identity-status pending-choice">
+            <User :size="16" :stroke-width="2.1" />
+            <div class="error-content">
+              <p class="hint-text">{{ nameHint }}</p>
+              <div v-if="nameSuggestions.length > 0" class="suggestion-row">
+                <button
+                  v-for="cand in nameSuggestions"
+                  :key="cand"
+                  type="button"
+                  @mousedown.prevent="applySuggestedStudent(cand)"
+                  @click="applySuggestedStudent(cand)"
+                  :disabled="isSubmitting"
+                  class="btn-suggestion-chip"
+                >
+                  {{ cand }} 선택
+                </button>
+              </div>
+            </div>
+          </div>
+
           <!-- 이름 오타 / 미등록 경고 배너 -->
-          <div v-if="nameError" class="identity-status error" role="alert">
+          <div v-else-if="nameError" class="identity-status error" role="alert">
             <AlertTriangle :size="17" :stroke-width="2.2" class="error-icon" />
             <div class="error-content">
               <p class="error-text">{{ nameError }}</p>
@@ -95,7 +137,9 @@
                   v-for="cand in nameSuggestions"
                   :key="cand"
                   type="button"
+                  @mousedown.prevent="applySuggestedStudent(cand)"
                   @click="applySuggestedStudent(cand)"
+                  :disabled="isSubmitting"
                   class="btn-suggestion-chip"
                 >
                   {{ cand }} 선택
@@ -105,7 +149,7 @@
           </div>
 
           <!-- 안내 문구 (아무것도 입력/선택 안했을 때) -->
-          <div v-if="!selectedStudent && !nameError" class="identity-status pending">
+          <div v-else class="identity-status pending">
             <User :size="15" :stroke-width="2" />
             <span>이름을 직접 입력하거나 오른쪽 명단에서 본인 이름을 먼저 선택해 주세요.</span>
           </div>
@@ -116,10 +160,21 @@
       <div v-if="submitBanner.message" :class="['submit-feedback-banner', submitBanner.type]">
         <CheckCircle2 v-if="submitBanner.type === 'success'" :size="18" :stroke-width="2.2" />
         <AlertTriangle v-else :size="18" :stroke-width="2.2" />
-        <span>{{ submitBanner.message }}</span>
-        <button type="button" @click="submitBanner.message = ''" class="btn-close-banner" aria-label="닫기">
-          <X :size="14" />
-        </button>
+        <span class="banner-msg-text">{{ submitBanner.message }}</span>
+        <div class="banner-right-actions">
+          <button
+            v-if="submitBanner.type === 'success' && selectedStudent"
+            type="button"
+            @click="finishAndClearScreen"
+            class="btn-finish-clear"
+            title="공용 PC 사용 시 입력 화면을 비웁니다"
+          >
+            입력 끝내기 (화면 비우기)
+          </button>
+          <button type="button" @click="submitBanner.message = ''" class="btn-close-banner" aria-label="닫기">
+            <X :size="14" />
+          </button>
+        </div>
       </div>
 
       <!-- 3. 점수 입력 메인 영역 (본인 이름이 검증된 경우에만 활성화) -->
@@ -275,6 +330,7 @@
                           max="200"
                           v-model.number="row.eng_score"
                           @input="onScoreChange(row)"
+                          @wheel="$event.target.blur()"
                           placeholder="미응시"
                           class="score-input"
                         />
@@ -292,6 +348,7 @@
                           max="200"
                           v-model.number="row.math_score"
                           @input="onScoreChange(row)"
+                          @wheel="$event.target.blur()"
                           placeholder="미응시"
                           class="score-input"
                         />
@@ -310,6 +367,7 @@
                             max="300"
                             v-model.number="row.both_score"
                             @input="onScoreChange(row)"
+                            @wheel="$event.target.blur()"
                             placeholder="미응시"
                             class="score-input"
                           />
@@ -382,6 +440,7 @@
             v-if="totalPendingCount > 0"
             type="button"
             @click="resetAllDrafts"
+            :disabled="isSubmitting"
             class="btn-reset-draft"
           >
             입력 비우기
@@ -400,11 +459,17 @@
       </div>
 
       <!-- 4. 최종 확인 모달 (이름 실수 방지 + 제출 내역 점검) -->
-      <div v-if="showConfirmModal" class="modal-backdrop" @click.self="showConfirmModal = false">
+      <div v-if="showConfirmModal" class="modal-backdrop" @click.self="!isSubmitting && (showConfirmModal = false)">
         <div class="modal-card">
           <div class="modal-header">
             <h3>기출 점수 저장 최종 확인</h3>
-            <button type="button" @click="showConfirmModal = false" class="modal-close-btn" aria-label="닫기">
+            <button
+              type="button"
+              @click="showConfirmModal = false"
+              :disabled="isSubmitting"
+              class="modal-close-btn"
+              aria-label="닫기"
+            >
               <X :size="16" />
             </button>
           </div>
@@ -429,7 +494,7 @@
             </div>
           </div>
           <div class="modal-footer">
-            <button type="button" @click="showConfirmModal = false" class="btn-modal-cancel">다시 수정하기</button>
+            <button type="button" @click="showConfirmModal = false" :disabled="isSubmitting" class="btn-modal-cancel">다시 수정하기</button>
             <button type="button" @click="submitAllPendingScores" :disabled="isSubmitting" class="btn-modal-confirm">
               <Loader2 v-if="isSubmitting" class="spin" :size="14" />
               <span>{{ isSubmitting ? '저장 중...' : '네, 맞습니다. DB에 저장하기' }}</span>
@@ -534,12 +599,15 @@ const EXAM_YEARS = [2026, 2025, 2024, 2023, 2022, 2021, 2020]
 
 // 학생 명단 (오직 이름 목록만 로드 — 기존 성적은 절대 조회하지 않음)
 const studentList = ref([])
+const isLoadingStudents = ref(true)
+const studentLoadError = ref('')
 const nameInputEl = ref(null)
 const nameInput = ref('')
 const dropdownStudent = ref('')
 const selectedStudent = ref('')
 
 const nameError = ref('')
+const nameHint = ref('')
 const nameSuggestions = ref([])
 
 const activeTier = ref('서성한')
@@ -560,16 +628,24 @@ onMounted(async () => {
 })
 
 async function fetchStudentNamesOnly() {
+  isLoadingStudents.value = true
+  studentLoadError.value = ''
   try {
     const res = await fetch(`${API_BASE}/all-students-2026`)
-    if (res.ok) {
-      const data = await res.json()
-      if (Array.isArray(data)) {
-        studentList.value = data
-      }
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`)
+    }
+    const data = await res.json()
+    if (Array.isArray(data) && data.length > 0) {
+      studentList.value = data
+    } else {
+      throw new Error('Empty roster')
     }
   } catch (err) {
     console.error('학생 명단 로드 오류:', err)
+    studentLoadError.value = '서버에서 학생 명단을 불러오지 못했습니다. (서버가 깨어나는 중일 수 있으니 잠시 후 다시 시도해 주세요.)'
+  } finally {
+    isLoadingStudents.value = false
   }
 }
 
@@ -578,7 +654,7 @@ function focusNameInput() {
 }
 
 // =========================================================================
-// 학생 이름 입력 / 선택 및 오타 경고 검증
+// 학생 이름 입력 / 선택 및 오타 경고 · 데이터 유실 방지 검증
 // =========================================================================
 function findMatchingSuggestions(raw) {
   const q = raw.trim().toLowerCase()
@@ -586,30 +662,50 @@ function findMatchingSuggestions(raw) {
   return studentList.value.filter(s => {
     const base = s.split('_')[0].toLowerCase()
     return s.toLowerCase().includes(q) || q.includes(base)
-  }).slice(0, 5)
+  }).slice(0, 6)
+}
+
+function confirmDiscardPendingIfNeeded(actionLabel = '다른 학생으로 변경') {
+  if (selectedStudent.value && totalPendingCount.value > 0) {
+    return confirm(
+      `현재 '${selectedStudent.value}' 학생으로 작성 중인 점수 ${totalPendingCount.value}건이 아직 DB에 저장되지 않았습니다.\n${actionLabel}하면 입력한 내용이 초기화됩니다. 계속하시겠습니까?`
+    )
+  }
+  return true
+}
+
+function wipeStudentSessionState() {
+  draftStore.value = new Map()
+  selectedStudent.value = ''
+  dropdownStudent.value = ''
+  rows.value = []
+  showConfirmModal.value = false
 }
 
 function switchActiveStudent(newName) {
-  if (selectedStudent.value === newName) return
+  if (isSubmitting.value) return false
+  if (selectedStudent.value === newName) {
+    nameError.value = ''
+    nameHint.value = ''
+    nameSuggestions.value = []
+    return true
+  }
 
   // 작성 중인 미저장 데이터가 있는 경우 안내
-  if (selectedStudent.value && totalPendingCount.value > 0) {
-    const ok = confirm(
-      `현재 ${selectedStudent.value} 학생으로 작성 중인 점수 ${totalPendingCount.value}건이 아직 저장되지 않았습니다.\n다른 학생으로 변경하면 입력한 내용이 초기화됩니다. 변경하시겠습니까?`
-    )
-    if (!ok) {
-      dropdownStudent.value = selectedStudent.value
-      nameInput.value = selectedStudent.value
-      return false
-    }
+  if (!confirmDiscardPendingIfNeeded('다른 학생으로 변경')) {
+    dropdownStudent.value = selectedStudent.value
+    nameInput.value = selectedStudent.value
+    return false
   }
 
   // 보안 및 데이터 격리를 위해 이전 학생의 모든 로컬 입력/상태 즉시 파기
+  showConfirmModal.value = false
   draftStore.value = new Map()
   selectedStudent.value = newName
   dropdownStudent.value = newName
   nameInput.value = newName
   nameError.value = ''
+  nameHint.value = ''
   nameSuggestions.value = []
   submitBanner.value = { message: '', type: 'success' }
   rebuildRows()
@@ -617,35 +713,46 @@ function switchActiveStudent(newName) {
 }
 
 function onNameInputChange() {
+  if (isSubmitting.value || isLoadingStudents.value || studentLoadError.value) return
+
   const trimmed = nameInput.value.trim()
   submitBanner.value = { message: '', type: 'success' }
 
+  // 이미 확정된 학생이 있는데 입력창을 수정/삭제한 경우: 미저장 점수가 실수로 날아가지 않도록 보호
+  if (selectedStudent.value && trimmed !== selectedStudent.value) {
+    if (!confirmDiscardPendingIfNeeded('이름 입력을 변경')) {
+      nameInput.value = selectedStudent.value
+      dropdownStudent.value = selectedStudent.value
+      return
+    }
+    wipeStudentSessionState()
+  }
+
   if (!trimmed) {
     nameError.value = ''
+    nameHint.value = ''
     nameSuggestions.value = []
     if (selectedStudent.value) {
-      draftStore.value = new Map()
-      selectedStudent.value = ''
-      dropdownStudent.value = ''
-      rows.value = []
+      wipeStudentSessionState()
     }
     return
   }
 
-  // 정확히 일치하는 학생 찾기
+  // 정확히 일치하는 학생 찾기 (단, '김진' vs '김진욱'처럼 더 긴 이름이 있으면 바로 잠그지 않음)
   const exactMatch = studentList.value.find(s => s === trimmed)
   if (exactMatch) {
+    const hasLongerSibling = studentList.value.some(s => s !== exactMatch && s.startsWith(exactMatch))
+    if (hasLongerSibling) {
+      nameError.value = ''
+      nameSuggestions.value = findMatchingSuggestions(trimmed)
+      nameHint.value = `'${trimmed}' 외에 비슷한 이름이 있습니다. 아래 버튼을 누르거나 나머지 글자를 마저 입력해 주세요.`
+      return
+    }
     switchActiveStudent(exactMatch)
     return
   }
 
-  // 아직 일치하지 않음: 기존 선택 해제
-  if (selectedStudent.value) {
-    draftStore.value = new Map()
-    selectedStudent.value = ''
-    dropdownStudent.value = ''
-    rows.value = []
-  }
+  nameHint.value = ''
 
   // 명단에 해당 문자열로 시작하는 학생이 전혀 없으면 즉시 오타 경고 표시
   const hasPrefixMatch = studentList.value.some(s => s.startsWith(trimmed))
@@ -660,17 +767,35 @@ function onNameInputChange() {
 }
 
 function onNameInputBlur() {
+  if (isSubmitting.value || isLoadingStudents.value || studentLoadError.value) return
+
   const trimmed = nameInput.value.trim()
-  if (!trimmed) return
+  if (!trimmed) {
+    nameError.value = ''
+    nameHint.value = ''
+    return
+  }
 
   const exactMatch = studentList.value.find(s => s === trimmed)
   if (!exactMatch) {
+    nameHint.value = ''
     nameSuggestions.value = findMatchingSuggestions(trimmed)
     nameError.value = `'${trimmed}'은(는) 등록된 학생 명단과 일치하지 않습니다. 정확한 이름을 입력하거나 명단에서 선택해 주세요.`
+  } else if (selectedStudent.value !== exactMatch) {
+    // 접두사 겹침('김진' vs '김진욱') 상태에서 포커스가 빠져도 선택 버튼을 명확히 유지
+    const hasLongerSibling = studentList.value.some(s => s !== exactMatch && s.startsWith(exactMatch))
+    if (hasLongerSibling) {
+      nameSuggestions.value = findMatchingSuggestions(trimmed)
+      nameHint.value = `'${trimmed}' 학생이 맞다면 아래에서 본인을 선택해 주세요.`
+    } else {
+      switchActiveStudent(exactMatch)
+    }
   }
 }
 
 function onNameEnter() {
+  if (isSubmitting.value || isLoadingStudents.value || studentLoadError.value) return
+
   const trimmed = nameInput.value.trim()
   if (!trimmed) {
     nameError.value = '본인 이름을 입력하거나 명단에서 선택해 주세요.'
@@ -680,12 +805,17 @@ function onNameEnter() {
   if (exactMatch) {
     switchActiveStudent(exactMatch)
   } else {
+    nameHint.value = ''
     nameSuggestions.value = findMatchingSuggestions(trimmed)
     nameError.value = `'${trimmed}'은(는) 등록된 학생 명단에 없습니다. 이름을 잘못 적지 않았는지 확인해 주세요.`
   }
 }
 
 function onDropdownChange() {
+  if (isSubmitting.value) {
+    dropdownStudent.value = selectedStudent.value
+    return
+  }
   const chosen = dropdownStudent.value
   if (!chosen) {
     clearNameSelection()
@@ -695,21 +825,36 @@ function onDropdownChange() {
 }
 
 function applySuggestedStudent(name) {
+  if (isSubmitting.value) return
   switchActiveStudent(name)
 }
 
 function clearNameSelection() {
-  if (selectedStudent.value && totalPendingCount.value > 0) {
-    const ok = confirm(`저장하지 않은 점수 ${totalPendingCount.value}건이 있습니다. 입력을 초기화할까요?`)
-    if (!ok) return
+  if (isSubmitting.value) return
+  if (!confirmDiscardPendingIfNeeded('이름 선택을 해제')) {
+    dropdownStudent.value = selectedStudent.value
+    nameInput.value = selectedStudent.value
+    return
   }
   nameInput.value = ''
-  dropdownStudent.value = ''
-  selectedStudent.value = ''
   nameError.value = ''
+  nameHint.value = ''
   nameSuggestions.value = []
-  draftStore.value = new Map()
-  rows.value = []
+  submitBanner.value = { message: '', type: 'success' }
+  wipeStudentSessionState()
+}
+
+function finishAndClearScreen() {
+  if (isSubmitting.value) return
+  if (totalPendingCount.value > 0 && !confirmDiscardPendingIfNeeded('화면을 비우')) {
+    return
+  }
+  nameInput.value = ''
+  nameError.value = ''
+  nameHint.value = ''
+  nameSuggestions.value = []
+  submitBanner.value = { message: '', type: 'success' }
+  wipeStudentSessionState()
 }
 
 // =========================================================================
@@ -974,6 +1119,7 @@ function resetAllDrafts() {
 }
 
 function openConfirmModal() {
+  if (isSubmitting.value) return
   if (!selectedStudent.value) {
     nameError.value = '먼저 본인 이름을 정확히 입력하거나 명단에서 선택해 주세요.'
     focusNameInput()
@@ -986,9 +1132,10 @@ function openConfirmModal() {
 
   // 점수 범위 검증
   for (const item of pendingItemsList.value) {
-    if (item.my_score < 0 || item.my_score > 300) {
+    const maxScore = item.subject_type === '영+수' ? 300 : 200
+    if (!Number.isFinite(item.my_score) || item.my_score < 0 || item.my_score > maxScore) {
       submitBanner.value = {
-        message: `${item.univ} ${item.exam_year}년도 ${item.subject_type} 점수(${item.my_score})가 올바르지 않습니다. (0~300 사이 입력)`,
+        message: `${item.univ} ${item.exam_year}년도 ${item.subject_type} 점수(${item.my_score})가 올바르지 않습니다. (0~${maxScore} 사이 입력)`,
         type: 'error'
       }
       return
@@ -999,12 +1146,14 @@ function openConfirmModal() {
 }
 
 async function submitAllPendingScores() {
-  if (!selectedStudent.value || pendingItemsList.value.length === 0) return
+  if (isSubmitting.value) return
+  const submittingStudent = selectedStudent.value
+  if (!submittingStudent || pendingItemsList.value.length === 0) return
 
   isSubmitting.value = true
   try {
     const payload = {
-      student_name: selectedStudent.value,
+      student_name: submittingStudent,
       items: pendingItemsList.value.map(item => ({
         univ: item.univ,
         exam_year: item.exam_year,
@@ -1032,28 +1181,30 @@ async function submitAllPendingScores() {
       return
     }
 
-    // 현재 세션에서 저장 완료된 행 마킹
-    const nextMap = new Map(draftStore.value)
-    for (const [k, d] of nextMap.entries()) {
-      if (isValidNum(d.eng_score) || isValidNum(d.math_score) || isValidNum(d.both_score)) {
-        nextMap.set(k, {
-          ...d,
-          justSubmitted: true,
-          submittedSnapshot: {
-            eng_score: d.eng_score,
-            math_score: d.math_score,
-            both_score: d.both_score,
-            memo: d.memo
-          }
-        })
+    // 현재 세션에서 저장 완료된 행 마킹 (동일 학생 유지 시)
+    if (selectedStudent.value === submittingStudent) {
+      const nextMap = new Map(draftStore.value)
+      for (const [k, d] of nextMap.entries()) {
+        if (isValidNum(d.eng_score) || isValidNum(d.math_score) || isValidNum(d.both_score)) {
+          nextMap.set(k, {
+            ...d,
+            justSubmitted: true,
+            submittedSnapshot: {
+              eng_score: d.eng_score,
+              math_score: d.math_score,
+              both_score: d.both_score,
+              memo: d.memo
+            }
+          })
+        }
       }
+      draftStore.value = nextMap
+      rebuildRows()
     }
-    draftStore.value = nextMap
-    rebuildRows()
 
     showConfirmModal.value = false
     submitBanner.value = {
-      message: `${selectedStudent.value} 학생의 기출 성적 ${data.saved_count}건이 데이터베이스에 정상 저장되었습니다!`,
+      message: `${submittingStudent} 학생의 기출 성적 ${data.saved_count}건이 데이터베이스에 정상 저장되었습니다!`,
       type: 'success'
     }
   } catch (err) {

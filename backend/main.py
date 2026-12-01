@@ -2755,9 +2755,16 @@ def submit_student_portal_past_exams(data: StudentPortalExamSubmit):
             if item.exam_year < 2018 or item.exam_year > 2026:
                 raise HTTPException(status_code=400, detail=f"올바르지 않은 기출 연도입니다: {item.exam_year}")
 
+            import math
             my_score = float(item.my_score)
-            if my_score < 0 or my_score > 300:
+            if not math.isfinite(my_score) or my_score < 0 or my_score > 300:
                 raise HTTPException(status_code=400, detail=f"점수 범위(0~300)를 벗어났습니다: {my_score}")
+            if subj in ("영어", "수학") and my_score > 200:
+                raise HTTPException(status_code=400, detail=f"{subj} 점수 범위(0~200)를 벗어났습니다: {my_score}")
+            if item.eng_score is not None and (not math.isfinite(float(item.eng_score)) or float(item.eng_score) < 0 or float(item.eng_score) > 200):
+                raise HTTPException(status_code=400, detail=f"영어 점수 범위(0~200)를 벗어났습니다: {item.eng_score}")
+            if item.math_score is not None and (not math.isfinite(float(item.math_score)) or float(item.math_score) < 0 or float(item.math_score) > 200):
+                raise HTTPException(status_code=400, detail=f"수학 점수 범위(0~200)를 벗어났습니다: {item.math_score}")
 
             if subj == "영+수" and my_score == 0 and (item.eng_score or item.math_score):
                 my_score = (item.eng_score or 0) + (item.math_score or 0)
