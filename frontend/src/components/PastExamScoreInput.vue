@@ -507,20 +507,18 @@ const UNIVERSITY_GROUPS = [
   },
   {
     tier: '광명가',
-    name: '광운 · 명지 · 가톨릭 · 상명',
+    name: '광운 · 명지 · 가톨릭',
     universities: [
       { name: '광운대학교', sessions: ['공통'] },
       { name: '명지대학교', sessions: ['오전', '오후'] },
-      { name: '가톨릭대학교', sessions: ['공통'] },
-      { name: '상명대학교', sessions: ['공통'] }
+      { name: '가톨릭대학교', sessions: ['공통'] }
     ]
   },
   {
     tier: '인가경',
-    name: '인하 · 인천 · 가천 · 경기 · 아주',
+    name: '인하 · 가천 · 경기 · 아주',
     universities: [
       { name: '인하대학교', sessions: ['공통'] },
-      { name: '인천대학교', sessions: ['공통'] },
       { name: '가천대학교', sessions: ['A형', 'B형'] },
       { name: '경기대학교', sessions: ['공통'] },
       { name: '아주대학교', sessions: ['공통'] }
