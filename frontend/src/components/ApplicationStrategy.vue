@@ -9,8 +9,10 @@
     <!-- 상단 헤더 & 모드 전환 탭 -->
     <div class="header-card">
       <div class="header-left">
-        <h2>2026학년도 편입학 원서 지원 관리</h2>
-        <p class="sub-desc">학교별 모집요강·학점은행제 지원자격 및 학생별 빠른 원서 담기</p>
+        <h2 @dblclick="cycleStealthPlacementMode" class="stealth-title-trigger">2026학년도 편입학 원서 지원 관리</h2>
+        <p class="sub-desc">
+          학교별 모집요강·학점은행제 지원자격 및 학생별 빠른 원서 담기<span v-if="stealthPlacementMode === 1" class="stealth-active-dot" aria-hidden="true">·</span>
+        </p>
       </div>
 
       <div class="header-right-actions">
@@ -70,6 +72,178 @@
           <button @click="showQuotaModal = false" class="btn-cancel">닫기</button>
           <button @click="uploadQuotaFile" :disabled="isUploadingQuota" class="btn-submit">
             {{ isUploadingQuota ? '업로드 중...' : 'DB에 일괄 등록' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 🔐 선생님 전용 배치참고표 관리 모달 (Ctrl+Shift+. 또는 2단계 패널에서만 접근 가능) -->
+    <div v-if="showPlacementManageModal" class="modal-backdrop" @click.self="showPlacementManageModal = false">
+      <div class="modal-box placement-manage-modal">
+        <div class="modal-header">
+          <h3 style="display: flex; align-items: center; gap: 8px;">
+            <span>배치참고표 관리 (관리자 전용)</span>
+            <span class="placement-total-chip">총 {{ placementRankList.length }}건</span>
+          </h3>
+          <button @click="showPlacementManageModal = false" class="close-btn">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="placement-modal-tabs">
+            <button
+              type="button"
+              :class="['pm-tab-btn', { active: placementModalTab === 'excel' }]"
+              @click="placementModalTab = 'excel'"
+            >
+              엑셀 일괄 등록
+            </button>
+            <button
+              type="button"
+              :class="['pm-tab-btn', { active: placementModalTab === 'list' }]"
+              @click="placementModalTab = 'list'"
+            >
+              등록 목록 ({{ placementRankList.length }})
+            </button>
+            <button
+              type="button"
+              :class="['pm-tab-btn', { active: placementModalTab === 'paste' }]"
+              @click="placementModalTab = 'paste'"
+            >
+              텍스트 붙여넣기
+            </button>
+          </div>
+
+          <!-- 탭 A: 엑셀 파일 업로드 -->
+          <div v-if="placementModalTab === 'excel'" class="pm-excel-section">
+            <p class="guide-text">
+              <strong>일반편입</strong>과 <strong>학사편입</strong> 순위가 다르므로, 엑셀에 <code>구분</code>(일반/학사) 컬럼을 넣거나 시트 이름에 <code>일반</code>/<code>학사</code>를 구분해 올려주세요.<br>
+              필수 컬럼: <code>대학</code>, <code>계열(인문/자연)</code>, <code>구분(일반/학사)</code>, <code>학과명</code>, <code>순위</code>
+            </p>
+            <div class="pm-excel-actions-top">
+              <button type="button" @click="downloadPlacementTemplate" class="btn-template-dl">
+                <Download :size="14" :stroke-width="2" />
+                <span>배치참고표 엑셀 양식 다운로드 (.xlsx)</span>
+              </button>
+            </div>
+            <div class="pm-excel-defaults-row">
+              <div class="pm-default-field">
+                <label>파일 내 계열 생략 시 기본값</label>
+                <select v-model="placementExcelDefaultDept" class="pm-filter-select">
+                  <option value="">파일 컬럼/시트명 기준 자동</option>
+                  <option value="인문">인문</option>
+                  <option value="자연">자연</option>
+                </select>
+              </div>
+              <div class="pm-default-field">
+                <label>파일 내 구분 생략 시 기본값</label>
+                <select v-model="placementExcelDefaultType" class="pm-filter-select">
+                  <option value="">파일 컬럼/시트명 기준 자동</option>
+                  <option value="일반">일반</option>
+                  <option value="학사">학사</option>
+                </select>
+              </div>
+            </div>
+            <div class="file-upload-row">
+              <label class="file-input-label">업로드할 엑셀 파일 선택 (.xlsx, .xls, .csv)</label>
+              <input type="file" ref="placementExcelInput" accept=".xlsx, .xls, .csv" class="file-input" />
+            </div>
+            <label class="pm-replace-check">
+              <input type="checkbox" v-model="placementReplaceAll" />
+              <span>기존 배치표 데이터를 모두 지우고 새로 교체하기</span>
+            </label>
+          </div>
+
+          <!-- 탭 B: 등록 목록 -->
+          <div v-else-if="placementModalTab === 'list'" class="pm-list-section">
+            <div class="pm-filter-row">
+              <select v-model="placementFilterUniv" class="pm-filter-select">
+                <option value="ALL">전체 대학</option>
+                <option v-for="u in sortedUnivList" :key="u" :value="u">{{ u }}</option>
+              </select>
+              <select v-model="placementFilterDept" class="pm-filter-select small">
+                <option value="ALL">전체 계열</option>
+                <option value="인문">인문</option>
+                <option value="자연">자연</option>
+              </select>
+              <select v-model="placementFilterType" class="pm-filter-select small">
+                <option value="ALL">일반+학사</option>
+                <option value="일반">일반</option>
+                <option value="학사">학사</option>
+              </select>
+            </div>
+
+            <div v-if="filteredPlacementModalRows.length === 0" class="pm-empty-box">
+              조건에 맞는 배치참고표 데이터가 없습니다.<br>
+              <strong>[엑셀 일괄 등록]</strong> 탭에서 엑셀 파일을 올리시거나, 채팅창에 엑셀 파일을 첨부해 주세요.
+            </div>
+
+            <div v-else class="pm-table-wrap">
+              <table class="sample-table pm-table">
+                <thead>
+                  <tr>
+                    <th>대학</th>
+                    <th>계열</th>
+                    <th>구분</th>
+                    <th>순위</th>
+                    <th>학과명</th>
+                    <th>비고</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="item in filteredPlacementModalRows" :key="item.id">
+                    <td>{{ item.univ }}</td>
+                    <td>{{ item.dept }}</td>
+                    <td>{{ item.apply_type || '일반' }}</td>
+                    <td><strong>{{ item.rank_order }}위</strong></td>
+                    <td>{{ item.major }}</td>
+                    <td>{{ item.score_band || item.note || '-' }}</td>
+                    <td>
+                      <button type="button" @click="deletePlacementItem(item.id)" class="pm-del-btn" title="삭제">✕</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 탭 C: 텍스트 붙여넣기 -->
+          <div v-else class="pm-paste-section">
+            <p class="guide-text">
+              한 줄에 하나씩 <strong>쉼표(,)</strong> 또는 <strong>탭(엑셀 복사)</strong>으로 구분해 붙여넣으세요.<br>
+              형식: <code>대학명, 계열(인문/자연), 구분(일반/학사), 학과명, 순위, 비고(선택)</code>
+            </p>
+            <textarea
+              v-model="placementPasteText"
+              rows="9"
+              class="pm-paste-textarea"
+              placeholder="예시:&#10;서강대학교, 인문, 일반, 경영학부, 1&#10;서강대학교, 인문, 학사, 경제학과, 1&#10;서강대학교, 자연, 일반, 컴퓨터공학과, 1"
+            ></textarea>
+            <label class="pm-replace-check">
+              <input type="checkbox" v-model="placementReplaceAll" />
+              <span>기존 배치표 데이터를 모두 지우고 새로 교체하기</span>
+            </label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <span v-if="placementModalStatus" class="pm-status-msg">{{ placementModalStatus }}</span>
+          <button type="button" @click="showPlacementManageModal = false" class="btn-cancel">닫기</button>
+          <button
+            v-if="placementModalTab === 'excel'"
+            type="button"
+            @click="uploadPlacementExcelFile"
+            :disabled="isSavingPlacement"
+            class="btn-submit"
+          >
+            {{ isSavingPlacement ? '업로드 중...' : '엑셀 DB에 저장하기' }}
+          </button>
+          <button
+            v-else-if="placementModalTab === 'paste'"
+            type="button"
+            @click="submitPlacementPaste"
+            :disabled="isSavingPlacement || !placementPasteText.trim()"
+            class="btn-submit"
+          >
+            {{ isSavingPlacement ? '저장 중...' : 'DB에 저장하기' }}
           </button>
         </div>
       </div>
@@ -903,6 +1077,13 @@
                 <span class="result-univ-tag">{{ d.univ }}</span>
                 <span :class="['dept-pill', d.dept === '자연' ? 'nat' : 'hum']">{{ d.dept }}</span>
                 <strong class="result-major-title">{{ d.major }}</strong>
+                <span
+                  v-if="stealthPlacementMode === 2 && getPlacementRank(d.univ, d.major, d.dept, placementApplyType)"
+                  class="placement-rank-pill"
+                  :title="getPlacementTooltip(getPlacementRank(d.univ, d.major, d.dept, placementApplyType))"
+                >
+                  {{ getPlacementRank(d.univ, d.major, d.dept, placementApplyType).rank_order }}위
+                </span>
               </div>
 
               <div class="result-right">
@@ -1311,18 +1492,107 @@
               <span class="label-badge">{{ filteredFormMajors.length }}개</span>
             </div>
             <div v-if="currentUnivHasExtraQuotas" class="label-right-cols extra-cols">
-              <span class="col-head gen">일반</span>
-              <span class="col-head bac">학사</span>
+              <span
+                :class="['col-head', 'gen', { 'stealth-track-active': stealthPlacementMode === 1 && placementApplyType === '일반' }]"
+                @click="stealthPlacementMode > 0 && setPlacementApplyType('일반')"
+              >일반</span>
+              <span
+                :class="['col-head', 'bac', { 'stealth-track-active': stealthPlacementMode === 1 && placementApplyType === '학사' }]"
+                @click="stealthPlacementMode > 0 && setPlacementApplyType('학사')"
+              >학사</span>
               <span class="col-head rural">농어촌</span>
               <span class="col-head spe">특성화</span>
               <span class="col-head past">과거합격</span>
               <span class="col-head btn">담기</span>
             </div>
             <div v-else class="label-right-cols">
-              <span class="col-head gen">일반정원</span>
-              <span class="col-head bac">학사정원</span>
+              <span
+                :class="['col-head', 'gen', { 'stealth-track-active': stealthPlacementMode === 1 && placementApplyType === '일반' }]"
+                @click="stealthPlacementMode > 0 && setPlacementApplyType('일반')"
+              >일반정원</span>
+              <span
+                :class="['col-head', 'bac', { 'stealth-track-active': stealthPlacementMode === 1 && placementApplyType === '학사' }]"
+                @click="stealthPlacementMode > 0 && setPlacementApplyType('학사')"
+              >학사정원</span>
               <span class="col-head past">과거합격</span>
               <span class="col-head btn">담기</span>
+            </div>
+          </div>
+
+          <!-- 🔐 2단계(선생님 혼자 보기) 전용 배치참고표 요약 및 정렬 바 (0/1단계에선 DOM에 아예 존재하지 않음) -->
+          <div v-if="stealthPlacementMode === 2" class="stealth-placement-panel">
+            <div class="sp-panel-head">
+              <div class="sp-title-wrap">
+                <strong class="sp-title">{{ formUniv }} 배치참고표 ({{ placementApplyType }})</strong>
+                <span class="sp-sub">Esc 누르면 즉시 숨김</span>
+              </div>
+              <div class="sp-actions">
+                <div class="sp-track-group">
+                  <button
+                    type="button"
+                    :class="['sp-track-btn', { active: placementApplyType === '일반' }]"
+                    @click="setPlacementApplyType('일반')"
+                  >일반 기준</button>
+                  <button
+                    type="button"
+                    :class="['sp-track-btn', { active: placementApplyType === '학사' }]"
+                    @click="setPlacementApplyType('학사')"
+                  >학사 기준</button>
+                </div>
+                <div class="sp-sort-group">
+                  <button
+                    type="button"
+                    :class="['sp-sort-btn', { active: placementSortMode === 'default' }]"
+                    @click="placementSortMode = 'default'"
+                  >기본순</button>
+                  <button
+                    type="button"
+                    :class="['sp-sort-btn', { active: placementSortMode === 'asc' }]"
+                    @click="placementSortMode = 'asc'"
+                  >상위순위순↑</button>
+                  <button
+                    type="button"
+                    :class="['sp-sort-btn', { active: placementSortMode === 'desc' }]"
+                    @click="placementSortMode = 'desc'"
+                  >하위순위순↓</button>
+                </div>
+                <button type="button" class="sp-manage-btn" @click="openPlacementManageModal">배치표 관리</button>
+                <button type="button" class="sp-hide-btn" @click="hideStealthMode">숨기기</button>
+              </div>
+            </div>
+
+            <div v-if="currentUnivPlacementGroups.hum.length > 0 || currentUnivPlacementGroups.nat.length > 0" class="sp-ranks-body">
+              <div v-if="currentUnivPlacementGroups.hum.length > 0" class="sp-dept-line">
+                <span class="sp-dept-badge hum">인문</span>
+                <div class="sp-chips">
+                  <span
+                    v-for="r in currentUnivPlacementGroups.hum"
+                    :key="r.id || `${r.apply_type}-${r.major}`"
+                    class="sp-rank-chip"
+                    :title="getPlacementTooltip(r)"
+                  >
+                    <strong class="sp-num">{{ r.rank_order }}</strong>{{ r.major }}
+                    <span v-if="r.score_band || r.note" class="sp-band">{{ r.score_band || r.note }}</span>
+                  </span>
+                </div>
+              </div>
+              <div v-if="currentUnivPlacementGroups.nat.length > 0" class="sp-dept-line">
+                <span class="sp-dept-badge nat">자연</span>
+                <div class="sp-chips">
+                  <span
+                    v-for="r in currentUnivPlacementGroups.nat"
+                    :key="r.id || `${r.apply_type}-${r.major}`"
+                    class="sp-rank-chip"
+                    :title="getPlacementTooltip(r)"
+                  >
+                    <strong class="sp-num">{{ r.rank_order }}</strong>{{ r.major }}
+                    <span v-if="r.score_band || r.note" class="sp-band">{{ r.score_band || r.note }}</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div v-else class="sp-empty-hint">
+              {{ formUniv }} ({{ placementApplyType }}) 배치참고표 데이터가 아직 없습니다. [배치표 관리]에서 엑셀을 등록하거나 채팅창에 엑셀 파일을 올려주세요.
             </div>
           </div>
 
@@ -1361,6 +1631,13 @@
                   <div class="major-left">
                     <span :class="['dept-pill', d.dept === '자연' ? 'nat' : 'hum']">{{ d.dept }}</span>
                     <span class="major-title" :title="d.major">{{ d.major }}</span>
+                    <span
+                      v-if="stealthPlacementMode === 2 && getPlacementRank(d.univ, d.major, d.dept, placementApplyType)"
+                      class="placement-rank-pill"
+                      :title="getPlacementTooltip(getPlacementRank(d.univ, d.major, d.dept, placementApplyType))"
+                    >
+                      {{ getPlacementRank(d.univ, d.major, d.dept, placementApplyType).rank_order }}위
+                    </span>
                   </div>
 
                   <div :class="['major-right', { 'extra-cols': currentUnivHasExtraQuotas }]">
@@ -1894,6 +2171,13 @@
 
                       <div class="card-major-row">
                         <span class="card-major-name" :class="{ 'is-closed': app.is_closed }">{{ formatMajorDisplay(app.major) }}</span>
+                        <span
+                          v-if="stealthPlacementMode === 2 && getPlacementRank(app.univ, app.major, '', app.apply_type || '일반')"
+                          class="placement-rank-pill mini"
+                          :title="getPlacementTooltip(getPlacementRank(app.univ, app.major, '', app.apply_type || '일반'))"
+                        >
+                          {{ getPlacementRank(app.univ, app.major, '', app.apply_type || '일반').rank_order }}위
+                        </span>
                         <button
                           v-if="app.is_closed"
                           @click.stop="startChangeMajor(app)"
@@ -1974,6 +2258,13 @@
 
                         <div class="card-major-row">
                           <span class="card-major-name" :class="{ 'is-closed': app.is_closed }">{{ formatMajorDisplay(app.major) }}</span>
+                          <span
+                            v-if="stealthPlacementMode === 2 && getPlacementRank(app.univ, app.major, '', app.apply_type || '일반')"
+                            class="placement-rank-pill mini"
+                            :title="getPlacementTooltip(getPlacementRank(app.univ, app.major, '', app.apply_type || '일반'))"
+                          >
+                            {{ getPlacementRank(app.univ, app.major, '', app.apply_type || '일반').rank_order }}위
+                          </span>
                           <button
                             v-if="app.is_closed"
                             @click.stop="startChangeMajor(app)"
@@ -2067,6 +2358,13 @@
 
                         <div class="card-major-row">
                           <span class="card-major-name" :class="{ 'is-closed': app.is_closed }">{{ formatMajorDisplay(app.major) }}</span>
+                          <span
+                            v-if="stealthPlacementMode === 2 && getPlacementRank(app.univ, app.major, '', app.apply_type || '일반')"
+                            class="placement-rank-pill mini"
+                            :title="getPlacementTooltip(getPlacementRank(app.univ, app.major, '', app.apply_type || '일반'))"
+                          >
+                            {{ getPlacementRank(app.univ, app.major, '', app.apply_type || '일반').rank_order }}위
+                          </span>
                           <button
                             v-if="app.is_closed"
                             @click.stop="startChangeMajor(app)"
@@ -2186,6 +2484,52 @@
         </div>
       </div>
     </div>
+    <!-- 🔐 1단계: 카드 바깥 왼쪽 빈 여백에 연한 회색 학과명만 조용히 표시 (본문 모집요강 순서는 그대로 유지) -->
+    <div
+      v-if="currentTab === 'student' && stealthPlacementMode === 1"
+      class="stealth-gutter-panel"
+    >
+      <div class="sg-head">
+        <span class="sg-univ">{{ cleanUnivForMatching(formUniv) }}</span>
+        <div class="sg-track-switch">
+          <button
+            type="button"
+            :class="['sg-track-btn', { active: placementApplyType === '일반' }]"
+            @click="setPlacementApplyType('일반')"
+          >일반</button>
+          <button
+            type="button"
+            :class="['sg-track-btn', { active: placementApplyType === '학사' }]"
+            @click="setPlacementApplyType('학사')"
+          >학사</button>
+        </div>
+      </div>
+
+      <div
+        v-if="(formDeptFilter === 'ALL' || formDeptFilter === '인문') && currentUnivPlacementGutter.hum.length > 0"
+        class="sg-group"
+      >
+        <div class="sg-dept-lbl">인문</div>
+        <div
+          v-for="row in currentUnivPlacementGutter.hum"
+          :key="`sg-hum-${row.rank_order}`"
+          class="sg-major-item"
+        >{{ row.text }}</div>
+      </div>
+
+      <div
+        v-if="(formDeptFilter === 'ALL' || formDeptFilter === '자연') && currentUnivPlacementGutter.nat.length > 0"
+        class="sg-group"
+      >
+        <div class="sg-dept-lbl">자연</div>
+        <div
+          v-for="row in currentUnivPlacementGutter.nat"
+          :key="`sg-nat-${row.rank_order}`"
+          class="sg-major-item"
+        >{{ row.text }}</div>
+      </div>
+    </div>
+
     <!-- 🔄 원서 삭제 실행 취소(Undo) 스낵바 토스트 -->
     <transition name="toast-fade">
       <div v-if="undoToast.show" class="undo-toast-snackbar">
@@ -2198,7 +2542,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, nextTick } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import {
   FileSpreadsheet,
   School,
@@ -2747,12 +3091,28 @@ const filteredStudentList = computed(() => {
 // Tab 2: 현행 모집 학과만 탐색 및 담기 목록에 표시
 const filteredFormMajors = computed(() => {
   const kw = majorKeyword.value.trim().toLowerCase()
-  return formMajorList.value.filter(d => {
+  const base = formMajorList.value.filter(d => {
     if (d.is_closed) return false
     const matchDept = formDeptFilter.value === 'ALL' || d.dept === formDeptFilter.value
     const matchKw = !kw || d.major.toLowerCase().includes(kw)
     return matchDept && matchKw
   })
+
+  const shouldSort = stealthPlacementMode.value === 2 && placementSortMode.value !== 'default'
+
+  if (shouldSort) {
+    const asc = placementSortMode.value === 'asc'
+    const track = placementApplyType.value
+    return [...base].sort((a, b) => {
+      const ra = getPlacementRank(a.univ, a.major, a.dept, track)?.rank_order
+      const rb = getPlacementRank(b.univ, b.major, b.dept, track)?.rank_order
+      const va = ra ?? 99999
+      const vb = rb ?? 99999
+      if (va !== vb) return asc ? (va - vb) : (vb - va)
+      return 0
+    })
+  }
+  return base
 })
 
 // Tab 2: 단과대학(계열) 존재 여부 및 그룹핑
@@ -3516,6 +3876,7 @@ async function fetchAllowedStudents() {
         fetchSimilarSeniors(),
         fetchStudentPastExams()
       ])
+      syncPlacementTrackFromStudent()
     }
   } catch (err) {
     console.error('학생 명단 로드 실패:', err)
@@ -3557,6 +3918,7 @@ async function selectStudent(name) {
     fetchSimilarSeniors(),
     fetchStudentPastExams()
   ])
+  syncPlacementTrackFromStudent()
 }
 
 function onSelectStudentChange() {
@@ -4379,16 +4741,471 @@ function printSlip() {
   window.print()
 }
 
+// =====================================================================
+// 🔐 선생님 전용 스텔스 배치참고표 (0: 완전숨김 / 1: 무표시 순위정렬 / 2: 전체순위표)
+// =====================================================================
+const stealthPlacementMode = ref(0)
+const placementApplyType = ref('일반') // '일반' | '학사'
+const placementSortMode = ref('default') // 'default' | 'asc' | 'desc'
+const placementRankList = ref([])
+const hasLoadedPlacementRanks = ref(false)
+
+const showPlacementManageModal = ref(false)
+const placementModalTab = ref('excel') // 'excel' | 'list' | 'paste'
+const placementFilterUniv = ref('ALL')
+const placementFilterDept = ref('ALL')
+const placementFilterType = ref('ALL')
+const placementExcelInput = ref(null)
+const placementExcelDefaultDept = ref('')
+const placementExcelDefaultType = ref('')
+const placementPasteText = ref('')
+const placementReplaceAll = ref(false)
+const isSavingPlacement = ref(false)
+const placementModalStatus = ref('')
+
+function cleanUnivForPlacement(name) {
+  if (!name) return ''
+  return String(name)
+    .trim()
+    .replace(/여대(?=\(|$)/g, '여자')
+    .replace(/대학교|대학/g, '')
+    .replace(/\s+/g, '')
+    .toLowerCase()
+}
+
+function normalizeMajorForRank(major) {
+  if (!major) return ''
+  return String(major)
+    .replace(/\(.*?\)/g, '')
+    .replace(/[·\-\s_/&,]/g, '')
+    .replace(/(학부|학과|전공)$/g, '')
+    .trim()
+    .toLowerCase()
+}
+
+function normalizeDeptForRank(dept) {
+  if (!dept) return ''
+  const s = String(dept).trim()
+  if (s.includes('자연') || s.includes('이공')) return '자연'
+  if (s.includes('인문') || s.includes('상경') || s.includes('사회')) return '인문'
+  return s
+}
+
+function normalizeApplyTypeForRank(applyType) {
+  const s = String(applyType || '').trim()
+  if (s.includes('학사')) return '학사'
+  return '일반'
+}
+
+function setPlacementApplyType(type) {
+  placementApplyType.value = normalizeApplyTypeForRank(type)
+}
+
+function syncPlacementTrackFromStudent() {
+  const apps = studentApplications.value || []
+  if (apps.length === 0) {
+    placementApplyType.value = '일반'
+    return
+  }
+  let hacCount = 0
+  let genCount = 0
+  for (const app of apps) {
+    if (normalizeApplyTypeForRank(app.apply_type) === '학사') hacCount++
+    else genCount++
+  }
+  placementApplyType.value = (hacCount > 0 && hacCount >= genCount) ? '학사' : '일반'
+}
+
+async function fetchPlacementRanks(force = false) {
+  if (hasLoadedPlacementRanks.value && !force) return
+  try {
+    const res = await fetch(`${API_BASE}/api/placement-ranks`)
+    if (res.ok) {
+      const data = await res.json()
+      placementRankList.value = Array.isArray(data.items) ? data.items : []
+      hasLoadedPlacementRanks.value = true
+    }
+  } catch (err) {
+    console.error('배치참고표 조회 오류:', err)
+  }
+}
+
+const placementLookup = computed(() => {
+  const exactMap = new Map()
+  const normMap = new Map()
+  const byUnivDeptType = new Map()
+
+  for (const item of placementRankList.value) {
+    const uKeys = [cleanUnivForPlacement(item.univ)]
+    // 캠퍼스 없는 레거시 이름과 매칭될 수 있도록 서울/죽전 등 기본 캠퍼스가 아닌 경우 제외하거나 괄호없는 키는 fallback만 등록
+    const uBase = cleanUnivForMatching(item.univ).replace(/여대$/g, '여자').toLowerCase()
+    const dClean = normalizeDeptForRank(item.dept)
+    const tClean = normalizeApplyTypeForRank(item.apply_type)
+    const mRaw = String(item.major || '').trim().toLowerCase()
+    const mNorm = normalizeMajorForRank(item.major)
+
+    for (const uk of uKeys) {
+      exactMap.set(`${uk}|${dClean}|${tClean}|${mRaw}`, item)
+      if (!exactMap.has(`${uk}||${tClean}|${mRaw}`)) {
+        exactMap.set(`${uk}||${tClean}|${mRaw}`, item)
+      }
+      if (mNorm) {
+        normMap.set(`${uk}|${dClean}|${tClean}|${mNorm}`, item)
+        if (!normMap.has(`${uk}||${tClean}|${mNorm}`)) {
+          normMap.set(`${uk}||${tClean}|${mNorm}`, item)
+        }
+      }
+      const bucketKey = `${uk}|${dClean}|${tClean}`
+      if (!byUnivDeptType.has(bucketKey)) byUnivDeptType.set(bucketKey, [])
+      byUnivDeptType.get(bucketKey).push({ item, mNorm })
+    }
+
+    // 괄호 없는 대학명(예: '한양대학교') 폴백 등록 (단, 글로벌/ERICA/천안/세종 등은 별도 캠퍼스므로 섞지 않음)
+    if (!/\((글로벌|erica|천안|세종)\)/i.test(String(item.univ || '')) && uBase && !uKeys.includes(uBase)) {
+      if (!exactMap.has(`${uBase}|${dClean}|${tClean}|${mRaw}`)) {
+        exactMap.set(`${uBase}|${dClean}|${tClean}|${mRaw}`, item)
+      }
+      if (mNorm && !normMap.has(`${uBase}|${dClean}|${tClean}|${mNorm}`)) {
+        normMap.set(`${uBase}|${dClean}|${tClean}|${mNorm}`, item)
+      }
+      const baseBucketKey = `${uBase}|${dClean}|${tClean}`
+      if (!byUnivDeptType.has(baseBucketKey)) byUnivDeptType.set(baseBucketKey, [])
+      byUnivDeptType.get(baseBucketKey).push({ item, mNorm })
+    }
+  }
+
+  return { exactMap, normMap, byUnivDeptType }
+})
+
+function getPlacementRank(univ, major, dept = '', applyType = '일반') {
+  if (!univ || !major || placementRankList.value.length === 0) return null
+  const uClean = cleanUnivForPlacement(univ)
+  const dClean = normalizeDeptForRank(dept)
+  const tClean = normalizeApplyTypeForRank(applyType)
+  const mRaw = String(major).trim().toLowerCase()
+  const mNorm = normalizeMajorForRank(major)
+  const { exactMap, normMap, byUnivDeptType } = placementLookup.value
+
+  const uCandidates = [uClean]
+  if (!/\([^)]+\)/.test(String(univ))) {
+    const uBase = cleanUnivForMatching(univ).replace(/여대$/g, '여자').toLowerCase()
+    if (uBase && uBase !== uClean) uCandidates.push(uBase)
+  }
+
+  for (const uk of uCandidates) {
+    // 1. 정확 일치
+    if (dClean && exactMap.has(`${uk}|${dClean}|${tClean}|${mRaw}`)) {
+      return exactMap.get(`${uk}|${dClean}|${tClean}|${mRaw}`)
+    }
+    if (exactMap.has(`${uk}||${tClean}|${mRaw}`)) {
+      return exactMap.get(`${uk}||${tClean}|${mRaw}`)
+    }
+
+    // 2. 정규화(학부/학과/괄호/기호 제거) 일치
+    if (mNorm) {
+      if (dClean && normMap.has(`${uk}|${dClean}|${tClean}|${mNorm}`)) {
+        return normMap.get(`${uk}|${dClean}|${tClean}|${mNorm}`)
+      }
+      if (normMap.has(`${uk}||${tClean}|${mNorm}`)) {
+        return normMap.get(`${uk}||${tClean}|${mNorm}`)
+      }
+
+      // 3. 동일 대학·계열·전형구분 내 부분 일치 (예체능 등은 인문/자연 폴백)
+      const buckets = []
+      if (dClean && (dClean === '인문' || dClean === '자연')) {
+        buckets.push(byUnivDeptType.get(`${uk}|${dClean}|${tClean}`) || [])
+      } else {
+        if (dClean) buckets.push(byUnivDeptType.get(`${uk}|${dClean}|${tClean}`) || [])
+        buckets.push(byUnivDeptType.get(`${uk}|인문|${tClean}`) || [])
+        buckets.push(byUnivDeptType.get(`${uk}|자연|${tClean}`) || [])
+      }
+
+      for (const bucket of buckets) {
+        const hit = bucket.find(
+          b => b.mNorm && b.mNorm.length >= 2 && (b.mNorm.includes(mNorm) || mNorm.includes(b.mNorm))
+        )
+        if (hit) return hit.item
+      }
+    }
+  }
+  return null
+}
+
+function getPlacementTooltip(rankObj) {
+  if (!rankObj) return ''
+  const tLabel = rankObj.apply_type || '일반'
+  const parts = [`${rankObj.dept}·${tLabel} 배치 ${rankObj.rank_order}위 (${rankObj.major})`]
+  if (rankObj.score_band) parts.push(`참고: ${rankObj.score_band}`)
+  if (rankObj.note) parts.push(rankObj.note)
+  return parts.join(' · ')
+}
+
+const currentUnivPlacementGroups = computed(() => {
+  if (!formUniv.value || placementRankList.value.length === 0) {
+    return { hum: [], nat: [] }
+  }
+  const uClean = cleanUnivForPlacement(formUniv.value)
+  const tClean = normalizeApplyTypeForRank(placementApplyType.value)
+  const filtered = placementRankList.value.filter(
+    r => cleanUnivForPlacement(r.univ) === uClean && normalizeApplyTypeForRank(r.apply_type) === tClean
+  )
+  const hum = filtered.filter(r => normalizeDeptForRank(r.dept) === '인문').sort((a, b) => a.rank_order - b.rank_order)
+  const nat = filtered.filter(r => normalizeDeptForRank(r.dept) === '자연').sort((a, b) => a.rank_order - b.rank_order)
+  return { hum, nat }
+})
+
+const currentUnivPlacementGutter = computed(() => {
+  const groupByRank = (list) => {
+    const out = []
+    const map = new Map()
+    for (const item of list) {
+      if (!map.has(item.rank_order)) {
+        const entry = { rank_order: item.rank_order, majors: [] }
+        map.set(item.rank_order, entry)
+        out.push(entry)
+      }
+      map.get(item.rank_order).majors.push(item.major)
+    }
+    return out.map(g => ({
+      rank_order: g.rank_order,
+      text: g.majors.join(' · ')
+    }))
+  }
+  return {
+    hum: groupByRank(currentUnivPlacementGroups.value.hum),
+    nat: groupByRank(currentUnivPlacementGroups.value.nat)
+  }
+})
+
+const filteredPlacementModalRows = computed(() => {
+  return placementRankList.value.filter(item => {
+    const matchUniv = placementFilterUniv.value === 'ALL' || cleanUnivForPlacement(item.univ) === cleanUnivForPlacement(placementFilterUniv.value)
+    const matchDept = placementFilterDept.value === 'ALL' || normalizeDeptForRank(item.dept) === placementFilterDept.value
+    const matchType = placementFilterType.value === 'ALL' || normalizeApplyTypeForRank(item.apply_type) === placementFilterType.value
+    return matchUniv && matchDept && matchType
+  })
+})
+
+function cycleStealthPlacementMode() {
+  if (!hasLoadedPlacementRanks.value) {
+    fetchPlacementRanks()
+  }
+  const next = (stealthPlacementMode.value + 1) % 3
+  stealthPlacementMode.value = next
+  if (next === 0) {
+    placementSortMode.value = 'default'
+  }
+}
+
+function hideStealthMode() {
+  stealthPlacementMode.value = 0
+  placementSortMode.value = 'default'
+}
+
+function openPlacementManageModal() {
+  fetchPlacementRanks()
+  placementModalStatus.value = ''
+  if (formUniv.value) {
+    placementFilterUniv.value = formUniv.value
+  }
+  showPlacementManageModal.value = true
+}
+
+async function downloadPlacementTemplate() {
+  try {
+    const res = await fetch(`${API_BASE}/api/placement-ranks/sample-template`)
+    if (!res.ok) {
+      placementModalStatus.value = '양식 다운로드에 실패했습니다.'
+      return
+    }
+    const blob = await res.blob()
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'placement_reference_template.xlsx'
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+  } catch (err) {
+    console.error('배치표 양식 다운로드 오류:', err)
+    placementModalStatus.value = '양식 다운로드 중 서버 오류가 발생했습니다.'
+  }
+}
+
+async function uploadPlacementExcelFile() {
+  const fileEl = placementExcelInput.value
+  if (!fileEl || !fileEl.files || fileEl.files.length === 0) {
+    placementModalStatus.value = '업로드할 엑셀 파일을 선택해 주세요.'
+    return
+  }
+
+  const formData = new FormData()
+  formData.append('file', fileEl.files[0])
+  formData.append('default_dept', placementExcelDefaultDept.value || '')
+  formData.append('default_apply_type', placementExcelDefaultType.value || '')
+  formData.append('replace_all', placementReplaceAll.value ? 'true' : 'false')
+
+  isSavingPlacement.value = true
+  placementModalStatus.value = ''
+  try {
+    const res = await fetch(`${API_BASE}/api/placement-ranks/upload-excel`, {
+      method: 'POST',
+      body: formData
+    })
+    const data = await res.json()
+    if (res.ok) {
+      placementModalStatus.value = data.message || '엑셀 업로드가 완료되었습니다.'
+      fileEl.value = ''
+      placementReplaceAll.value = false
+      await fetchPlacementRanks(true)
+      placementModalTab.value = 'list'
+    } else {
+      placementModalStatus.value = data.detail || '엑셀 처리 중 오류가 발생했습니다.'
+    }
+  } catch (err) {
+    console.error('배치표 엑셀 업로드 오류:', err)
+    placementModalStatus.value = '서버 통신 오류가 발생했습니다.'
+  } finally {
+    isSavingPlacement.value = false
+  }
+}
+
+async function submitPlacementPaste() {
+  const lines = placementPasteText.value.split(/\r?\n/).map(l => l.trim()).filter(Boolean)
+  if (lines.length === 0) return
+
+  const items = []
+  for (const line of lines) {
+    const cols = line.includes('\t')
+      ? line.split('\t').map(s => s.trim())
+      : line.split(',').map(s => s.trim())
+    if (cols.length < 4) continue
+
+    let univRaw = ''
+    let deptRaw = ''
+    let typeRaw = '일반'
+    let majorRaw = ''
+    let rankRaw = ''
+    let noteRaw = ''
+
+    const col2 = cols[2] || ''
+    const isExplicitType = col2.includes('일반') || col2.includes('학사')
+    const col4Numeric = cols.length >= 5 && /^\d+$/.test(String(cols[4]).replace(/위$/, '').trim())
+
+    if (cols.length >= 5 && (isExplicitType || col4Numeric)) {
+      ;[univRaw, deptRaw, typeRaw, majorRaw, rankRaw, noteRaw = ''] = cols
+    } else {
+      ;[univRaw, deptRaw, majorRaw, rankRaw, noteRaw = ''] = cols
+    }
+
+    const rankNum = parseInt(String(rankRaw).replace(/[^0-9]/g, ''), 10)
+    if (!univRaw || !majorRaw || !Number.isFinite(rankNum) || rankNum < 1) continue
+
+    items.push({
+      univ: univRaw,
+      dept: normalizeDeptForRank(deptRaw) || '인문',
+      apply_type: normalizeApplyTypeForRank(typeRaw),
+      major: majorRaw,
+      rank_order: rankNum,
+      score_band: '',
+      note: noteRaw
+    })
+  }
+
+  if (items.length === 0) {
+    placementModalStatus.value = '파싱 가능한 행이 없습니다. (형식: 대학명, 계열, 구분, 학과명, 순위)'
+    return
+  }
+
+  isSavingPlacement.value = true
+  placementModalStatus.value = ''
+  try {
+    const res = await fetch(`${API_BASE}/api/placement-ranks/batch`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        items,
+        replace_all: placementReplaceAll.value
+      })
+    })
+    const data = await res.json()
+    if (res.ok) {
+      placementModalStatus.value = data.message || `${items.length}건 저장 완료`
+      placementPasteText.value = ''
+      placementReplaceAll.value = false
+      await fetchPlacementRanks(true)
+      placementModalTab.value = 'list'
+    } else {
+      placementModalStatus.value = data.detail || '저장 중 오류가 발생했습니다.'
+    }
+  } catch (err) {
+    console.error('배치표 일괄 저장 오류:', err)
+    placementModalStatus.value = '서버 통신 오류가 발생했습니다.'
+  } finally {
+    isSavingPlacement.value = false
+  }
+}
+
+async function deletePlacementItem(itemId) {
+  try {
+    const res = await fetch(`${API_BASE}/api/placement-ranks/${itemId}`, { method: 'DELETE' })
+    if (res.ok) {
+      placementRankList.value = placementRankList.value.filter(i => i.id !== itemId)
+    }
+  } catch (err) {
+    console.error('배치표 항목 삭제 오류:', err)
+  }
+}
+
+function handleStealthKeydown(e) {
+  // Ctrl + Shift + . : 배치참고표 관리 모달 바로 열기
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === '.' || e.code === 'Period')) {
+    e.preventDefault()
+    openPlacementManageModal()
+    return
+  }
+  // Ctrl + . 또는 Alt + . : 스텔스 배치표 3단계 순환 (0: 숨김 -> 1: 무표시정렬 -> 2: 전체표 -> 0)
+  if (((e.ctrlKey || e.metaKey || e.altKey) && !e.shiftKey) && (e.key === '.' || e.code === 'Period')) {
+    e.preventDefault()
+    cycleStealthPlacementMode()
+    return
+  }
+  // Alt + 1 / Alt + 2 : 스텔스 배치표 일반/학사 트랙 무표시 전환
+  if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && stealthPlacementMode.value > 0) {
+    if (e.key === '1' || e.code === 'Digit1') {
+      e.preventDefault()
+      setPlacementApplyType('일반')
+      return
+    }
+    if (e.key === '2' || e.code === 'Digit2') {
+      e.preventDefault()
+      setPlacementApplyType('학사')
+      return
+    }
+  }
+  // Esc : 모달이 닫혀 있을 때 즉시 0단계(완전 숨김)로 복귀
+  if (e.key === 'Escape' && !showPlacementManageModal.value && stealthPlacementMode.value !== 0) {
+    hideStealthMode()
+  }
+}
+
 onMounted(async () => {
+  window.addEventListener('keydown', handleStealthKeydown)
   isInitialLoading.value = true
   try {
     await Promise.all([
       fetchAllowedStudents(),
-      fetchUnivList()
+      fetchUnivList(),
+      fetchPlacementRanks()
     ])
   } finally {
     isInitialLoading.value = false
   }
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleStealthKeydown)
 })
 </script>
 

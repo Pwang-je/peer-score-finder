@@ -3558,6 +3558,488 @@ def get_similar_senior_destinations(student_name: str):
         conn.close()
 
 
+# =====================================================================
+# 🔐 관리자 전용 타학원 배치참고표 (학교·계열·일반/학사별 학과 순위) API
+# =====================================================================
+def ensure_placement_reference_table(cursor):
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS placement_reference_ranks (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            univ VARCHAR(100) NOT NULL,
+            dept VARCHAR(50) NOT NULL,
+            apply_type VARCHAR(20) NOT NULL DEFAULT '일반',
+            major VARCHAR(150) NOT NULL,
+            tier_group VARCHAR(100) DEFAULT '',
+            rank_order INT NOT NULL,
+            score_band VARCHAR(100) DEFAULT '',
+            note VARCHAR(255) DEFAULT '',
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            UNIQUE KEY uniq_place_rank_v2 (univ, dept, apply_type, major)
+        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    """)
+    cursor.execute("SHOW COLUMNS FROM placement_reference_ranks LIKE 'apply_type';")
+    if not cursor.fetchone():
+        cursor.execute(
+            "ALTER TABLE placement_reference_ranks ADD COLUMN apply_type VARCHAR(20) NOT NULL DEFAULT '일반' AFTER dept;"
+        )
+        try:
+            cursor.execute("ALTER TABLE placement_reference_ranks DROP INDEX uniq_place_rank;")
+        except Exception:
+            pass
+        cursor.execute(
+            "ALTER TABLE placement_reference_ranks ADD UNIQUE KEY uniq_place_rank_v2 (univ, dept, apply_type, major);"
+        )
+
+
+def _normalize_placement_dept(raw: str) -> str:
+    s = (raw or "").strip()
+    if "자연" in s or "이공" in s:
+        return "자연"
+    if "인문" in s or "상경" in s or "사회" in s:
+        return "인문"
+    return s
+
+
+def _normalize_placement_apply_type(raw: str) -> str:
+    s = (raw or "").strip()
+    if "학사" in s:
+        return "학사"
+    return "일반"
+
+
+_PLACEMENT_UNIV_MAP = {
+    "가천대": "가천대학교",
+    "가톨릭대": "가톨릭대학교",
+    "건국대": "건국대학교(서울)",
+    "경기대": "경기대학교",
+    "경희대": "경희대학교",
+    "광운대": "광운대학교",
+    "국민대": "국민대학교",
+    "단국대(죽전)": "단국대학교(죽전)",
+    "단국대(천안)": "단국대학교(천안)",
+    "덕성여대": "덕성여자대학교",
+    "동국대": "동국대학교",
+    "동덕여대": "동덕여자대학교",
+    "명지대": "명지대학교",
+    "삼육대": "삼육대학교",
+    "상명대": "상명대학교(서울)",
+    "서강대": "서강대학교",
+    "서울시립대": "서울시립대학교",
+    "서울여대": "서울여자대학교",
+    "성균관대": "성균관대학교",
+    "세종대": "세종대학교",
+    "수원대": "수원대학교",
+    "숙명여대": "숙명여자대학교",
+    "숭실대": "숭실대학교",
+    "아주대": "아주대학교",
+    "이화여대": "이화여자대학교",
+    "인천대": "인천대학교",
+    "인하대": "인하대학교",
+    "중앙대": "중앙대학교(서울)",
+    "한국공학대": "한국공학대학교",
+    "한국외대(글)": "한국외국어대학교(글로벌)",
+    "한국외대(서)": "한국외국어대학교(서울)",
+    "한국항공대": "한국항공대학교",
+    "한성대": "한성대학교",
+    "한양대": "한양대학교(서울)",
+    "한양대(에리카)": "한양대학교(ERICA)",
+    "한양대(ERICA)": "한양대학교(ERICA)",
+    "홍익대": "홍익대학교(서울)",
+    "홍익대(세종)": "홍익대학교(세종)",
+}
+
+_HUFS_GLOBAL_TOKENS = {
+    "철학", "사학", "언어인지과학", "폴란드", "루마니아", "체코슬로바키아",
+    "헝가리", "세르비아크로아티아", "그리스불가리", "중앙아시아", "아프리카",
+    "우크라이나", "한국", "Global Business", "국제금융", "융합인재",
+    "디지털콘텐츠", "투어리즘&웰니스", "글로벌스포츠산업", "Finance&AI",
+}
+
+
+def _split_placement_majors(raw: str) -> List[str]:
+    s = str(raw or "").strip()
+    if not s:
+        return []
+    s = (
+        s.replace("Social Science&AI", "Social_Science&AI")
+        .replace("Global Business", "Global_Business")
+        .replace("Language & AI", "Language_&_AI")
+    )
+    parts = [p.replace("_", " ").strip() for p in re.split(r"[\s,]+", s) if p.strip()]
+    return parts or [str(raw).strip()]
+
+
+def _canonicalize_placement_univ(univ_raw: str, tokens: List[str]) -> str:
+    u = (univ_raw or "").strip()
+    if u == "한국외대":
+        is_global = any(tok in _HUFS_GLOBAL_TOKENS for tok in tokens)
+        return "한국외국어대학교(글로벌)" if is_global else "한국외국어대학교(서울)"
+    if u in _PLACEMENT_UNIV_MAP:
+        return _PLACEMENT_UNIV_MAP[u]
+    if u.endswith("여대"):
+        return u[:-2] + "여자대학교"
+    if u.endswith("대") and not u.endswith("여대"):
+        return u + "학교"
+    return u
+
+
+class PlacementRankItem(BaseModel):
+    univ: str
+    dept: str  # '인문' | '자연'
+    apply_type: Optional[str] = "일반"  # '일반' | '학사'
+    major: str
+    rank_order: int
+    tier_group: Optional[str] = ""
+    score_band: Optional[str] = ""
+    note: Optional[str] = ""
+
+
+class PlacementRankBatchRequest(BaseModel):
+    items: List[PlacementRankItem]
+    replace_all: Optional[bool] = False
+
+
+@app.get("/api/placement-ranks")
+def get_placement_ranks(
+    univ: Optional[str] = None,
+    dept: Optional[str] = None,
+    apply_type: Optional[str] = None
+):
+    conn = get_db_connection()
+    cursor = conn.cursor(pymysql.cursors.DictCursor)
+    try:
+        ensure_placement_reference_table(cursor)
+        sql = """
+            SELECT id, univ, dept, apply_type, major, tier_group, rank_order, score_band, note, updated_at
+            FROM placement_reference_ranks
+            WHERE 1=1
+        """
+        params = []
+        if univ:
+            sql += " AND univ = %s"
+            params.append(univ.strip())
+        if dept:
+            sql += " AND dept = %s"
+            params.append(_normalize_placement_dept(dept))
+        if apply_type:
+            sql += " AND apply_type = %s"
+            params.append(_normalize_placement_apply_type(apply_type))
+        sql += " ORDER BY univ ASC, dept ASC, apply_type ASC, rank_order ASC, id ASC;"
+        cursor.execute(sql, tuple(params))
+        rows = cursor.fetchall()
+        items = []
+        for r in rows:
+            items.append({
+                "id": r["id"],
+                "univ": r["univ"],
+                "dept": r["dept"],
+                "apply_type": r.get("apply_type") or "일반",
+                "major": r["major"],
+                "tier_group": r.get("tier_group") or "",
+                "rank_order": int(r["rank_order"]),
+                "score_band": r.get("score_band") or "",
+                "note": r.get("note") or "",
+                "updated_at": str(r["updated_at"]) if r.get("updated_at") else None
+            })
+        return {"status": "success", "items": items}
+    finally:
+        cursor.close()
+        conn.close()
+
+
+@app.post("/api/placement-ranks/batch")
+def save_placement_ranks_batch(data: PlacementRankBatchRequest):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        ensure_placement_reference_table(cursor)
+        if data.replace_all:
+            cursor.execute("DELETE FROM placement_reference_ranks;")
+
+        rows_to_save = []
+        for item in data.items:
+            univ = (item.univ or "").strip()
+            dept = _normalize_placement_dept(item.dept)
+            apply_type = _normalize_placement_apply_type(item.apply_type or "일반")
+            major = (item.major or "").strip()
+            if not univ or not dept or not major:
+                continue
+            rank_order = int(item.rank_order)
+            if rank_order < 1:
+                raise HTTPException(status_code=400, detail=f"순위는 1 이상이어야 합니다: {univ} {major}")
+            rows_to_save.append((
+                univ,
+                dept,
+                apply_type,
+                major,
+                (item.tier_group or "").strip()[:100],
+                rank_order,
+                (item.score_band or "").strip()[:100],
+                (item.note or "").strip()[:255]
+            ))
+
+        if rows_to_save:
+            cursor.executemany("""
+                INSERT INTO placement_reference_ranks
+                (univ, dept, apply_type, major, tier_group, rank_order, score_band, note)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                ON DUPLICATE KEY UPDATE
+                    tier_group = VALUES(tier_group),
+                    rank_order = VALUES(rank_order),
+                    score_band = VALUES(score_band),
+                    note = VALUES(note),
+                    updated_at = CURRENT_TIMESTAMP;
+            """, rows_to_save)
+
+        conn.commit()
+        return {
+            "status": "success",
+            "message": f"배치참고표 {len(rows_to_save)}건이 저장되었습니다.",
+            "saved_count": len(rows_to_save)
+        }
+    finally:
+        cursor.close()
+        conn.close()
+
+
+@app.get("/api/placement-ranks/sample-template")
+def download_placement_rank_template():
+    import openpyxl
+    from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "배치참고표_입력양식"
+    headers = ["대학", "계열", "구분", "학과명", "순위", "비고"]
+    ws.append(headers)
+
+    header_fill = PatternFill(start_color="334155", end_color="334155", fill_type="solid")
+    header_font = Font(color="FFFFFF", bold=True, size=11)
+    thin_border = Border(
+        left=Side(style="thin", color="CBD5E1"),
+        right=Side(style="thin", color="CBD5E1"),
+        top=Side(style="thin", color="CBD5E1"),
+        bottom=Side(style="thin", color="CBD5E1")
+    )
+    for col_idx in range(1, len(headers) + 1):
+        cell = ws.cell(row=1, column=col_idx)
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal="center", vertical="center")
+        cell.border = thin_border
+
+    samples = [
+        ["서강대학교", "인문", "일반", "경영학부", 1, "예시 행(삭제 후 입력하세요)"],
+        ["서강대학교", "인문", "일반", "경제학과", 2, ""],
+        ["서강대학교", "인문", "학사", "경제학과", 1, "일반과 학사 순위가 다른 경우 별도 입력"],
+        ["서강대학교", "인문", "학사", "경영학부", 2, ""],
+        ["서강대학교", "자연", "일반", "컴퓨터공학과", 1, ""],
+        ["서강대학교", "자연", "학사", "전자공학과", 1, ""],
+    ]
+    for row_data in samples:
+        ws.append(row_data)
+
+    widths = [18, 10, 10, 26, 10, 32]
+    for idx, w in enumerate(widths, start=1):
+        ws.column_dimensions[openpyxl.utils.get_column_letter(idx)].width = w
+
+    out = io.BytesIO()
+    wb.save(out)
+    out.seek(0)
+    return StreamingResponse(
+        out,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": "attachment; filename=placement_reference_template.xlsx"}
+    )
+
+
+@app.post("/api/placement-ranks/upload-excel")
+async def upload_placement_ranks_excel(
+    file: UploadFile = File(...),
+    default_dept: Optional[str] = Form(""),
+    default_apply_type: Optional[str] = Form(""),
+    replace_all: bool = Form(False)
+):
+    content = await file.read()
+    filename = (file.filename or "").lower()
+
+    sheets_map = {}
+    if filename.endswith(".csv"):
+        try:
+            sheets_map["CSV"] = pd.read_csv(io.BytesIO(content), encoding="utf-8", header=None)
+        except UnicodeDecodeError:
+            sheets_map["CSV"] = pd.read_csv(io.BytesIO(content), encoding="cp949", header=None)
+    elif filename.endswith(".xlsx") or filename.endswith(".xls"):
+        sheets_map = pd.read_excel(io.BytesIO(content), sheet_name=None, header=None)
+    else:
+        raise HTTPException(status_code=400, detail="지원하지 않는 파일 형식입니다. (.xlsx, .xls, .csv)")
+
+    def find_col(cols, candidates):
+        clean_map = {str(c).strip().lower(): idx for idx, c in enumerate(cols)}
+        for cand in candidates:
+            if cand.lower() in clean_map:
+                return clean_map[cand.lower()]
+        for idx, c in enumerate(cols):
+            c_low = str(c).strip().lower()
+            if any(cand.lower() in c_low for cand in candidates):
+                return idx
+        return None
+
+    parsed_items = []
+    seen_keys = set()
+
+    for sheet_name, raw_df in sheets_map.items():
+        if raw_df is None or raw_df.empty:
+            continue
+        raw_df = raw_df.dropna(how="all").reset_index(drop=True)
+        if raw_df.empty:
+            continue
+
+        # 첫 10행 내에서 실제 헤더 행 자동 탐색 (Row 1 또는 Row 4 등 대응)
+        header_idx = None
+        col_univ = col_dept = col_type = col_major = col_rank = col_note = None
+        for r_idx in range(min(12, len(raw_df))):
+            row_vals = [str(v).strip() if pd.notna(v) else "" for v in raw_df.iloc[r_idx].tolist()]
+            cu = find_col(row_vals, ["대학명", "대학", "학교명", "학교", "univ"])
+            cm = find_col(row_vals, ["학과명", "학과", "모집단위", "전공", "major"])
+            if cu is not None and cm is not None:
+                header_idx = r_idx
+                col_univ = cu
+                col_major = cm
+                col_dept = find_col(row_vals, ["계열", "트랙", "dept"])
+                col_type = find_col(row_vals, ["구분", "전형", "지원구분", "모집구분", "apply_type"])
+                col_rank = find_col(row_vals, ["순위", "등수", "배치순위", "서열", "rank_order", "rank"])
+                col_note = find_col(row_vals, ["참고점수", "점수대", "비고", "메모", "score_band", "note"])
+                break
+
+        if header_idx is None:
+            continue
+
+        data_df = raw_df.iloc[header_idx + 1:].reset_index(drop=True)
+        s_name = str(sheet_name)
+        sheet_dept = "자연" if "자연" in s_name else ("인문" if "인문" in s_name else "")
+        sheet_type = "학사" if "학사" in s_name else ("일반" if "일반" in s_name else "")
+        major_header_txt = str(raw_df.iloc[header_idx, col_major] or "")
+        is_pdf_grouped_row = (col_rank is None) or ("pdf" in major_header_txt.lower()) or ("원문" in major_header_txt)
+
+        seq_counters = {}
+
+        for _, row in data_df.iterrows():
+            vals = row.tolist()
+            univ_raw = str(vals[col_univ]).strip() if pd.notna(vals[col_univ]) else ""
+            major_raw = str(vals[col_major]).strip() if pd.notna(vals[col_major]) else ""
+            if not univ_raw or not major_raw or univ_raw.lower() == "nan" or major_raw.lower() == "nan":
+                continue
+
+            raw_dept = str(vals[col_dept]).strip() if (col_dept is not None and pd.notna(vals[col_dept])) else ""
+            if raw_dept.lower() == "nan":
+                raw_dept = ""
+            dept_val = _normalize_placement_dept(raw_dept or default_dept or sheet_dept or "인문")
+
+            raw_type = str(vals[col_type]).strip() if (col_type is not None and pd.notna(vals[col_type])) else ""
+            if raw_type.lower() == "nan":
+                raw_type = ""
+            type_val = _normalize_placement_apply_type(raw_type or default_apply_type or sheet_type or "일반")
+
+            if is_pdf_grouped_row:
+                tokens = _split_placement_majors(major_raw)
+            else:
+                tokens = [major_raw]
+
+            univ_val = _canonicalize_placement_univ(univ_raw, tokens)
+
+            rank_num = None
+            if col_rank is not None and pd.notna(vals[col_rank]):
+                rank_digits = re.sub(r"[^0-9]", "", str(vals[col_rank]).split(".")[0])
+                if rank_digits:
+                    rank_num = int(rank_digits)
+
+            if rank_num is None or rank_num < 1:
+                seq_key = (univ_val, dept_val, type_val)
+                seq_counters[seq_key] = seq_counters.get(seq_key, 0) + 1
+                rank_num = seq_counters[seq_key]
+
+            note_val = str(vals[col_note]).strip() if (col_note is not None and pd.notna(vals[col_note])) else ""
+            if note_val.lower() == "nan":
+                note_val = ""
+
+            for tok in tokens:
+                uniq_key = (univ_val, dept_val, type_val, tok)
+                if uniq_key in seen_keys:
+                    continue
+                seen_keys.add(uniq_key)
+                parsed_items.append({
+                    "univ": univ_val,
+                    "dept": dept_val,
+                    "apply_type": type_val,
+                    "major": tok,
+                    "rank_order": rank_num,
+                    "note": note_val[:255]
+                })
+
+    if not parsed_items:
+        raise HTTPException(
+            status_code=400,
+            detail="엑셀에서 유효한 배치참고표 행을 찾지 못했습니다. 필수 컬럼(대학명, 학과명)을 확인해 주세요."
+        )
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        ensure_placement_reference_table(cursor)
+        if replace_all:
+            cursor.execute("DELETE FROM placement_reference_ranks;")
+
+        rows_to_insert = [
+            (
+                item["univ"],
+                item["dept"],
+                item["apply_type"],
+                item["major"],
+                "",
+                item["rank_order"],
+                "",
+                item["note"]
+            )
+            for item in parsed_items
+        ]
+        cursor.executemany("""
+            INSERT INTO placement_reference_ranks
+            (univ, dept, apply_type, major, tier_group, rank_order, score_band, note)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+            ON DUPLICATE KEY UPDATE
+                rank_order = VALUES(rank_order),
+                note = VALUES(note),
+                updated_at = CURRENT_TIMESTAMP;
+        """, rows_to_insert)
+
+        conn.commit()
+        return {
+            "status": "success",
+            "message": f"엑셀에서 배치참고표 {len(rows_to_insert)}건(일반/학사 분리)이 DB에 저장되었습니다.",
+            "saved_count": len(rows_to_insert)
+        }
+    finally:
+        cursor.close()
+        conn.close()
+
+
+@app.delete("/api/placement-ranks/{item_id}")
+def delete_placement_rank_item(item_id: int):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        ensure_placement_reference_table(cursor)
+        cursor.execute("DELETE FROM placement_reference_ranks WHERE id = %s;", (item_id,))
+        conn.commit()
+        return {"status": "success"}
+    finally:
+        cursor.close()
+        conn.close()
+
+
+
+
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
