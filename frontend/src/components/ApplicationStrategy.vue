@@ -4771,20 +4771,9 @@ const placementModalStatus = ref('')
 function getMajorApplicantTooltip(deptItem) {
   const apps = deptItem?.applicants || []
   if (apps.length === 0) return ''
-  const counts = {}
-  apps.forEach(a => {
-    const t = a.type || '일반'
-    counts[t] = (counts[t] || 0) + 1
-  })
-  const order = ['일반', '학사', '농어촌', '특성화', '기회균형']
-  const parts = Object.entries(counts)
-    .sort((a, b) => {
-      const ia = order.indexOf(a[0])
-      const ib = order.indexOf(b[0])
-      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib)
-    })
-    .map(([t, cnt]) => `${t} ${cnt}`)
-  return `현재 지원 ${apps.length}명 (${parts.join(' · ')})`
+  return apps
+    .map(a => `${a.student_name}(${a.type || '일반'})`)
+    .join(', ')
 }
 
 function cleanUnivForPlacement(name) {
