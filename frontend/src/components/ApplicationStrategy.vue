@@ -1362,35 +1362,6 @@
               <div class="result-right">
                 <div class="quota-tag-group">
                   <span
-                    v-if="d.bac > 0 && d.track_group && d.bachelor_group_quota > 0"
-                    :class="['quota-pill', 'bac', 'has-dual', { active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
-                    :title="`개별 학사 ${d.bac}명 + ${d.track_group}(유형2) 통합 ${d.bachelor_group_quota}명`"
-                    @click.stop="applyWithSpecificType(d, '학사')"
-                  >
-                    <span class="q-main">학사 <strong class="num">{{ d.bac }}</strong></span>
-                    <span class="q-sub">+계{{ d.bachelor_group_quota }}</span>
-                  </span>
-                  <span
-                    v-else-if="d.bac > 0"
-                    :class="['quota-pill', 'bac', { active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
-                    :title="`학사편입 정원: ${d.bac}명`"
-                    @click.stop="applyWithSpecificType(d, '학사')"
-                  >
-                    학사 <strong class="num">{{ d.bac }}</strong>명
-                  </span>
-                  <span
-                    v-else-if="d.is_bachelor_group || (d.bachelor_group_quota > 0)"
-                    :class="['quota-pill', 'bac', 'group-pill', { active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
-                    :title="`${d.track_group || d.college || '계열'} 학사 통합 ${d.bachelor_group_quota}명`"
-                    @click.stop="applyWithSpecificType(d, '학사')"
-                  >
-                    학사 <strong class="num">{{ d.track_group ? `계${d.bachelor_group_quota}` : '통합' }}</strong>
-                  </span>
-                  <span v-else class="quota-pill bac zero">
-                    학사 <strong class="num">0</strong>명
-                  </span>
-
-                  <span
                     v-if="d.gen > 0 && d.track_group && d.general_group_quota > 0"
                     :class="['quota-pill', 'gen', 'has-dual', { active: getAppliedMajorType(d.univ, d.major) === '일반' }]"
                     :title="`개별 일반 ${d.gen}명 + ${d.track_group}(유형2) 통합 ${d.general_group_quota}명`"
@@ -1417,6 +1388,35 @@
                   </span>
                   <span v-else class="quota-pill gen zero">
                     일반 <strong class="num">0</strong>명
+                  </span>
+
+                  <span
+                    v-if="d.bac > 0 && d.track_group && d.bachelor_group_quota > 0"
+                    :class="['quota-pill', 'bac', 'has-dual', { active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
+                    :title="`개별 학사 ${d.bac}명 + ${d.track_group}(유형2) 통합 ${d.bachelor_group_quota}명`"
+                    @click.stop="applyWithSpecificType(d, '학사')"
+                  >
+                    <span class="q-main">학사 <strong class="num">{{ d.bac }}</strong></span>
+                    <span class="q-sub">+계{{ d.bachelor_group_quota }}</span>
+                  </span>
+                  <span
+                    v-else-if="d.bac > 0"
+                    :class="['quota-pill', 'bac', { active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
+                    :title="`학사편입 정원: ${d.bac}명`"
+                    @click.stop="applyWithSpecificType(d, '학사')"
+                  >
+                    학사 <strong class="num">{{ d.bac }}</strong>명
+                  </span>
+                  <span
+                    v-else-if="d.is_bachelor_group || (d.bachelor_group_quota > 0)"
+                    :class="['quota-pill', 'bac', 'group-pill', { active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
+                    :title="`${d.track_group || d.college || '계열'} 학사 통합 ${d.bachelor_group_quota}명`"
+                    @click.stop="applyWithSpecificType(d, '학사')"
+                  >
+                    학사 <strong class="num">{{ d.track_group ? `계${d.bachelor_group_quota}` : '통합' }}</strong>
+                  </span>
+                  <span v-else class="quota-pill bac zero">
+                    학사 <strong class="num">0</strong>명
                   </span>
 
                   <span
@@ -1835,13 +1835,13 @@
             </div>
             <div v-if="currentUnivHasExtraQuotas" class="label-right-cols extra-cols">
               <span
-                class="col-head bac"
-                @click="stealthPlacementMode > 0 && setPlacementApplyType('학사')"
-              >학사</span>
-              <span
                 class="col-head gen"
                 @click="stealthPlacementMode > 0 && setPlacementApplyType('일반')"
               >일반</span>
+              <span
+                class="col-head bac"
+                @click="stealthPlacementMode > 0 && setPlacementApplyType('학사')"
+              >학사</span>
               <span class="col-head rural">농어촌</span>
               <span class="col-head spe">특성화</span>
               <span class="col-head past">과거합격</span>
@@ -1849,13 +1849,13 @@
             </div>
             <div v-else class="label-right-cols">
               <span
-                class="col-head bac"
-                @click="stealthPlacementMode > 0 && setPlacementApplyType('학사')"
-              >학사정원</span>
-              <span
                 class="col-head gen"
                 @click="stealthPlacementMode > 0 && setPlacementApplyType('일반')"
               >일반정원</span>
+              <span
+                class="col-head bac"
+                @click="stealthPlacementMode > 0 && setPlacementApplyType('학사')"
+              >학사정원</span>
               <span class="col-head past">과거합격</span>
               <span class="col-head btn">담기</span>
             </div>
@@ -1965,20 +1965,20 @@
                   <template v-if="currentUnivHasExtraQuotas">
                     <div class="quota-tag-group extra-cols">
                       <span
-                        v-if="section.trackGroupRow.bac > 0"
-                        :class="['quota-pill', 'bac', { active: getAppliedMajorType(section.trackGroupRow.univ, section.trackGroupRow.major) === '학사' }]"
-                        :title="`${section.trackGroupRow.major} 학사 ${section.trackGroupRow.bac}명 담기`"
-                        @click.stop="applyWithSpecificType(section.trackGroupRow, '학사')"
-                      >학사 <strong class="num">{{ section.trackGroupRow.bac }}</strong></span>
-                      <span v-else class="quota-slot-blank bac" aria-hidden="true"></span>
-
-                      <span
                         v-if="section.trackGroupRow.gen > 0"
                         :class="['quota-pill', 'gen', { active: getAppliedMajorType(section.trackGroupRow.univ, section.trackGroupRow.major) === '일반' }]"
                         :title="`${section.trackGroupRow.major} 일반 ${section.trackGroupRow.gen}명 담기`"
                         @click.stop="applyWithSpecificType(section.trackGroupRow, '일반')"
                       >일반 <strong class="num">{{ section.trackGroupRow.gen }}</strong></span>
                       <span v-else class="quota-slot-blank gen" aria-hidden="true"></span>
+
+                      <span
+                        v-if="section.trackGroupRow.bac > 0"
+                        :class="['quota-pill', 'bac', { active: getAppliedMajorType(section.trackGroupRow.univ, section.trackGroupRow.major) === '학사' }]"
+                        :title="`${section.trackGroupRow.major} 학사 ${section.trackGroupRow.bac}명 담기`"
+                        @click.stop="applyWithSpecificType(section.trackGroupRow, '학사')"
+                      >학사 <strong class="num">{{ section.trackGroupRow.bac }}</strong></span>
+                      <span v-else class="quota-slot-blank bac" aria-hidden="true"></span>
 
                       <span
                         v-if="section.trackGroupRow.rural > 0"
@@ -2000,20 +2000,20 @@
                   <template v-else>
                     <div class="quota-tag-group">
                       <span
-                        v-if="section.trackGroupRow.bac > 0"
-                        :class="['quota-pill', 'bac', { active: getAppliedMajorType(section.trackGroupRow.univ, section.trackGroupRow.major) === '학사' }]"
-                        :title="`${section.trackGroupRow.major} 학사 ${section.trackGroupRow.bac}명 담기`"
-                        @click.stop="applyWithSpecificType(section.trackGroupRow, '학사')"
-                      >학사 <strong class="num">{{ section.trackGroupRow.bac }}</strong>명</span>
-                      <span v-else class="quota-slot-blank bac std" aria-hidden="true"></span>
-
-                      <span
                         v-if="section.trackGroupRow.gen > 0"
                         :class="['quota-pill', 'gen', { active: getAppliedMajorType(section.trackGroupRow.univ, section.trackGroupRow.major) === '일반' }]"
                         :title="`${section.trackGroupRow.major} 일반 ${section.trackGroupRow.gen}명 담기`"
                         @click.stop="applyWithSpecificType(section.trackGroupRow, '일반')"
                       >일반 <strong class="num">{{ section.trackGroupRow.gen }}</strong>명</span>
                       <span v-else class="quota-slot-blank gen std" aria-hidden="true"></span>
+
+                      <span
+                        v-if="section.trackGroupRow.bac > 0"
+                        :class="['quota-pill', 'bac', { active: getAppliedMajorType(section.trackGroupRow.univ, section.trackGroupRow.major) === '학사' }]"
+                        :title="`${section.trackGroupRow.major} 학사 ${section.trackGroupRow.bac}명 담기`"
+                        @click.stop="applyWithSpecificType(section.trackGroupRow, '학사')"
+                      >학사 <strong class="num">{{ section.trackGroupRow.bac }}</strong>명</span>
+                      <span v-else class="quota-slot-blank bac std" aria-hidden="true"></span>
                     </div>
                   </template>
 
@@ -2084,12 +2084,12 @@
                     <span class="college-badge">{{ group.majors.length }}개 학과</span>
                   </div>
                   <div v-if="group.general_group_quota > 0 || group.bachelor_group_quota > 0 || (group.trackGroupNotes && group.trackGroupNotes.length > 0)" class="college-header-right">
+                    <span v-if="group.general_group_quota > 0" class="group-quota-badge gen-group" :title="`${group.college} 일반 광역/통합 ${group.general_group_quota}명 선발`">
+                      일반 통합 <strong class="group-quota-num">{{ group.general_group_quota }}명</strong>
+                    </span>
                     <span v-if="group.bachelor_group_quota > 0" class="group-quota-badge" :title="`${group.college} 학사 통합 ${group.bachelor_group_quota}명 선발`">
                       <GraduationCap :size="12" />
                       학사 통합 <strong class="group-quota-num">{{ group.bachelor_group_quota }}명</strong>
-                    </span>
-                    <span v-if="group.general_group_quota > 0" class="group-quota-badge gen-group" :title="`${group.college} 일반 광역/통합 ${group.general_group_quota}명 선발`">
-                      일반 통합 <strong class="group-quota-num">{{ group.general_group_quota }}명</strong>
                     </span>
                     <span
                       v-for="tgNote in (group.trackGroupNotes || [])"
@@ -2150,34 +2150,6 @@
                     <div :class="['major-right', { 'extra-cols': currentUnivHasExtraQuotas }]">
                       <template v-if="currentUnivHasExtraQuotas">
                         <div class="quota-tag-group extra-cols">
-                          <!-- 학사 -->
-                          <span
-                            v-if="d.bac > 0 && d.track_group && d.bachelor_group_quota > 0"
-                            :class="['quota-pill', 'bac', 'has-dual', { active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
-                            :title="`개별 학사 ${d.bac}명 + ${d.track_group}(유형2) 통합 ${d.bachelor_group_quota}명 (클릭 시 학사 전형 선택)`"
-                            @click.stop="applyWithSpecificType(d, '학사')"
-                          >
-                            <span class="q-main">학사 <strong class="num">{{ d.bac }}</strong></span>
-                            <span class="q-sub">+계{{ d.bachelor_group_quota }}</span>
-                          </span>
-                          <span
-                            v-else-if="d.bac > 0"
-                            :class="['quota-pill', 'bac', { active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
-                            :title="`학사편입 정원: ${d.bac}명 (클릭 시 학사 전형으로 선택)`"
-                            @click.stop="applyWithSpecificType(d, '학사')"
-                          >
-                            학사 <strong class="num">{{ d.bac }}</strong>
-                          </span>
-                          <span
-                            v-else-if="d.is_bachelor_group || (d.bachelor_group_quota > 0)"
-                            :class="['quota-pill', 'bac', 'group-pill', { active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
-                            :title="`${d.track_group || d.college || '단과대'} 학사편입 통합 ${d.bachelor_group_quota}명 선발 (클릭 시 학사 전형으로 선택)`"
-                            @click.stop="applyWithSpecificType(d, '학사')"
-                          >
-                            학사 <strong class="num">{{ d.track_group ? `계${d.bachelor_group_quota}` : '통합' }}</strong>
-                          </span>
-                          <span v-else class="quota-slot-blank bac" aria-hidden="true"></span>
-
                           <!-- 일반 -->
                           <span
                             v-if="d.gen > 0 && d.track_group && d.general_group_quota > 0"
@@ -2205,6 +2177,34 @@
                             일반 <strong class="num">{{ d.track_group ? `계${d.general_group_quota}` : '통합' }}</strong>
                           </span>
                           <span v-else class="quota-slot-blank gen" aria-hidden="true"></span>
+
+                          <!-- 학사 -->
+                          <span
+                            v-if="d.bac > 0 && d.track_group && d.bachelor_group_quota > 0"
+                            :class="['quota-pill', 'bac', 'has-dual', { active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
+                            :title="`개별 학사 ${d.bac}명 + ${d.track_group}(유형2) 통합 ${d.bachelor_group_quota}명 (클릭 시 학사 전형 선택)`"
+                            @click.stop="applyWithSpecificType(d, '학사')"
+                          >
+                            <span class="q-main">학사 <strong class="num">{{ d.bac }}</strong></span>
+                            <span class="q-sub">+계{{ d.bachelor_group_quota }}</span>
+                          </span>
+                          <span
+                            v-else-if="d.bac > 0"
+                            :class="['quota-pill', 'bac', { active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
+                            :title="`학사편입 정원: ${d.bac}명 (클릭 시 학사 전형으로 선택)`"
+                            @click.stop="applyWithSpecificType(d, '학사')"
+                          >
+                            학사 <strong class="num">{{ d.bac }}</strong>
+                          </span>
+                          <span
+                            v-else-if="d.is_bachelor_group || (d.bachelor_group_quota > 0)"
+                            :class="['quota-pill', 'bac', 'group-pill', { active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
+                            :title="`${d.track_group || d.college || '단과대'} 학사편입 통합 ${d.bachelor_group_quota}명 선발 (클릭 시 학사 전형으로 선택)`"
+                            @click.stop="applyWithSpecificType(d, '학사')"
+                          >
+                            학사 <strong class="num">{{ d.track_group ? `계${d.bachelor_group_quota}` : '통합' }}</strong>
+                          </span>
+                          <span v-else class="quota-slot-blank bac" aria-hidden="true"></span>
 
                           <!-- 농어촌 -->
                           <span
@@ -2274,24 +2274,6 @@
                       <template v-else>
                         <div class="quota-tag-group">
                           <span
-                            v-if="d.bac > 0"
-                            :class="['quota-pill', 'bac', { active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
-                            :title="`학사편입 정원: ${d.bac || 0}명`"
-                            @click.stop="applyWithSpecificType(d, '학사')"
-                          >
-                            학사 <strong class="num">{{ d.bac || 0 }}</strong>명
-                          </span>
-                          <span
-                            v-else-if="d.is_bachelor_group || (d.bachelor_group_quota > 0)"
-                            :class="['quota-pill', 'bac', 'group-pill', { active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
-                            :title="`${d.college || '단과대'} 학사편입 통합 ${d.bachelor_group_quota}명 선발`"
-                            @click.stop="applyWithSpecificType(d, '학사')"
-                          >
-                            학사 <strong class="num">통합</strong>
-                          </span>
-                          <span v-else class="quota-slot-blank bac std" aria-hidden="true"></span>
-
-                          <span
                             v-if="d.gen > 0"
                             :class="['quota-pill', 'gen', { active: getAppliedMajorType(d.univ, d.major) === '일반' }]"
                             :title="`일반편입 정원: ${d.gen || 0}명`"
@@ -2308,6 +2290,24 @@
                             일반 <strong class="num">통합</strong>
                           </span>
                           <span v-else class="quota-slot-blank gen std" aria-hidden="true"></span>
+
+                          <span
+                            v-if="d.bac > 0"
+                            :class="['quota-pill', 'bac', { active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
+                            :title="`학사편입 정원: ${d.bac || 0}명`"
+                            @click.stop="applyWithSpecificType(d, '학사')"
+                          >
+                            학사 <strong class="num">{{ d.bac || 0 }}</strong>명
+                          </span>
+                          <span
+                            v-else-if="d.is_bachelor_group || (d.bachelor_group_quota > 0)"
+                            :class="['quota-pill', 'bac', 'group-pill', { active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
+                            :title="`${d.college || '단과대'} 학사편입 통합 ${d.bachelor_group_quota}명 선발`"
+                            @click.stop="applyWithSpecificType(d, '학사')"
+                          >
+                            학사 <strong class="num">통합</strong>
+                          </span>
+                          <span v-else class="quota-slot-blank bac std" aria-hidden="true"></span>
                         </div>
                       </template>
 
