@@ -5526,7 +5526,7 @@
    🏛️ Tab 1 테이블 내 계열/단과대 그룹핑 헤더 행 및 뱃지 스타일
    ===================================================================== */
 .tab1-college-group-row td {
-  background: #f1f5f9 !important;
+  background-color: #f1f5f9 !important;
   padding: 8px 16px !important;
   border-top: 2px solid #cbd5e1 !important;
   border-bottom: 2px solid #cbd5e1 !important;
@@ -6150,17 +6150,87 @@
 /* =====================================================================
    🏛️ 계열(유형2) 통합선발 인라인 섹션 · 학부통합 · 재직자 · 이중정원 스타일
    ===================================================================== */
-.tab1-track-group-row {
-  background-color: #faf9f5;
+.tg-tone-indigo {
+  --tg-bar: #6366f1;
+  --tg-bg: #eef2ff;
+  --tg-bg-hover: #e0e7ff;
+  --tg-badge-bg: #e0e7ff;
+  --tg-badge-border: #c7d2fe;
+  --tg-badge-text: #3730a3;
 }
+.tg-tone-teal {
+  --tg-bar: #0d9488;
+  --tg-bg: #f0fdfa;
+  --tg-bg-hover: #ccfbf1;
+  --tg-badge-bg: #ccfbf1;
+  --tg-badge-border: #99f6e4;
+  --tg-badge-text: #115e59;
+}
+.tg-tone-amber {
+  --tg-bar: #d97706;
+  --tg-bg: #fffbeb;
+  --tg-bg-hover: #fef3c7;
+  --tg-badge-bg: #fef3c7;
+  --tg-badge-border: #fde68a;
+  --tg-badge-text: #92400e;
+}
+.tg-tone-violet {
+  --tg-bar: #7c3aed;
+  --tg-bg: #f5f3ff;
+  --tg-bg-hover: #ede9fe;
+  --tg-badge-bg: #ede9fe;
+  --tg-badge-border: #ddd6fe;
+  --tg-badge-text: #5b21b6;
+}
+.tg-tone-sky {
+  --tg-bar: #0284c7;
+  --tg-bg: #f0f9ff;
+  --tg-bg-hover: #e0f2fe;
+  --tg-badge-bg: #e0f2fe;
+  --tg-badge-border: #bae6fd;
+  --tg-badge-text: #075985;
+}
+
 .tab1-track-group-row td {
-  border-top: 1.5px solid #cbd5e1;
-  border-bottom: 1px solid #cbd5e1;
-  padding-top: 8px;
-  padding-bottom: 8px;
+  background-color: var(--tg-bg, #faf9f5) !important;
+  border-top: 1.5px solid var(--tg-badge-border, #cbd5e1);
+  border-bottom: 1px solid var(--tg-badge-border, #cbd5e1);
+  padding-top: 9px;
+  padding-bottom: 9px;
 }
-.tab1-track-group-row.row-highlight {
-  background-color: #f4f2ea !important;
+.tab1-track-group-row:hover td,
+.tab1-track-group-row.row-highlight td {
+  background-color: var(--tg-bg-hover, #f4f2ea) !important;
+}
+
+/* Tab 1 테이블 좌측 연속 수직 바 (계열 헤더 -> 소속 단과대 -> 소속 학과) */
+.quota-table tr.has-tg-bar > td:first-child {
+  background-image: linear-gradient(
+    to bottom,
+    var(--tg-bar, #64748b),
+    var(--tg-bar, #64748b)
+  );
+  background-size: 4px 100%;
+  background-position: left center;
+  background-repeat: no-repeat;
+}
+.quota-table tr.has-tg-bar-excluded > td:first-child {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    #cbd5e1 0,
+    #cbd5e1 5px,
+    transparent 5px,
+    transparent 9px
+  );
+  background-size: 4px 100%;
+  background-position: left center;
+  background-repeat: no-repeat;
+}
+
+.tab1-college-group-row.has-tg-bar .tab1-col-icon {
+  color: var(--tg-badge-text, #3b82f6);
+  background: var(--tg-badge-bg, #eff6ff);
+  border-color: var(--tg-badge-border, #dbeafe);
 }
 
 .tab1-tg-badge,
@@ -6170,9 +6240,9 @@
   padding: 1px 6px;
   font-size: 10.5px;
   font-weight: 700;
-  color: #334155;
-  background: #e2e8f0;
-  border: 1px solid #cbd5e1;
+  color: var(--tg-badge-text, #334155);
+  background: var(--tg-badge-bg, #e2e8f0);
+  border: 1px solid var(--tg-badge-border, #cbd5e1);
   border-radius: 4px;
   white-space: nowrap;
   flex-shrink: 0;
@@ -6182,6 +6252,11 @@
 .track-group-inline-title {
   font-weight: 800;
   color: #0f172a;
+  white-space: nowrap;
+}
+
+.tab1-major-cell.is-tg-row {
+  flex-wrap: nowrap;
 }
 
 .track-group-section {
@@ -6190,21 +6265,40 @@
   gap: 6px;
 }
 
+.track-group-section.has-tg-rail {
+  position: relative;
+  padding-left: 12px;
+}
+.track-group-section.has-tg-rail::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 4px;
+  bottom: 4px;
+  width: 4px;
+  border-radius: 4px;
+  background: var(--tg-bar, #64748b);
+}
+
 .major-pick-row.track-group-inline-row {
-  background: #faf9f5;
-  border: 1px solid #cbd5e1;
+  background: var(--tg-bg, #faf9f5);
+  border: 1px solid var(--tg-badge-border, #cbd5e1);
 }
 .major-pick-row.track-group-inline-row:hover {
-  background: #f4f2ea;
-  border-color: #94a3b8;
+  background: var(--tg-bg-hover, #f4f2ea);
+  border-color: var(--tg-bar, #94a3b8);
 }
 .major-pick-row.track-group-inline-row.selected {
-  background: #f1f5f9;
-  border-color: #64748b;
+  background: var(--tg-bg-hover, #f1f5f9);
+  border-color: var(--tg-bar, #64748b);
+}
+
+.major-pick-row.is-tg-excluded {
+  background: #fafafa;
 }
 
 .college-group-section.nested-in-track {
-  padding-left: 10px;
+  padding-left: 4px;
 }
 
 /* Tab 1 & Tab 2 단과대학 헤더 계열 병행 노트 */
@@ -6214,10 +6308,10 @@
   align-items: center;
   padding: 1px 7px;
   font-size: 10.5px;
-  font-weight: 600;
-  color: #475569;
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
+  font-weight: 700;
+  color: var(--tg-badge-text, #475569);
+  background: var(--tg-badge-bg, #ffffff);
+  border: 1px solid var(--tg-badge-border, #cbd5e1);
   border-radius: 999px;
   white-space: nowrap;
 }
@@ -6252,9 +6346,24 @@
   padding: 1px 5px;
   font-size: 10px;
   font-weight: 700;
-  color: #334155;
-  background: #e2e8f0;
-  border: 1px solid #cbd5e1;
+  color: var(--tg-badge-text, #334155);
+  background: var(--tg-badge-bg, #e2e8f0);
+  border: 1px solid var(--tg-badge-border, #cbd5e1);
+  border-radius: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.tab1-tg-excluded-tag,
+.tg-excluded-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #64748b;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
   border-radius: 4px;
   white-space: nowrap;
   flex-shrink: 0;

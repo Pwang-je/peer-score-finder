@@ -753,7 +753,7 @@
           <thead>
             <tr>
               <th style="width: 65px;" class="text-center">계열</th>
-              <th style="width: 170px;">모집단위 (학과명)</th>
+              <th style="width: 205px;">모집단위 (학과명)</th>
               <th style="width: 65px;" class="text-center">일반 정원</th>
               <th style="width: 65px;" class="text-center">학사 정원</th>
               <th style="width: 65px;" class="text-center">농어촌</th>
@@ -768,11 +768,11 @@
               <!-- 🏛️ 계열(유형2) 통합선발 인라인 행 (해당 계열 소속 단과대학/학과 바로 위 배치) -->
               <tr
                 v-if="section.trackGroupRow"
-                :class="['tab1-track-group-row', { 'row-highlight': getCombinedApplicants(section.trackGroupRow).length > 0 }]"
+                :class="['tab1-track-group-row', section.tgToneClass, 'has-tg-bar', { 'row-highlight': getCombinedApplicants(section.trackGroupRow).length > 0 }]"
               >
                 <td class="text-center font-medium" style="white-space: nowrap;">{{ section.trackGroupRow.dept }}</td>
                 <td class="font-bold text-dark">
-                  <div class="tab1-major-cell">
+                  <div class="tab1-major-cell is-tg-row">
                     <span class="tab1-tg-badge">계열(유형2)</span>
                     <strong class="tab1-tg-name">{{ section.trackGroupName }}*</strong>
                   </div>
@@ -843,7 +843,10 @@
 
               <template v-for="group in section.colleges" :key="group.collegeName">
                 <!-- 🏛️ 단과대학/계열 그룹핑 헤더 행 (단과대 구분이 있는 대학) -->
-                <tr v-if="group.college" class="tab1-college-group-row">
+                <tr
+                  v-if="group.college"
+                  :class="['tab1-college-group-row', section.tgToneClass, { 'has-tg-bar': !!section.trackGroupName }]"
+                >
                   <td colspan="9">
                     <div class="tab1-college-header-content">
                       <div class="tab1-col-left">
@@ -922,7 +925,14 @@
                 <tr
                   v-for="dept in group.items"
                   :key="dept.id"
-                  :class="{ 'row-highlight': getCombinedApplicants(dept).length > 0 }"
+                  :class="[
+                    section.tgToneClass,
+                    {
+                      'row-highlight': getCombinedApplicants(dept).length > 0,
+                      'has-tg-bar': section.trackGroupName && dept.track_group === section.trackGroupName,
+                      'has-tg-bar-excluded': section.trackGroupName && !dept.track_group
+                    }
+                  ]"
                 >
                   <td class="text-center font-medium" style="white-space: nowrap;">{{ dept.dept }}</td>
                   <td class="font-bold text-dark">
@@ -938,6 +948,11 @@
                         class="tab1-track-only-tag"
                         :title="`${dept.track_group}(유형2) 통합선발 전용 학과`"
                       >{{ dept.track_group }} 전용</span>
+                      <span
+                        v-if="section.trackGroupName && !dept.track_group"
+                        class="tab1-tg-excluded-tag"
+                        :title="`${section.trackGroupName}(유형2) 통합선발 미포함 (개별전형만 선발)`"
+                      >{{ dept.worker > 0 && !dept.gen && !dept.bac ? '재직자(계열제외)' : '개별선발(계열제외)' }}</span>
                     </div>
                   </td>
                   <td class="text-center">
@@ -1927,7 +1942,7 @@
             <div
               v-for="section in groupedFormSections"
               :key="section.key"
-              class="track-group-section"
+              :class="['track-group-section', section.tgToneClass, { 'has-tg-rail': !!section.trackGroupName }]"
             >
               <!-- 🏛️ 계열(유형2) 통합선발 인라인 행 (해당 계열 소속 단과대/학과 바로 위 배치) -->
               <div
@@ -2091,7 +2106,13 @@
                   <div
                     v-for="d in group.majors"
                     :key="d.id"
-                    :class="['major-pick-row', { selected: isMajorApplied(d.univ, d.major) }]"
+                    :class="[
+                      'major-pick-row',
+                      {
+                        selected: isMajorApplied(d.univ, d.major),
+                        'is-tg-excluded': section.trackGroupName && !d.track_group
+                      }
+                    ]"
                     @click="handleMajorRowClick(d)"
                   >
                     <div class="major-left">
@@ -2107,6 +2128,11 @@
                         class="track-only-chip"
                         :title="`${d.track_group}(유형2) 통합선발 전용 학과`"
                       >계열전용</span>
+                      <span
+                        v-if="section.trackGroupName && !d.track_group"
+                        class="tg-excluded-chip"
+                        :title="`${section.trackGroupName}(유형2) 통합선발 미포함 (개별전형만 선발)`"
+                      >{{ d.worker > 0 && !d.gen && !d.bac ? '재직자' : '계열제외' }}</span>
                       <span
                         v-if="getCombinedApplicants(d).length > 0"
                         class="major-applicant-pill"
@@ -3177,12 +3203,30 @@ function getCombinedApplicants(dept) {
   return [...direct, ...sub]
 }
 
+const TRACK_GROUP_TONE_MAP = {
+  '인문사회계열': 'tg-tone-indigo',
+  '경상호텔관광계열': 'tg-tone-teal',
+  '자연생명계열': 'tg-tone-amber',
+  'IT계열': 'tg-tone-violet',
+  '공과계열': 'tg-tone-sky'
+}
+
+function getTrackGroupToneClass(tgName) {
+  if (!tgName) return ''
+  if (TRACK_GROUP_TONE_MAP[tgName]) return TRACK_GROUP_TONE_MAP[tgName]
+  let sum = 0
+  for (let i = 0; i < tgName.length; i++) sum += tgName.charCodeAt(i)
+  const tones = ['tg-tone-indigo', 'tg-tone-teal', 'tg-tone-amber', 'tg-tone-violet', 'tg-tone-sky']
+  return tones[sum % tones.length]
+}
+
 function buildTrackGroupedSections(integratedRows, collegeGroups, hasTrackGroupUniv, collegeTrackMap, groupColKey = 'collegeName', fallbackKw = '') {
   if (!hasTrackGroupUniv) {
     return [{
       key: 'all-colleges',
       trackGroupName: null,
       trackGroupRow: null,
+      tgToneClass: '',
       colleges: collegeGroups
     }]
   }
@@ -3212,6 +3256,7 @@ function buildTrackGroupedSections(integratedRows, collegeGroups, hasTrackGroupU
           key: `tg-${tgName}`,
           trackGroupName: tgName,
           trackGroupRow: integratedMap.get(tgName) || null,
+          tgToneClass: getTrackGroupToneClass(tgName),
           colleges: []
         }
         sectionByTg.set(tgName, sec)
@@ -3223,6 +3268,7 @@ function buildTrackGroupedSections(integratedRows, collegeGroups, hasTrackGroupU
         key: `col-${colName}`,
         trackGroupName: null,
         trackGroupRow: null,
+        tgToneClass: '',
         colleges: [g]
       })
     }
@@ -3239,6 +3285,7 @@ function buildTrackGroupedSections(integratedRows, collegeGroups, hasTrackGroupU
         key: `tg-only-${tgName}`,
         trackGroupName: tgName,
         trackGroupRow: intRow,
+        tgToneClass: getTrackGroupToneClass(tgName),
         colleges: []
       })
     }
