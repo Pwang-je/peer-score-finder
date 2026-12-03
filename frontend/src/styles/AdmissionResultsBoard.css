@@ -796,6 +796,24 @@ th.matrix-sticky-dept {
   border: 1px solid #99f6e4;
 }
 
+.spe-chip.worker {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+.spe-chip.gen {
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+
+.spe-chip.bac {
+  background: #faf5ff;
+  color: #7e22ce;
+  border: 1px solid #e9d5ff;
+}
+
 /* 6. 학과명 클릭 빠른 변경 버튼 & 빈 칸 추가 버튼 */
 .matrix-cell.cell-editing {
   box-shadow: inset 0 0 0 2px #475569;

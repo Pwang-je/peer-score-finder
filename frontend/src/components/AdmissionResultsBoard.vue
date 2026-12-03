@@ -103,11 +103,11 @@
       </div>
 
       <div class="filter-group">
-        <!-- 구분 필터 (일반 / 학사) -->
+        <!-- 구분 필터 (학사 / 일반) -->
         <select v-model="filterTrack" class="filter-select">
           <option value="ALL">전체 구분</option>
-          <option value="일반">일반편입</option>
           <option value="학사">학사편입</option>
+          <option value="일반">일반편입</option>
         </select>
 
         <!-- 계열 필터 -->
@@ -187,9 +187,9 @@
               <!-- 2) 고정 열: 구분 (학사 / 일반) -->
               <td class="matrix-sticky-type" style="text-align: center;">
                 <span
-                  :class="['type-badge', row.department && row.department.includes('학사') ? 'bac' : 'gen']"
+                  :class="['type-badge', getStudentTrack(row) === '학사' ? 'bac' : 'gen']"
                 >
-                  {{ row.department && row.department.includes('학사') ? '학사' : (row.department && row.department.includes('일반') ? '일반' : '-') }}
+                  {{ getStudentTrack(row) }}
                 </span>
               </td>
 
@@ -254,7 +254,7 @@
                     @click.stop="openMajorEditor($event, { mode: 'edit', app: row.appsByUniv[univ], studentDepartment: row.department })"
                   >
                     <span
-                      v-if="row.appsByUniv[univ].apply_type && row.appsByUniv[univ].apply_type !== '일반' && row.appsByUniv[univ].apply_type !== '학사'"
+                      v-if="shouldShowAppTrackChip(row.appsByUniv[univ], row)"
                       :class="['spe-chip', getSpecialChipClass(row.appsByUniv[univ].apply_type)]"
                     >
                       {{ row.appsByUniv[univ].apply_type }}
@@ -305,9 +305,9 @@
               <div style="display: flex; align-items: center; gap: 8px;">
                 <span class="student-name-big">{{ group.student_name }}</span>
                 <span
-                  :class="['type-badge', group.department && group.department.includes('학사') ? 'bac' : 'gen']"
+                  :class="['type-badge', getStudentTrack(group) === '학사' ? 'bac' : 'gen']"
                 >
-                  {{ group.department && group.department.includes('학사') ? '학사' : (group.department && group.department.includes('일반') ? '일반' : '-') }}
+                  {{ getStudentTrack(group) }}
                 </span>
                 <span
                   :class="['dept-badge', group.department && group.department.includes('자연') ? 'natural' : 'human']"
@@ -365,7 +365,7 @@
                     @click.stop="openMajorEditor($event, { mode: 'edit', app, studentDepartment: group.department })"
                   >
                     <span class="major-text">{{ app.major }}</span>
-                    <span v-if="app.apply_type && app.apply_type !== '일반' && app.apply_type !== '학사'" :class="['spe-chip', getSpecialChipClass(app.apply_type)]">
+                    <span v-if="shouldShowAppTrackChip(app, group)" :class="['spe-chip', getSpecialChipClass(app.apply_type)]">
                       {{ app.apply_type }}
                     </span>
                     <Pencil :size="11" :stroke-width="2" class="major-edit-icon" />
@@ -663,7 +663,7 @@ export default {
       applications: [],
       expandedStudents: {},
       univMajorsCache: {},
-      applyTypeOptions: ['일반', '학사', '특성화', '농어촌', '기회균형'],
+      applyTypeOptions: ['학사', '일반', '특성화', '농어촌', '기회균형', '재직자'],
       majorEditor: {
         open: false,
         mode: 'edit', // 'edit' | 'add'
@@ -671,7 +671,7 @@ export default {
         studentName: '',
         univ: '',
         studentDepartment: '',
-        selectedApplyType: '일반',
+        selectedApplyType: '학사',
         search: '',
         deptFilter: 'ALL',
         showClosed: false,
@@ -729,12 +729,9 @@ export default {
         );
       }
 
-      // 2) 구분 필터 (일반 / 학사)
+      // 2) 구분 필터 (학사 / 일반)
       if (this.filterTrack !== 'ALL') {
-        list = list.filter(a => {
-          if (!a.department) return false;
-          return a.department.includes(this.filterTrack);
-        });
+        list = list.filter(a => this.getStudentTrack(a) === this.filterTrack);
       }
 
       // 3) 계열 필터
@@ -768,6 +765,7 @@ export default {
           map[app.student_name] = {
             student_name: app.student_name,
             department: app.department,
+            student_track: app.student_track,
             expanded: this.expandedStudents[app.student_name] === true, // 🌟 기본값: 모두 접혀있게 설정
             items: [],
             enrolledUniv: '',
@@ -835,6 +833,7 @@ export default {
           map[app.student_name] = {
             student_name: app.student_name,
             department: app.department,
+            student_track: app.student_track,
             appsByUniv: {},
             hasEnrolled: false,
             enrolledUniv: ''
@@ -863,6 +862,40 @@ export default {
     if (this.toast.timer) clearTimeout(this.toast.timer);
   },
   methods: {
+    getStudentTrack(row) {
+      if (row && row.student_track && (row.student_track === '학사' || row.student_track === '일반')) {
+        return row.student_track;
+      }
+      const dept = String((row && row.department) || '');
+      if (dept.includes('일반') && !dept.includes('학사')) return '일반';
+      return '학사';
+    },
+
+    shouldShowAppTrackChip(app, studentRow) {
+      if (!app || !app.apply_type) return false;
+      const t = String(app.apply_type).trim();
+      if (!t) return false;
+      if (t !== '일반' && t !== '학사') return true;
+      return t !== this.getStudentTrack(studentRow);
+    },
+
+    syncStudentRowTrackIfUniform(studentName) {
+      if (!studentName) return;
+      const studentApps = this.applications.filter(a => a.student_name === studentName);
+      const regTypes = studentApps
+        .map(a => String(a.apply_type || '').trim())
+        .filter(t => t === '일반' || t === '학사');
+      if (regTypes.length === 0) return;
+      const first = regTypes[0];
+      if (!regTypes.every(t => t === first)) return;
+      studentApps.forEach(a => {
+        const rawDept = String(a.department || '');
+        const suffix = rawDept.includes('자연') ? '자연' : (rawDept.includes('인문') ? '인문' : '');
+        a.student_track = first;
+        a.department = `${first}${suffix}`;
+      });
+    },
+
     showToast(msg) {
       if (this.toast.timer) clearTimeout(this.toast.timer);
       this.toast.message = msg;
@@ -913,7 +946,7 @@ export default {
       const resolvedDept = studentDepartment || (app && app.department) || '';
       const defaultTrack = (mode === 'edit' && app.apply_type)
         ? app.apply_type
-        : (resolvedDept.includes('학사') ? '학사' : '일반');
+        : this.getStudentTrack({ department: resolvedDept, student_track: app && app.student_track });
 
       this.majorEditor.open = true;
       this.majorEditor.mode = mode;
@@ -976,6 +1009,7 @@ export default {
           await axios.patch(`${API_BASE_URL}/api/applications/${app.id}/result`, {
             apply_type: trackType
           });
+          this.syncStudentRowTrackIfUniform(app.student_name);
           this.showToast(`${app.student_name} · ${app.univ} 전형 → ${trackType} 변경`);
         } catch (err) {
           app.apply_type = prev;
@@ -989,27 +1023,35 @@ export default {
       const t = this.majorEditor.selectedApplyType;
       if (t === '일반') return (item.gen || 0) === 0 && (item.general_group_quota || 0) === 0;
       if (t === '학사') return (item.bac || 0) === 0 && (item.bachelor_group_quota || 0) === 0;
-      if (t === '특성화') return (item.spe || 0) === 0;
-      if (t === '농어촌') return (item.rural || 0) === 0;
+      if (t === '특성화') return (item.spe || 0) === 0 && (item.specialized_group_quota || 0) === 0;
+      if (t === '농어촌') return (item.rural || 0) === 0 && (item.rural_group_quota || 0) === 0;
       if (t === '기회균형') return (item.opp || 0) === 0;
+      if (t === '재직자') return (item.worker || 0) === 0;
       return false;
     },
 
     formatQuotaSummary(item) {
       const parts = [];
-      if (item.is_general_group) {
-        parts.push(`통합일 ${item.general_group_quota}`);
-      } else {
-        parts.push(`일 ${item.gen}`);
-      }
-      if (item.is_bachelor_group) {
-        parts.push(`통합학 ${item.bachelor_group_quota}`);
+      if (item.bac > 0 && item.track_group && item.bachelor_group_quota > 0) {
+        parts.push(`학 ${item.bac}+계${item.bachelor_group_quota}`);
+      } else if (item.is_bachelor_group || (item.bachelor_group_quota > 0 && item.bac === 0)) {
+        parts.push(item.track_group ? `계학 ${item.bachelor_group_quota}` : `통합학 ${item.bachelor_group_quota}`);
       } else {
         parts.push(`학 ${item.bac}`);
       }
+      if (item.gen > 0 && item.track_group && item.general_group_quota > 0) {
+        parts.push(`일 ${item.gen}+계${item.general_group_quota}`);
+      } else if (item.is_general_group || (item.general_group_quota > 0 && item.gen === 0)) {
+        parts.push(item.track_group ? `계일 ${item.general_group_quota}` : `통합일 ${item.general_group_quota}`);
+      } else {
+        parts.push(`일 ${item.gen}`);
+      }
       if (item.spe > 0) parts.push(`특${item.spe}`);
+      else if (item.specialized_group_quota > 0) parts.push(`계특${item.specialized_group_quota}`);
       if (item.rural > 0) parts.push(`농${item.rural}`);
+      else if (item.rural_group_quota > 0) parts.push(`계농${item.rural_group_quota}`);
       if (item.opp > 0) parts.push(`기${item.opp}`);
+      if (item.worker > 0) parts.push(`재${item.worker}`);
       return parts.join('·');
     },
 
@@ -1017,7 +1059,7 @@ export default {
       if (this.majorEditor.saving) return;
       this.majorEditor.saving = true;
 
-      const selectedType = this.majorEditor.selectedApplyType || '일반';
+      const selectedType = this.majorEditor.selectedApplyType || '학사';
       try {
         if (this.majorEditor.mode === 'edit' && this.majorEditor.app) {
           const app = this.majorEditor.app;
@@ -1032,6 +1074,7 @@ export default {
               major: item.major,
               apply_type: selectedType
             });
+            this.syncStudentRowTrackIfUniform(app.student_name);
             this.showToast(`${app.student_name} · ${app.univ} → ${item.major} (${selectedType})`);
             this.closeMajorEditor();
           } catch (err) {
@@ -1238,6 +1281,9 @@ export default {
       if (type === '특성화') return 'spe';
       if (type === '농어촌') return 'rural';
       if (type === '기회균형') return 'opp';
+      if (type === '재직자') return 'worker';
+      if (type === '일반') return 'gen';
+      if (type === '학사') return 'bac';
       return '';
     }
   }
