@@ -208,6 +208,8 @@
                 :key="univ"
                 :class="['matrix-cell', {
                   'cell-applied': !!row.appsByUniv[univ],
+                  'cell-empty-add': !row.appsByUniv[univ],
+                  'cell-editing': majorEditor.open && majorEditor.studentName === row.student_name && majorEditor.univ === univ,
                   'cell-enrolled': row.appsByUniv[univ] && row.appsByUniv[univ].is_enrolled,
                   'cell-stage1-pass': row.appsByUniv[univ] && getUnifiedStatus(row.appsByUniv[univ]) === '1차합',
                   'cell-final-pass': row.appsByUniv[univ] && getUnifiedStatus(row.appsByUniv[univ]) === '최초합',
@@ -244,17 +246,37 @@
                     </div>
                   </div>
 
-                  <!-- 학과 툴팁/안내 -->
-                  <div class="matrix-major-preview" :title="row.appsByUniv[univ].major">
-                    <span v-if="row.appsByUniv[univ].apply_type && row.appsByUniv[univ].apply_type !== '일반' && row.appsByUniv[univ].apply_type !== '학사'" :class="['spe-chip', getSpecialChipClass(row.appsByUniv[univ].apply_type)]">
+                  <!-- 클릭하여 학과 / 전형 변경 -->
+                  <button
+                    type="button"
+                    class="matrix-major-btn"
+                    :title="`${row.appsByUniv[univ].major} (클릭하여 학과·전형 변경 또는 삭제)`"
+                    @click.stop="openMajorEditor($event, { mode: 'edit', app: row.appsByUniv[univ], studentDepartment: row.department })"
+                  >
+                    <span
+                      v-if="row.appsByUniv[univ].apply_type && row.appsByUniv[univ].apply_type !== '일반' && row.appsByUniv[univ].apply_type !== '학사'"
+                      :class="['spe-chip', getSpecialChipClass(row.appsByUniv[univ].apply_type)]"
+                    >
                       {{ row.appsByUniv[univ].apply_type }}
                     </span>
-                    <span>{{ row.appsByUniv[univ].major }}</span>
-                  </div>
+                    <span class="matrix-major-label">{{ row.appsByUniv[univ].major }}</span>
+                    <Pencil :size="10" :stroke-width="2" class="major-edit-icon" />
+                  </button>
                 </div>
 
-                <!-- 미지원 학교 -->
-                <span v-else class="matrix-empty-dash">-</span>
+                <!-- 미지원 학교: 클릭하여 원서 빠른 추가 -->
+                <button
+                  v-else
+                  type="button"
+                  class="matrix-add-btn"
+                  :title="`${row.student_name} - ${univ} 원서 추가`"
+                  @click.stop="openMajorEditor($event, { mode: 'add', studentName: row.student_name, univ, studentDepartment: row.department })"
+                >
+                  <span class="matrix-empty-dash">-</span>
+                  <span class="matrix-add-hint">
+                    <Plus :size="11" :stroke-width="2.4" /> 추가
+                  </span>
+                </button>
               </td>
             </tr>
           </tbody>
@@ -321,7 +343,7 @@
             <thead>
               <tr>
                 <th style="width: 160px;">지원 대학</th>
-                <th>지원 학과</th>
+                <th>지원 학과 (클릭 시 변경)</th>
                 <th style="width: 110px; text-align: center;">1차 전형</th>
                 <th style="width: 130px; text-align: center;">최종 전형</th>
                 <th style="width: 100px; text-align: center;">예비 번호</th>
@@ -336,10 +358,18 @@
               >
                 <td><strong class="univ-text">{{ app.univ }}</strong></td>
                 <td>
-                  <span class="major-text">{{ app.major }}</span>
-                  <span v-if="app.apply_type && app.apply_type !== '일반' && app.apply_type !== '학사'" :class="['spe-chip', getSpecialChipClass(app.apply_type)]" style="margin-left: 6px;">
-                    {{ app.apply_type }}
-                  </span>
+                  <button
+                    type="button"
+                    class="grouped-major-btn"
+                    title="클릭하여 학과·전형 변경 또는 삭제"
+                    @click.stop="openMajorEditor($event, { mode: 'edit', app, studentDepartment: group.department })"
+                  >
+                    <span class="major-text">{{ app.major }}</span>
+                    <span v-if="app.apply_type && app.apply_type !== '일반' && app.apply_type !== '학사'" :class="['spe-chip', getSpecialChipClass(app.apply_type)]">
+                      {{ app.apply_type }}
+                    </span>
+                    <Pencil :size="11" :stroke-width="2" class="major-edit-icon" />
+                  </button>
                 </td>
 
                 <!-- 1차 결과 토글 -->
@@ -402,6 +432,173 @@
         </div>
       </div>
     </div>
+
+    <!-- 6. 학과·전형 빠른 변경 / 원서 추가 팝오버 -->
+    <div
+      v-if="majorEditor.open"
+      ref="majorPopover"
+      class="major-popover"
+      :style="popoverStyle"
+      @click.stop
+    >
+      <div class="major-popover-header">
+        <div class="major-popover-title-wrap">
+          <span class="major-popover-student">{{ majorEditor.studentName }}</span>
+          <span class="major-popover-sep">·</span>
+          <span class="major-popover-univ">{{ majorEditor.univ }}</span>
+          <span
+            v-if="majorEditor.studentDepartment && majorEditor.studentDepartment !== '미기재'"
+            class="major-popover-dept-tag"
+          >
+            {{ majorEditor.studentDepartment }}
+          </span>
+        </div>
+        <button type="button" class="major-popover-close" @click="closeMajorEditor" title="닫기 (ESC)">
+          <X :size="14" :stroke-width="2.2" />
+        </button>
+      </div>
+
+      <!-- 전형 구분 선택 바 -->
+      <div class="major-popover-types">
+        <span class="major-popover-type-label">전형</span>
+        <div class="major-popover-type-chips">
+          <button
+            v-for="t in applyTypeOptions"
+            :key="t"
+            type="button"
+            :class="['major-type-chip', { active: majorEditor.selectedApplyType === t }]"
+            @click="onSelectApplyTypeInEditor(t)"
+          >
+            {{ t }}
+          </button>
+        </div>
+      </div>
+
+      <!-- 학과 검색창 + 계열 필터 -->
+      <div class="major-popover-search-row">
+        <div class="major-popover-search-box">
+          <Search :size="13" :stroke-width="2" color="#64748b" />
+          <input
+            ref="majorSearchInput"
+            v-model="majorEditor.search"
+            type="text"
+            placeholder="학과명 검색 (예: 기계, 경영, 컴퓨터)..."
+            @keydown.esc.stop="closeMajorEditor"
+          />
+          <button
+            v-if="majorEditor.search"
+            type="button"
+            class="major-search-clear"
+            @click="majorEditor.search = ''"
+          >
+            <X :size="12" :stroke-width="2" />
+          </button>
+        </div>
+        <div class="major-popover-dept-pills">
+          <button
+            v-for="df in ['ALL', '자연', '인문']"
+            :key="df"
+            type="button"
+            :class="['major-dept-filter-btn', { active: majorEditor.deptFilter === df }]"
+            @click="majorEditor.deptFilter = df"
+          >
+            {{ df === 'ALL' ? '전체' : df }}
+          </button>
+        </div>
+      </div>
+
+      <!-- 학과 목록 -->
+      <div class="major-popover-list">
+        <div v-if="majorEditor.loading" class="major-popover-empty">
+          학과 목록을 불러오는 중입니다...
+        </div>
+        <div v-else-if="editorFilteredMajors.length === 0" class="major-popover-empty">
+          <p>일치하는 모집 학과가 없습니다.</p>
+          <button
+            v-if="!majorEditor.showClosed && editorClosedCount > 0"
+            type="button"
+            class="major-show-closed-link"
+            @click="majorEditor.showClosed = true"
+          >
+            미모집(0명) 학과 {{ editorClosedCount }}개 포함해서 보기
+          </button>
+        </div>
+        <button
+          v-else
+          v-for="item in editorFilteredMajors"
+          :key="item.id"
+          type="button"
+          :class="['major-option-item', {
+            'is-current': majorEditor.mode === 'edit' && majorEditor.app && majorEditor.app.major === item.major,
+            'is-closed': item.is_closed
+          }]"
+          :disabled="majorEditor.saving"
+          @click="selectMajorOption(item)"
+        >
+          <div class="major-option-left">
+            <Check
+              v-if="majorEditor.mode === 'edit' && majorEditor.app && majorEditor.app.major === item.major"
+              :size="13"
+              :stroke-width="2.5"
+              class="major-option-check"
+            />
+            <span class="major-option-name">{{ item.major }}</span>
+            <span v-if="item.is_closed" class="major-closed-tag">미모집</span>
+          </div>
+          <div class="major-option-right">
+            <span :class="['major-option-dept', item.dept === '자연' ? 'nat' : (item.dept === '인문' ? 'hum' : 'etc')]">
+              {{ item.dept }}
+            </span>
+            <span :class="['major-option-quota', { 'zero-warn': isSelectedTrackZero(item) }]">
+              {{ formatQuotaSummary(item) }}
+            </span>
+          </div>
+        </button>
+      </div>
+
+      <!-- 하단 푸터: 미모집 포함 토글 + 삭제 -->
+      <div class="major-popover-footer">
+        <label class="major-closed-toggle">
+          <input type="checkbox" v-model="majorEditor.showClosed" />
+          <span>미모집(0명) 포함</span>
+        </label>
+
+        <div v-if="majorEditor.mode === 'edit' && majorEditor.app" class="major-popover-delete-wrap">
+          <button
+            v-if="!majorEditor.confirmDelete"
+            type="button"
+            class="major-delete-btn"
+            :disabled="majorEditor.saving"
+            @click="majorEditor.confirmDelete = true"
+          >
+            <Trash2 :size="12" :stroke-width="2" />
+            <span>원서 삭제</span>
+          </button>
+          <div v-else class="major-delete-confirm-group">
+            <button
+              type="button"
+              class="major-delete-confirm-btn"
+              :disabled="majorEditor.saving"
+              @click="deleteCurrentApplication"
+            >
+              삭제 확인
+            </button>
+            <button
+              type="button"
+              class="major-delete-cancel-btn"
+              @click="majorEditor.confirmDelete = false"
+            >
+              취소
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. 저장 알림 토스트 -->
+    <div v-if="toast.show" class="board-toast">
+      {{ toast.message }}
+    </div>
   </div>
 </template>
 
@@ -414,7 +611,12 @@ import {
   Search,
   Inbox,
   User,
-  ChevronDown
+  ChevronDown,
+  Pencil,
+  Plus,
+  Check,
+  Trash2,
+  X
 } from 'lucide-vue-next';
 import '../styles/AdmissionResultsBoard.css';
 
@@ -431,7 +633,12 @@ export default {
     Search,
     Inbox,
     User,
-    ChevronDown
+    ChevronDown,
+    Pencil,
+    Plus,
+    Check,
+    Trash2,
+    X
   },
   data() {
     return {
@@ -454,10 +661,61 @@ export default {
         enrolled: 0
       },
       applications: [],
-      expandedStudents: {}
+      expandedStudents: {},
+      univMajorsCache: {},
+      applyTypeOptions: ['일반', '학사', '특성화', '농어촌', '기회균형'],
+      majorEditor: {
+        open: false,
+        mode: 'edit', // 'edit' | 'add'
+        app: null,
+        studentName: '',
+        univ: '',
+        studentDepartment: '',
+        selectedApplyType: '일반',
+        search: '',
+        deptFilter: 'ALL',
+        showClosed: false,
+        loading: false,
+        saving: false,
+        confirmDelete: false,
+        majors: [],
+        top: 0,
+        left: 0
+      },
+      toast: {
+        show: false,
+        message: '',
+        timer: null
+      }
     };
   },
   computed: {
+    popoverStyle() {
+      return {
+        top: `${this.majorEditor.top}px`,
+        left: `${this.majorEditor.left}px`
+      };
+    },
+    editorClosedCount() {
+      return (this.majorEditor.majors || []).filter(m => m.is_closed).length;
+    },
+    editorFilteredMajors() {
+      let list = this.majorEditor.majors || [];
+      if (!this.majorEditor.showClosed) {
+        list = list.filter(m => !m.is_closed);
+      }
+      if (this.majorEditor.deptFilter !== 'ALL') {
+        list = list.filter(m => (m.dept || '').includes(this.majorEditor.deptFilter));
+      }
+      const kw = (this.majorEditor.search || '').trim().toLowerCase();
+      if (kw) {
+        list = list.filter(m =>
+          (m.major && m.major.toLowerCase().includes(kw)) ||
+          (m.college && m.college.toLowerCase().includes(kw))
+        );
+      }
+      return list;
+    },
     filteredApplications() {
       let list = this.applications;
 
@@ -594,8 +852,242 @@ export default {
   },
   mounted() {
     this.loadData();
+    window.addEventListener('mousedown', this.handleOutsideClick);
+    window.addEventListener('keydown', this.handleKeydown);
+    window.addEventListener('resize', this.closeMajorEditor);
+  },
+  beforeUnmount() {
+    window.removeEventListener('mousedown', this.handleOutsideClick);
+    window.removeEventListener('keydown', this.handleKeydown);
+    window.removeEventListener('resize', this.closeMajorEditor);
+    if (this.toast.timer) clearTimeout(this.toast.timer);
   },
   methods: {
+    showToast(msg) {
+      if (this.toast.timer) clearTimeout(this.toast.timer);
+      this.toast.message = msg;
+      this.toast.show = true;
+      this.toast.timer = setTimeout(() => {
+        this.toast.show = false;
+      }, 2600);
+    },
+
+    handleOutsideClick(e) {
+      if (!this.majorEditor.open) return;
+      const pop = this.$refs.majorPopover;
+      if (pop && !pop.contains(e.target)) {
+        this.closeMajorEditor();
+      }
+    },
+
+    handleKeydown(e) {
+      if (e.key === 'Escape' && this.majorEditor.open) {
+        this.closeMajorEditor();
+      }
+    },
+
+    async openMajorEditor(event, { mode, app = null, studentName = '', univ = '', studentDepartment = '' }) {
+      const targetEl = event?.currentTarget;
+      const rect = targetEl ? targetEl.getBoundingClientRect() : { bottom: 160, top: 120, left: 200 };
+
+      const popWidth = 340;
+      const popHeight = 420;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+
+      let left = rect.left;
+      if (left + popWidth > vw - 12) {
+        left = vw - popWidth - 12;
+      }
+      if (left < 12) left = 12;
+
+      let top = rect.bottom + 6;
+      if (top + popHeight > vh - 12 && rect.top - popHeight - 6 > 12) {
+        top = rect.top - popHeight - 6;
+      } else if (top + popHeight > vh - 12) {
+        top = Math.max(12, vh - popHeight - 12);
+      }
+
+      const resolvedStudent = mode === 'edit' ? app.student_name : studentName;
+      const resolvedUniv = mode === 'edit' ? app.univ : univ;
+      const resolvedDept = studentDepartment || (app && app.department) || '';
+      const defaultTrack = (mode === 'edit' && app.apply_type)
+        ? app.apply_type
+        : (resolvedDept.includes('학사') ? '학사' : '일반');
+
+      this.majorEditor.open = true;
+      this.majorEditor.mode = mode;
+      this.majorEditor.app = app;
+      this.majorEditor.studentName = resolvedStudent;
+      this.majorEditor.univ = resolvedUniv;
+      this.majorEditor.studentDepartment = resolvedDept;
+      this.majorEditor.selectedApplyType = defaultTrack;
+      this.majorEditor.search = '';
+      this.majorEditor.deptFilter = 'ALL';
+      this.majorEditor.showClosed = false;
+      this.majorEditor.confirmDelete = false;
+      this.majorEditor.saving = false;
+      this.majorEditor.top = Math.round(top);
+      this.majorEditor.left = Math.round(left);
+
+      this.$nextTick(() => {
+        if (this.$refs.majorSearchInput) {
+          this.$refs.majorSearchInput.focus();
+        }
+      });
+
+      if (this.univMajorsCache[resolvedUniv]) {
+        this.majorEditor.majors = this.univMajorsCache[resolvedUniv];
+        this.majorEditor.loading = false;
+        return;
+      }
+
+      this.majorEditor.majors = [];
+      this.majorEditor.loading = true;
+      try {
+        const res = await axios.get(`${API_BASE_URL}/api/quota/univ-majors`, {
+          params: { univ: resolvedUniv }
+        });
+        const list = Array.isArray(res.data) ? res.data : [];
+        this.univMajorsCache[resolvedUniv] = list;
+        if (this.majorEditor.open && this.majorEditor.univ === resolvedUniv) {
+          this.majorEditor.majors = list;
+        }
+      } catch (err) {
+        console.error('대학 학과 목록 로드 실패:', err);
+      } finally {
+        this.majorEditor.loading = false;
+      }
+    },
+
+    closeMajorEditor() {
+      this.majorEditor.open = false;
+      this.majorEditor.confirmDelete = false;
+    },
+
+    async onSelectApplyTypeInEditor(trackType) {
+      this.majorEditor.selectedApplyType = trackType;
+      if (this.majorEditor.mode === 'edit' && this.majorEditor.app && !this.majorEditor.saving) {
+        const app = this.majorEditor.app;
+        if (app.apply_type === trackType) return;
+        const prev = app.apply_type;
+        app.apply_type = trackType;
+        try {
+          await axios.patch(`${API_BASE_URL}/api/applications/${app.id}/result`, {
+            apply_type: trackType
+          });
+          this.showToast(`${app.student_name} · ${app.univ} 전형 → ${trackType} 변경`);
+        } catch (err) {
+          app.apply_type = prev;
+          console.error('전형 변경 실패:', err);
+          alert('전형 변경에 실패했습니다.');
+        }
+      }
+    },
+
+    isSelectedTrackZero(item) {
+      const t = this.majorEditor.selectedApplyType;
+      if (t === '일반') return (item.gen || 0) === 0 && (item.general_group_quota || 0) === 0;
+      if (t === '학사') return (item.bac || 0) === 0 && (item.bachelor_group_quota || 0) === 0;
+      if (t === '특성화') return (item.spe || 0) === 0;
+      if (t === '농어촌') return (item.rural || 0) === 0;
+      if (t === '기회균형') return (item.opp || 0) === 0;
+      return false;
+    },
+
+    formatQuotaSummary(item) {
+      const parts = [];
+      if (item.is_general_group) {
+        parts.push(`통합일 ${item.general_group_quota}`);
+      } else {
+        parts.push(`일 ${item.gen}`);
+      }
+      if (item.is_bachelor_group) {
+        parts.push(`통합학 ${item.bachelor_group_quota}`);
+      } else {
+        parts.push(`학 ${item.bac}`);
+      }
+      if (item.spe > 0) parts.push(`특${item.spe}`);
+      if (item.rural > 0) parts.push(`농${item.rural}`);
+      if (item.opp > 0) parts.push(`기${item.opp}`);
+      return parts.join('·');
+    },
+
+    async selectMajorOption(item) {
+      if (this.majorEditor.saving) return;
+      this.majorEditor.saving = true;
+
+      const selectedType = this.majorEditor.selectedApplyType || '일반';
+      try {
+        if (this.majorEditor.mode === 'edit' && this.majorEditor.app) {
+          const app = this.majorEditor.app;
+          const prevMajor = app.major;
+          const prevType = app.apply_type;
+
+          app.major = item.major;
+          app.apply_type = selectedType;
+
+          try {
+            await axios.patch(`${API_BASE_URL}/api/applications/${app.id}/result`, {
+              major: item.major,
+              apply_type: selectedType
+            });
+            this.showToast(`${app.student_name} · ${app.univ} → ${item.major} (${selectedType})`);
+            this.closeMajorEditor();
+          } catch (err) {
+            app.major = prevMajor;
+            app.apply_type = prevType;
+            throw err;
+          }
+        } else if (this.majorEditor.mode === 'add') {
+          const res = await axios.post(`${API_BASE_URL}/api/applications`, {
+            student_name: this.majorEditor.studentName,
+            univ: this.majorEditor.univ,
+            major: item.major,
+            memo: '적정',
+            apply_type: selectedType
+          });
+          const created = res.data?.application;
+          if (created) {
+            const idx = this.applications.findIndex(a => a.id === created.id);
+            if (idx >= 0) {
+              this.applications.splice(idx, 1, created);
+            } else {
+              this.applications.push(created);
+            }
+            this.recalculateStats();
+          } else {
+            await this.loadData();
+          }
+          this.showToast(`${this.majorEditor.studentName} · ${this.majorEditor.univ} ${item.major} 추가됨`);
+          this.closeMajorEditor();
+        }
+      } catch (err) {
+        console.error('학과 저장 실패:', err);
+        alert('학과 저장에 실패했습니다. 다시 시도해 주세요.');
+      } finally {
+        this.majorEditor.saving = false;
+      }
+    },
+
+    async deleteCurrentApplication() {
+      const app = this.majorEditor.app;
+      if (!app || this.majorEditor.saving) return;
+      this.majorEditor.saving = true;
+      try {
+        await axios.delete(`${API_BASE_URL}/api/applications/${app.id}`);
+        this.applications = this.applications.filter(a => a.id !== app.id);
+        this.recalculateStats();
+        this.showToast(`${app.student_name} · ${app.univ} (${app.major}) 삭제됨`);
+        this.closeMajorEditor();
+      } catch (err) {
+        console.error('원서 삭제 실패:', err);
+        alert('삭제에 실패했습니다. 다시 시도해 주세요.');
+      } finally {
+        this.majorEditor.saving = false;
+      }
+    },
+
     toggleStudent(name) {
       this.expandedStudents[name] = !this.expandedStudents[name];
     },

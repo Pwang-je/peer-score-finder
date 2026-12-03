@@ -2113,31 +2113,127 @@ def get_student_applications(student_name: str):
     return cards
 
 
+# 3-1. 특정 대학의 2026(최신) 모집 학과 목록 경량 조회 API (현황판 학과 빠른 변경/추가용)
+@app.get("/api/quota/univ-majors")
+def get_univ_majors(univ: str):
+    conn = get_db_connection()
+    cursor = conn.cursor(pymysql.cursors.DictCursor)
+    try:
+        cursor.execute("SELECT COALESCE(MAX(year), 2026) AS target_year FROM recruit_quota WHERE univ = %s;", (univ,))
+        yr_row = cursor.fetchone()
+        target_year = (yr_row.get("target_year") if yr_row else None) or 2026
+
+        cursor.execute("""
+            SELECT
+                id,
+                univ,
+                department AS dept,
+                major,
+                COALESCE(general_quota, 0) AS gen,
+                COALESCE(bachelor_quota, 0) AS bac,
+                COALESCE(specialized_quota, 0) AS spe,
+                COALESCE(rural_quota, 0) AS rural,
+                COALESCE(opportunity_quota, 0) AS opp,
+                college,
+                COALESCE(general_group_quota, 0) AS general_group_quota,
+                COALESCE(bachelor_group_quota, 0) AS bachelor_group_quota
+            FROM recruit_quota
+            WHERE year = %s AND univ = %s
+            ORDER BY id ASC;
+        """, (target_year, univ))
+        rows = cursor.fetchall()
+    finally:
+        cursor.close()
+        conn.close()
+
+    result = []
+    for r in rows:
+        gen_val = int(r.get("gen") or 0)
+        bac_val = int(r.get("bac") or 0)
+        spe_val = int(r.get("spe") or 0)
+        rural_val = int(r.get("rural") or 0)
+        opp_val = int(r.get("opp") or 0)
+        gg_val = int(r.get("general_group_quota") or 0)
+        bg_val = int(r.get("bachelor_group_quota") or 0)
+        is_closed = bool(
+            gen_val == 0 and bac_val == 0 and spe_val == 0 and rural_val == 0 and opp_val == 0 and gg_val == 0 and bg_val == 0
+        )
+        result.append({
+            "id": r["id"],
+            "univ": r["univ"],
+            "dept": r.get("dept") or "기타",
+            "major": r["major"],
+            "gen": gen_val,
+            "bac": bac_val,
+            "spe": spe_val,
+            "rural": rural_val,
+            "opp": opp_val,
+            "college": r.get("college"),
+            "general_group_quota": gg_val,
+            "bachelor_group_quota": bg_val,
+            "is_general_group": bool(gg_val > 0 and gen_val == 0),
+            "is_bachelor_group": bool(bg_val > 0 and bac_val == 0),
+            "is_closed": is_closed,
+        })
+
+    # 모집 중 학과 우선, 이후 계열·학과명 순 정렬
+    result.sort(key=lambda x: (x["is_closed"], x["dept"], x["major"]))
+    return result
+
+
 # 4. 지원 원서 카드 추가
 @app.post("/api/applications")
 def add_application(app_data: ApplicationCreate):
     conn = get_db_connection()
-    cursor = conn.cursor()
-    query = """
-            INSERT INTO student_applications (year, student_name, univ, major, memo, apply_type)
-            VALUES (2026, %s, %s, %s, %s, %s)
-            ON DUPLICATE KEY UPDATE
-                major = VALUES(major),
-                memo = VALUES(memo),
-                apply_type = VALUES(apply_type)
-            """
-    cursor.execute(query, (
-        app_data.student_name,
-        app_data.univ,
-        app_data.major,
-        app_data.memo,
-        app_data.apply_type
-    ))
-    conn.commit()
-    cursor.close()
-    conn.close()
+    cursor = conn.cursor(pymysql.cursors.DictCursor)
+    try:
+        query = """
+                INSERT INTO student_applications (year, student_name, univ, major, memo, apply_type)
+                VALUES (2026, %s, %s, %s, %s, %s)
+                ON DUPLICATE KEY UPDATE
+                    major = VALUES(major),
+                    memo = VALUES(memo),
+                    apply_type = VALUES(apply_type)
+                """
+        cursor.execute(query, (
+            app_data.student_name,
+            app_data.univ,
+            app_data.major,
+            app_data.memo,
+            app_data.apply_type
+        ))
+        conn.commit()
+
+        cursor.execute("""
+            SELECT
+                a.id, a.year, a.student_name, a.univ, a.major, a.memo, a.apply_type,
+                COALESCE(a.stage1_result, '대기') AS stage1_result,
+                COALESCE(a.final_result, '대기') AS final_result,
+                a.waitlist_no,
+                COALESCE(a.is_enrolled, 0) AS is_enrolled,
+                COALESCE((
+                    SELECT p.department
+                    FROM peer_data p
+                    WHERE p.year = 2026 AND p.student_name = a.student_name AND p.department != ''
+                    ORDER BY p.month DESC LIMIT 1
+                ), '미기재') AS department
+            FROM student_applications a
+            WHERE a.year = 2026 AND a.student_name = %s AND a.univ = %s
+            LIMIT 1;
+        """, (app_data.student_name, app_data.univ))
+        saved_app = cursor.fetchone()
+        if saved_app:
+            saved_app["is_enrolled"] = bool(saved_app["is_enrolled"])
+    finally:
+        cursor.close()
+        conn.close()
+
     DEPT_CACHE.pop(app_data.univ, None)
-    return {"status": "success", "message": f"{app_data.student_name}의 {app_data.univ} {app_data.major} 지원 등록 완료"}
+    return {
+        "status": "success",
+        "message": f"{app_data.student_name}의 {app_data.univ} {app_data.major} 지원 등록 완료",
+        "application": saved_app
+    }
 
 
 # 5. 지원 원서 카드 삭제
@@ -2155,6 +2251,7 @@ def delete_application(app_id: int):
 
 # 5-1. 합격 결과 전용 현황판 조회 및 단건 수정 API
 class ApplicationResultUpdate(BaseModel):
+    major: Optional[str] = None
     stage1_result: Optional[str] = None
     final_result: Optional[str] = None
     waitlist_no: Optional[int] = None
@@ -2234,7 +2331,7 @@ def get_applications_results_board():
 
 @app.patch("/api/applications/{app_id}/result")
 def update_application_result(app_id: int, payload: ApplicationResultUpdate):
-    """특정 지원건의 전형 결과(1차, 최종, 예비번호, 최종등록) 수정"""
+    """특정 지원건의 전형 결과(1차, 최종, 예비번호, 최종등록) 및 지원 학과 수정"""
     conn = get_db_connection()
     cursor = conn.cursor(pymysql.cursors.DictCursor)
 
@@ -2261,6 +2358,10 @@ def update_application_result(app_id: int, payload: ApplicationResultUpdate):
     # 3) 필드 동적 업데이트 구성
     updates = []
     params = []
+
+    if payload.major is not None and payload.major.strip():
+        updates.append("major = %s")
+        params.append(payload.major.strip())
 
     if payload.stage1_result is not None:
         updates.append("stage1_result = %s")

@@ -796,4 +796,531 @@ th.matrix-sticky-dept {
   border: 1px solid #99f6e4;
 }
 
+/* 6. 학과명 클릭 빠른 변경 버튼 & 빈 칸 추가 버튼 */
+.matrix-cell.cell-editing {
+  box-shadow: inset 0 0 0 2px #475569;
+  background: #f8fafc !important;
+}
 
+.matrix-major-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  max-width: 140px;
+  margin: 0 auto;
+  padding: 2px 5px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  font-size: 10.5px;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.matrix-major-btn:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+.matrix-major-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.major-edit-icon {
+  flex-shrink: 0;
+  opacity: 0;
+  color: #64748b;
+  transition: opacity 0.14s ease;
+}
+
+.matrix-major-btn:hover .major-edit-icon,
+.grouped-major-btn:hover .major-edit-icon {
+  opacity: 1;
+}
+
+.matrix-add-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 36px;
+  border: 1px dashed transparent;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.matrix-add-btn .matrix-add-hint {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.matrix-add-btn:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.matrix-add-btn:hover .matrix-empty-dash {
+  display: none;
+}
+
+.matrix-add-btn:hover .matrix-add-hint {
+  display: inline-flex;
+}
+
+.grouped-major-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  margin: -4px -8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.14s ease;
+}
+
+.grouped-major-btn:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.grouped-major-btn:hover .major-text {
+  color: #0f172a;
+}
+
+/* 7. 학과·전형 빠른 변경 팝오버 */
+.major-popover {
+  position: fixed;
+  z-index: 9999;
+  width: 340px;
+  max-width: calc(100vw - 24px);
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.major-popover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.major-popover-title-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+}
+
+.major-popover-student {
+  font-size: 13px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.major-popover-sep {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.major-popover-univ {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.major-popover-dept-tag {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.major-popover-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.major-popover-close:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.major-popover-types {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #f1f5f9;
+  background: #ffffff;
+}
+
+.major-popover-type-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.major-popover-type-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.major-type-chip {
+  padding: 3px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 5px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.major-type-chip:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.major-type-chip.active {
+  background: #334155;
+  color: #ffffff;
+  border-color: #334155;
+}
+
+.major-popover-search-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+
+.major-popover-search-box {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  min-width: 0;
+}
+
+.major-popover-search-box:focus-within {
+  border-color: #475569;
+  background: #ffffff;
+}
+
+.major-popover-search-box input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 12.5px;
+  color: #0f172a;
+  min-width: 0;
+}
+
+.major-search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 0;
+}
+
+.major-search-clear:hover {
+  color: #334155;
+}
+
+.major-popover-dept-pills {
+  display: flex;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.major-dept-filter-btn {
+  padding: 4px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.major-dept-filter-btn.active {
+  background: #f1f5f9;
+  color: #0f172a;
+  border-color: #64748b;
+  font-weight: 700;
+}
+
+.major-popover-list {
+  max-height: 230px;
+  overflow-y: auto;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.major-popover-empty {
+  padding: 24px 12px;
+  text-align: center;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.major-popover-empty p {
+  margin: 0 0 8px 0;
+}
+
+.major-show-closed-link {
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.major-show-closed-link:hover {
+  background: #f1f5f9;
+}
+
+.major-option-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: #ffffff;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.12s ease;
+}
+
+.major-option-item:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.major-option-item.is-current {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.major-option-item.is-closed {
+  opacity: 0.65;
+}
+
+.major-option-left {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.major-option-check {
+  color: #0f172a;
+  flex-shrink: 0;
+}
+
+.major-option-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #0f172a;
+  word-break: keep-all;
+}
+
+.major-closed-tag {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: #f1f5f9;
+  color: #64748b;
+  border: 1px solid #cbd5e1;
+  flex-shrink: 0;
+}
+
+.major-option-right {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.major-option-dept {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.major-option-dept.nat {
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+
+.major-option-dept.hum {
+  background: #f8fafc;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+.major-option-dept.etc {
+  background: #f8fafc;
+  color: #64748b;
+  border: 1px solid #e2e8f0;
+}
+
+.major-option-quota {
+  font-size: 11px;
+  font-weight: 600;
+  color: #475569;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.major-option-quota.zero-warn {
+  color: #dc2626;
+  font-weight: 700;
+}
+
+.major-popover-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+}
+
+.major-closed-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: #64748b;
+  cursor: pointer;
+  user-select: none;
+}
+
+.major-popover-delete-wrap {
+  display: flex;
+  align-items: center;
+}
+
+.major-delete-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #dc2626;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.major-delete-btn:hover:not(:disabled) {
+  background: #fef2f2;
+}
+
+.major-delete-confirm-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.major-delete-confirm-btn {
+  padding: 4px 8px;
+  border: 1px solid #dc2626;
+  border-radius: 6px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.major-delete-cancel-btn {
+  padding: 4px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #475569;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* 8. 저장 토스트 */
+.board-toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 10000;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+}
