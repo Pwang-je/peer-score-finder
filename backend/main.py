@@ -1171,7 +1171,6 @@ def ensure_application_tables():
                        dislike_major VARCHAR(100) DEFAULT '',
                        toeic_score VARCHAR(50) DEFAULT '',
                        gpa_score VARCHAR(50) DEFAULT '',
-                       apply_track VARCHAR(20) DEFAULT '',
                        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
                    );
                    """)
@@ -1203,7 +1202,6 @@ def ensure_application_tables():
         ("dislike_major", "VARCHAR(100) DEFAULT ''"),
         ("toeic_score", "VARCHAR(50) DEFAULT ''"),
         ("gpa_score", "VARCHAR(50) DEFAULT ''"),
-        ("apply_track", "VARCHAR(20) DEFAULT ''"),
     ]
     for col_name, col_type in cols_to_add:
         try:
@@ -1223,21 +1221,6 @@ def ensure_application_tables():
             conn.commit()
         except Exception:
             pass
-
-    quota_cols = [
-        ("track_group", "VARCHAR(50) DEFAULT NULL"),
-        ("sub_group", "VARCHAR(50) DEFAULT NULL"),
-        ("rural_group_quota", "INT DEFAULT 0"),
-        ("specialized_group_quota", "INT DEFAULT 0"),
-        ("worker_quota", "INT DEFAULT 0"),
-    ]
-    for col_name, col_type in quota_cols:
-        try:
-            cursor.execute(f"ALTER TABLE recruit_quota ADD COLUMN {col_name} {col_type};")
-            conn.commit()
-        except Exception:
-            pass
-
     conn.commit()
     cursor.close()
     conn.close()
@@ -1251,39 +1234,6 @@ except Exception as e:
 
 # 대학별 모집요강/합격자 조회 서버 메모리 캐시
 DEPT_CACHE = {}
-
-
-def _resolve_student_track(cursor, student_name: str, explicit_track: Optional[str] = None):
-    raw_explicit = (explicit_track or "").strip() if explicit_track is not None else ""
-    if raw_explicit in ("일반", "학사"):
-        return raw_explicit, True
-
-    cursor.execute("""
-        SELECT COALESCE(apply_track, '')
-        FROM student_notes
-        WHERE student_name = %s
-        LIMIT 1;
-    """, (student_name,))
-    note_row = cursor.fetchone()
-    if note_row:
-        val = (note_row[0] if isinstance(note_row, tuple) else note_row.get("apply_track") or "").strip()
-        if val in ("일반", "학사"):
-            return val, True
-
-    cursor.execute("""
-        SELECT department
-        FROM peer_data
-        WHERE year = 2026 AND student_name = %s AND department IS NOT NULL AND department != ''
-        ORDER BY month DESC
-        LIMIT 1;
-    """, (student_name,))
-    peer_row = cursor.fetchone()
-    if peer_row:
-        dept_val = (peer_row[0] if isinstance(peer_row, tuple) else peer_row.get("department") or "").strip()
-        if "학사" in dept_val:
-            return "학사", False
-
-    return "일반", False
 
 
 # 1. 모집요강 등록 대학 목록
@@ -1374,14 +1324,11 @@ def extract_major_variants(s: str) -> set:
 
     # 2. 괄호 분리:
     # 예: '전자정보공학부(IT융합전공)' -> '전자정보공학부', 'IT융합전공'
-    # 단, '(통합)' 등 범용 구분 태그는 타 계열과 교차 오매칭되지 않도록 단독 후보에서 제외
     if '(' in s and ')' in s:
         in_paren = re.search(r'\(([^)]+)\)', s)
         out_paren = re.sub(r'\([^)]*\)', '', s).strip()
         if in_paren:
-            inner = in_paren.group(1).strip()
-            if inner and inner not in ('통합', '남', '여', '주', '야', '주간', '야간'):
-                variants.add(inner)
+            variants.add(in_paren.group(1).strip())
         if out_paren:
             variants.add(out_paren)
 
@@ -1396,14 +1343,15 @@ def normalize_major_core(s: str) -> str:
     clean_s = re.sub(r'[*()\[\]·•ㆍ/,\-_~\s]', '', str(s))
     if not clean_s:
         return ""
-    # 2. 전공, 학부, 과, 부 제거 (화학과 -> 화학, 생명공학과 -> 생명공학, 정보통신공학부 -> 정보통신공학)
-    c1 = re.sub(r'(전공|학부|[과부])$', '', clean_s)
-    # 3. 남은 단어에서 끝의 '학'이나 '공' 제거 (길이 > 2인 경우만, 화학/수학/법학 등 2글자 핵심어는 보존)
+    # 2. 전공, 공학부(→공학), 학부, 과, 부 제거 (화학과 -> 화학, 생명공학과 -> 생명공학, 건축공학부 -> 건축공학)
+    c1 = re.sub(r'(전공|공학부|학부|[과부])$', lambda m: '공학' if m.group(1) == '공학부' else '', clean_s)
+    # 3. 남은 단어에서 끝의 '학'이나 '공' 제거 (단, '...공학' 및 2글자 핵심어는 보존)
     c2 = c1
-    if len(c2) > 2 and c2.endswith('학'):
-        c2 = c2[:-1]
-    if len(c2) > 2 and c2.endswith('공'):
-        c2 = c2[:-1]
+    if not c2.endswith('공학'):
+        if len(c2) > 2 and c2.endswith('학'):
+            c2 = c2[:-1]
+        if len(c2) > 2 and c2.endswith('공'):
+            c2 = c2[:-1]
     return c2 if c2 else clean_s
 
 
@@ -1489,12 +1437,7 @@ def get_quota_departments(univ: str = "가천대학교"):
                           COALESCE(opportunity_quota, 0) AS opportunity_quota,
                           college,
                           COALESCE(bachelor_group_quota, 0) AS bachelor_group_quota,
-                          COALESCE(general_group_quota, 0) AS general_group_quota,
-                          COALESCE(track_group, '') AS track_group,
-                          COALESCE(sub_group, '') AS sub_group,
-                          COALESCE(rural_group_quota, 0) AS rural_group_quota,
-                          COALESCE(specialized_group_quota, 0) AS specialized_group_quota,
-                          COALESCE(worker_quota, 0) AS worker_quota
+                          COALESCE(general_group_quota, 0) AS general_group_quota
                    FROM recruit_quota
                    WHERE year = %s AND univ = %s
                    ORDER BY department DESC, id ASC;
@@ -1511,10 +1454,8 @@ def get_quota_departments(univ: str = "가천대학교"):
                           p.department  AS student_dept,
                           COALESCE(p_eng.latest_eng, p.total_score)    AS eng_score,
                           COALESCE(p_math.latest_math, p.math_total)   AS math_score,
-                          a.apply_type,
-                          COALESCE(sn.apply_track, '') AS note_track
+                          a.apply_type
                    FROM student_applications a
-                            LEFT JOIN student_notes sn ON a.student_name = sn.student_name
                             LEFT JOIN (
                         SELECT p1.student_name, p1.department, p1.total_score, p1.math_total
                         FROM peer_data p1
@@ -1599,19 +1540,13 @@ def get_quota_departments(univ: str = "가천대학교"):
         d_rural = d[7] if (isinstance(d, tuple) and len(d) > 7) else (d.get("rural_quota") or 0)
         d_opp = d[8] if (isinstance(d, tuple) and len(d) > 8) else (d.get("opportunity_quota") or 0)
         d_college = d[9] if (isinstance(d, tuple) and len(d) > 9) else (d.get("college") if isinstance(d, dict) else None)
-        d_group_bac = (d[10] if (isinstance(d, tuple) and len(d) > 10) else (d.get("bachelor_group_quota") if isinstance(d, dict) else 0)) or 0
-        d_group_gen = (d[11] if (isinstance(d, tuple) and len(d) > 11) else (d.get("general_group_quota") if isinstance(d, dict) else 0)) or 0
-        d_track_group = ((d[12] if (isinstance(d, tuple) and len(d) > 12) else (d.get("track_group") if isinstance(d, dict) else "")) or "").strip()
-        d_sub_group = ((d[13] if (isinstance(d, tuple) and len(d) > 13) else (d.get("sub_group") if isinstance(d, dict) else "")) or "").strip()
-        d_group_rural = (d[14] if (isinstance(d, tuple) and len(d) > 14) else (d.get("rural_group_quota") if isinstance(d, dict) else 0)) or 0
-        d_group_spe = (d[15] if (isinstance(d, tuple) and len(d) > 15) else (d.get("specialized_group_quota") if isinstance(d, dict) else 0)) or 0
-        d_worker = (d[16] if (isinstance(d, tuple) and len(d) > 16) else (d.get("worker_quota") if isinstance(d, dict) else 0)) or 0
+        d_group_bac = d[10] if (isinstance(d, tuple) and len(d) > 10) else (d.get("bachelor_group_quota") if isinstance(d, dict) else 0) or 0
+        d_group_gen = d[11] if (isinstance(d, tuple) and len(d) > 11) else (d.get("general_group_quota") if isinstance(d, dict) else 0) or 0
 
         dept_apps = []
-        sub_group_apps = []
         for app in apps:
             app_major = app[3] if isinstance(app, tuple) else app["major"]
-            if app_major == d_major or (d_sub_group and app_major == d_sub_group):
+            if app_major == d_major:
                 s_name = app[1] if isinstance(app, tuple) else app["student_name"]
                 s_memo = app[4] if isinstance(app, tuple) else app["memo"]
                 s_dept = (app[5] if isinstance(app, tuple) else app["student_dept"]) or ""
@@ -1619,15 +1554,12 @@ def get_quota_departments(univ: str = "가천대학교"):
                 math = app[7] if isinstance(app, tuple) else app["math_score"]
 
                 custom_type = app[8] if isinstance(app, tuple) else app.get("apply_type")
-                note_track = ((app[9] if isinstance(app, tuple) and len(app) > 9 else app.get("note_track")) or "").strip()
                 if custom_type and str(custom_type).strip():
                     apply_type = str(custom_type).strip()
-                elif note_track in ("일반", "학사"):
-                    apply_type = note_track
                 else:
                     apply_type = "학사" if "학사" in s_dept else "일반"
 
-                app_item = {
+                dept_apps.append({
                     "app_id": app[0] if isinstance(app, tuple) else app["app_id"],
                     "student_name": s_name,
                     "type": apply_type,
@@ -1635,13 +1567,7 @@ def get_quota_departments(univ: str = "가천대학교"):
                     "eng": format_eng_val(eng),
                     "math": format_score_val(math),
                     "memo": s_memo
-                }
-                if app_major == d_major:
-                    dept_apps.append(app_item)
-                else:
-                    app_item["is_sub_group"] = True
-                    app_item["sub_group"] = d_sub_group
-                    sub_group_apps.append(app_item)
+                })
 
         target_clean = clean_major_name(d_major)
         dept_past = []
@@ -1655,15 +1581,13 @@ def get_quota_departments(univ: str = "가천대학교"):
             p_eng = p[5] if isinstance(p, tuple) else p["eng_score"]
             p_math = p[6] if isinstance(p, tuple) else p["math_score"]
 
-            direct_match = is_major_matched(d_major, p_major)
-            sub_match = bool(d_sub_group and not direct_match and is_major_matched(d_sub_group, p_major))
-            if direct_match or sub_match:
+            if is_major_matched(d_major, p_major):
                 matched_past_indices.add(idx_p)
                 key = (p_year, p_name)
                 if key not in seen_past:
                     seen_past.add(key)
                     apply_type = "학사" if "학사" in p_dept else "일반"
-                    past_entry = {
+                    dept_past.append({
                         "year": int(p_year),
                         "student_name": p_name,
                         "type": apply_type,
@@ -1671,10 +1595,7 @@ def get_quota_departments(univ: str = "가천대학교"):
                         "eng": format_eng_val(p_eng),
                         "math": format_score_val(p_math),
                         "major": p_major
-                    }
-                    if sub_match:
-                        past_entry["is_sub_group"] = True
-                    dept_past.append(past_entry)
+                    })
 
         is_closed = bool(
             (d_gen is None or d_gen == 0) and
@@ -1682,11 +1603,8 @@ def get_quota_departments(univ: str = "가천대학교"):
             (d_spe is None or d_spe == 0) and
             (d_rural is None or d_rural == 0) and
             (d_opp is None or d_opp == 0) and
-            (d_worker is None or d_worker == 0) and
             (d_group_bac is None or d_group_bac == 0) and
-            (d_group_gen is None or d_group_gen == 0) and
-            (d_group_rural is None or d_group_rural == 0) and
-            (d_group_spe is None or d_group_spe == 0)
+            (d_group_gen is None or d_group_gen == 0)
         )
 
         # 단과대/계열 전체 단위로 지원한 원생 매칭 (예: 항공대 공과대학 지원생)
@@ -1701,13 +1619,7 @@ def get_quota_departments(univ: str = "가천대학교"):
                     eng = app[6] if isinstance(app, tuple) else app["eng_score"]
                     math = app[7] if isinstance(app, tuple) else app["math_score"]
                     custom_type = app[8] if isinstance(app, tuple) else app.get("apply_type")
-                    note_track = ((app[9] if isinstance(app, tuple) and len(app) > 9 else app.get("note_track")) or "").strip()
-                    if custom_type and str(custom_type).strip():
-                        apply_type = str(custom_type).strip()
-                    elif note_track in ("일반", "학사"):
-                        apply_type = note_track
-                    else:
-                        apply_type = "학사" if "학사" in s_dept else "일반"
+                    apply_type = str(custom_type).strip() if custom_type and str(custom_type).strip() else ("학사" if "학사" in s_dept else "일반")
                     col_apps.append({
                         "app_id": app[0] if isinstance(app, tuple) else app["app_id"],
                         "student_name": s_name,
@@ -1766,18 +1678,12 @@ def get_quota_departments(univ: str = "가천대학교"):
             "spe": d_spe,
             "rural": d_rural,
             "opp": d_opp,
-            "worker": d_worker,
             "college": d_college,
-            "track_group": d_track_group or None,
-            "sub_group": d_sub_group or None,
             "bachelor_group_quota": d_group_bac,
             "is_bachelor_group": bool(d_group_bac > 0 and (d_bac is None or d_bac == 0)),
             "general_group_quota": d_group_gen,
             "is_general_group": bool(d_group_gen > 0 and (d_gen is None or d_gen == 0)),
-            "rural_group_quota": d_group_rural,
-            "specialized_group_quota": d_group_spe,
             "applicants": dept_apps,
-            "sub_group_applicants": sub_group_apps,
             "college_applicants": col_apps,
             "college_past_admissions": col_past,
             "past_admissions": dept_past,
@@ -1874,14 +1780,9 @@ def search_global_majors(keyword: str = "", dept: str = "ALL"):
             COALESCE(specialized_quota, 0) AS spe,
             COALESCE(rural_quota, 0) AS rural,
             COALESCE(opportunity_quota, 0) AS opp,
-            COALESCE(worker_quota, 0) AS worker,
             college,
-            COALESCE(track_group, '') AS track_group,
-            COALESCE(sub_group, '') AS sub_group,
             COALESCE(bachelor_group_quota, 0) AS bachelor_group_quota,
-            COALESCE(general_group_quota, 0) AS general_group_quota,
-            COALESCE(rural_group_quota, 0) AS rural_group_quota,
-            COALESCE(specialized_group_quota, 0) AS specialized_group_quota
+            COALESCE(general_group_quota, 0) AS general_group_quota
         FROM recruit_quota
         WHERE year = 2026 AND major LIKE %s
     """
@@ -1920,14 +1821,9 @@ def search_global_majors(keyword: str = "", dept: str = "ALL"):
         spe_val = r.get("spe") or 0
         rural_val = r.get("rural") or 0
         opp_val = r.get("opp") or 0
-        worker_val = r.get("worker") or 0
         col_val = r.get("college")
-        tg_val = (r.get("track_group") or "").strip() or None
-        sg_val = (r.get("sub_group") or "").strip() or None
         bg_val = r.get("bachelor_group_quota") or 0
         gg_val = r.get("general_group_quota") or 0
-        rg_val = r.get("rural_group_quota") or 0
-        sgq_val = r.get("specialized_group_quota") or 0
         p_cnt = past_map.get((r["univ"], r["major"]), 0)
         result.append({
             "id": r["id"],
@@ -1939,18 +1835,13 @@ def search_global_majors(keyword: str = "", dept: str = "ALL"):
             "spe": spe_val,
             "rural": rural_val,
             "opp": opp_val,
-            "worker": worker_val,
             "college": col_val,
-            "track_group": tg_val,
-            "sub_group": sg_val,
             "bachelor_group_quota": bg_val,
             "is_bachelor_group": bool(bg_val > 0 and bac_val == 0),
             "general_group_quota": gg_val,
             "is_general_group": bool(gg_val > 0 and gen_val == 0),
-            "rural_group_quota": rg_val,
-            "specialized_group_quota": sgq_val,
             "past_count": p_cnt,
-            "is_closed": bool(gen_val == 0 and bac_val == 0 and spe_val == 0 and rural_val == 0 and opp_val == 0 and worker_val == 0 and bg_val == 0 and gg_val == 0 and rg_val == 0 and sgq_val == 0)
+            "is_closed": bool(gen_val == 0 and bac_val == 0 and spe_val == 0 and rural_val == 0 and opp_val == 0 and bg_val == 0 and gg_val == 0)
         })
 
     return result
@@ -2160,16 +2051,10 @@ def get_student_applications(student_name: str):
                           COALESCE(a.final_result, '대기')  AS final_result,
                           a.waitlist_no,
                           COALESCE(a.is_enrolled, 0)    AS is_enrolled,
-                          a.apply_type,
-                          MAX(COALESCE(sn.apply_track, '')) AS note_track,
-                          MAX(COALESCE(q.rural_group_quota, 0)) AS rural_group_quota,
-                          MAX(COALESCE(q.specialized_group_quota, 0)) AS specialized_group_quota,
-                          MAX(COALESCE(q.worker_quota, 0)) AS worker_quota
+                          a.apply_type
                    FROM student_applications a
-                            LEFT JOIN student_notes sn
-                                      ON a.student_name = sn.student_name
                             LEFT JOIN recruit_quota q
-                                       ON a.year = q.year AND a.univ = q.univ AND (a.major = q.major OR (q.college IS NOT NULL AND a.major = q.college) OR (q.sub_group IS NOT NULL AND q.sub_group != '' AND a.major = q.sub_group))
+                                       ON a.year = q.year AND a.univ = q.univ AND (a.major = q.major OR (q.college IS NOT NULL AND a.major = q.college))
                     WHERE a.year = 2026
                       AND a.student_name = %s
                     GROUP BY a.id
@@ -2190,9 +2075,6 @@ def get_student_applications(student_name: str):
         gg_quota = r[10] if isinstance(r, tuple) else r["general_group_quota"]
         bg_quota = r[11] if isinstance(r, tuple) else r["bachelor_group_quota"]
         u_count = r[12] if isinstance(r, tuple) else r["univ_quota_count"]
-        rg_quota = (r[19] if isinstance(r, tuple) and len(r) > 19 else r.get("rural_group_quota")) or 0
-        sg_quota = (r[20] if isinstance(r, tuple) and len(r) > 20 else r.get("specialized_group_quota")) or 0
-        w_quota = (r[21] if isinstance(r, tuple) and len(r) > 21 else r.get("worker_quota")) or 0
 
         is_released = bool(u_count and u_count > 0)
         has_quota = bool(
@@ -2201,20 +2083,11 @@ def get_student_applications(student_name: str):
             (s_quota and s_quota > 0) or 
             (r_quota and r_quota > 0) or 
             (o_quota and o_quota > 0) or
-            (w_quota and w_quota > 0) or
             (gg_quota and gg_quota > 0) or
-            (bg_quota and bg_quota > 0) or
-            (rg_quota and rg_quota > 0) or
-            (sg_quota and sg_quota > 0)
+            (bg_quota and bg_quota > 0)
         )
         # 대학의 2026 모집요강이 등록되어 있으나 해당 학과가 미선발(정원 0명 또는 미개설)인 경우
         is_closed = bool(is_released and (not q_id or not has_quota))
-
-        raw_apply_type = r[17] if isinstance(r, tuple) else r["apply_type"]
-        note_track = ((r[18] if isinstance(r, tuple) and len(r) > 18 else r.get("note_track")) or "").strip()
-        eff_apply_type = (str(raw_apply_type).strip() if raw_apply_type and str(raw_apply_type).strip() else None)
-        if not eff_apply_type and note_track in ("일반", "학사"):
-            eff_apply_type = note_track
 
         cards.append({
             "id": r[0] if isinstance(r, tuple) else r["id"],
@@ -2226,11 +2099,8 @@ def get_student_applications(student_name: str):
             "spe_quota": s_quota,
             "rural_quota": r_quota,
             "opp_quota": o_quota,
-            "worker_quota": w_quota,
             "general_group_quota": gg_quota,
             "bachelor_group_quota": bg_quota,
-            "rural_group_quota": rg_quota,
-            "specialized_group_quota": sg_quota,
             "is_quota_released": is_released,
             "has_quota": has_quota,
             "is_closed": is_closed,
@@ -2238,7 +2108,7 @@ def get_student_applications(student_name: str):
             "final_result": r[14] if isinstance(r, tuple) else r["final_result"],
             "waitlist_no": r[15] if isinstance(r, tuple) else r["waitlist_no"],
             "is_enrolled": bool(r[16] if isinstance(r, tuple) else r["is_enrolled"]),
-            "apply_type": eff_apply_type
+            "apply_type": r[17] if isinstance(r, tuple) else r["apply_type"]
         })
     return cards
 
@@ -2248,10 +2118,6 @@ def get_student_applications(student_name: str):
 def add_application(app_data: ApplicationCreate):
     conn = get_db_connection()
     cursor = conn.cursor()
-    resolved_apply_type = (app_data.apply_type or "").strip() if app_data.apply_type else ""
-    if not resolved_apply_type:
-        resolved_apply_type, _ = _resolve_student_track(cursor, app_data.student_name)
-
     query = """
             INSERT INTO student_applications (year, student_name, univ, major, memo, apply_type)
             VALUES (2026, %s, %s, %s, %s, %s)
@@ -2265,7 +2131,7 @@ def add_application(app_data: ApplicationCreate):
         app_data.univ,
         app_data.major,
         app_data.memo,
-        resolved_apply_type
+        app_data.apply_type
     ))
     conn.commit()
     cursor.close()
@@ -2324,24 +2190,17 @@ def get_applications_results_board():
     """)
     applications = cursor.fetchall()
 
-    # 2) 학생 메모 및 명시적 지원 구분(apply_track) 정보 조인
-    cursor.execute("SELECT student_name, pref_major_1, pref_major_2, COALESCE(apply_track, '') AS apply_track FROM student_notes")
+    # 2) 학생 메모 정보 조인
+    cursor.execute("SELECT student_name, pref_major_1, pref_major_2 FROM student_notes")
     notes_rows = cursor.fetchall()
     notes_map = {r['student_name']: r for r in notes_rows}
 
-    # boolean 변환 및 명시적 apply_track 동기화
+    # boolean 변환
     for app_item in applications:
         app_item['is_enrolled'] = bool(app_item['is_enrolled'])
         s_note = notes_map.get(app_item['student_name'], {})
         app_item['pref_major_1'] = s_note.get('pref_major_1', '')
         app_item['pref_major_2'] = s_note.get('pref_major_2', '')
-        explicit_track = (s_note.get('apply_track') or '').strip()
-        if explicit_track in ('일반', '학사'):
-            raw_dept = str(app_item.get('department') or '')
-            suffix = '자연' if '자연' in raw_dept else ('인문' if '인문' in raw_dept else '')
-            app_item['department'] = f"{explicit_track}{suffix}"
-            if not (app_item.get('apply_type') or '').strip():
-                app_item['apply_type'] = explicit_track
 
     # 3) 실시간 카운트 집계
     total_apps = len(applications)
@@ -2483,7 +2342,7 @@ def save_univ_eligibility(data: EligibilityUpdate):
     return {"status": "success", "univ": data.univ, "eligibility_text": data.eligibility_text}
 
 
-# 7. 학생별 비고(상담 및 특이사항 메모) 및 희망학과/스펙/지원구분 조회 및 저장 API
+# 7. 학생별 비고(상담 및 특이사항 메모) 및 희망학과/스펙 조회 및 저장 API
 class StudentNoteUpdate(BaseModel):
     student_name: str
     memo: Optional[str] = ""
@@ -2492,14 +2351,6 @@ class StudentNoteUpdate(BaseModel):
     dislike_major: Optional[str] = ""
     toeic_score: Optional[str] = ""
     gpa_score: Optional[str] = ""
-    apply_track: Optional[str] = None
-
-
-class StudentTrackUpdate(BaseModel):
-    student_name: str
-    target_track: str  # '일반' | '학사'
-    sync_applications: bool = True
-    include_special_tracks: bool = False
 
 
 @app.get("/api/student-notes")
@@ -2507,11 +2358,13 @@ def get_student_note(student_name: str):
     conn = get_db_connection()
     cursor = conn.cursor()
     cursor.execute("""
-        SELECT memo, updated_at, pref_major_1, pref_major_2, dislike_major, toeic_score, gpa_score, COALESCE(apply_track, '')
+        SELECT memo, updated_at, pref_major_1, pref_major_2, dislike_major, toeic_score, gpa_score 
         FROM student_notes 
         WHERE student_name = %s;
     """, (student_name,))
     row = cursor.fetchone()
+    cursor.close()
+    conn.close()
 
     memo = ""
     updated_at = None
@@ -2520,7 +2373,6 @@ def get_student_note(student_name: str):
     dislike_major = ""
     toeic_score = ""
     gpa_score = ""
-    raw_apply_track = ""
 
     if row:
         if isinstance(row, tuple):
@@ -2531,7 +2383,6 @@ def get_student_note(student_name: str):
             dislike_major = row[4] or "" if len(row) > 4 else ""
             toeic_score = row[5] or "" if len(row) > 5 else ""
             gpa_score = row[6] or "" if len(row) > 6 else ""
-            raw_apply_track = (row[7] or "").strip() if len(row) > 7 else ""
         elif isinstance(row, dict):
             memo = row.get("memo") or ""
             updated_at = row.get("updated_at")
@@ -2540,11 +2391,6 @@ def get_student_note(student_name: str):
             dislike_major = row.get("dislike_major") or ""
             toeic_score = row.get("toeic_score") or ""
             gpa_score = row.get("gpa_score") or ""
-            raw_apply_track = (row.get("apply_track") or "").strip()
-
-    resolved_track, has_explicit = _resolve_student_track(cursor, student_name, raw_apply_track)
-    cursor.close()
-    conn.close()
 
     return {
         "student_name": student_name,
@@ -2554,9 +2400,7 @@ def get_student_note(student_name: str):
         "pref_major_2": pref_major_2 or "",
         "dislike_major": dislike_major or "",
         "toeic_score": toeic_score or "",
-        "gpa_score": gpa_score or "",
-        "apply_track": resolved_track,
-        "has_explicit_track": has_explicit
+        "gpa_score": gpa_score or ""
     }
 
 
@@ -2564,18 +2408,16 @@ def get_student_note(student_name: str):
 def save_student_note(data: StudentNoteUpdate):
     conn = get_db_connection()
     cursor = conn.cursor()
-    track_val = data.apply_track.strip() if (data.apply_track and data.apply_track.strip() in ("일반", "학사")) else ""
     cursor.execute("""
-        INSERT INTO student_notes (student_name, memo, pref_major_1, pref_major_2, dislike_major, toeic_score, gpa_score, apply_track)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+        INSERT INTO student_notes (student_name, memo, pref_major_1, pref_major_2, dislike_major, toeic_score, gpa_score)
+        VALUES (%s, %s, %s, %s, %s, %s, %s)
         ON DUPLICATE KEY UPDATE 
             memo = VALUES(memo),
             pref_major_1 = VALUES(pref_major_1),
             pref_major_2 = VALUES(pref_major_2),
             dislike_major = VALUES(dislike_major),
             toeic_score = VALUES(toeic_score),
-            gpa_score = VALUES(gpa_score),
-            apply_track = CASE WHEN VALUES(apply_track) != '' THEN VALUES(apply_track) ELSE apply_track END
+            gpa_score = VALUES(gpa_score)
     """, (
         data.student_name,
         data.memo or "",
@@ -2583,145 +2425,12 @@ def save_student_note(data: StudentNoteUpdate):
         data.pref_major_2 or "",
         data.dislike_major or "",
         data.toeic_score or "",
-        data.gpa_score or "",
-        track_val
+        data.gpa_score or ""
     ))
     conn.commit()
     cursor.close()
     conn.close()
     return {"status": "success", "message": f"{data.student_name} 학생 정보 및 비고 메모 저장 완료"}
-
-
-@app.post("/api/student-track")
-def update_student_track(payload: StudentTrackUpdate):
-    """학생의 지원 구분(학사 ↔ 일반) 일괄 전환 및 원서·모의고사 소속·현황판 동기화"""
-    target_track = (payload.target_track or "").strip()
-    if target_track not in ("일반", "학사"):
-        raise HTTPException(status_code=400, detail="지원 구분은 '일반' 또는 '학사'만 가능합니다.")
-
-    student_name = (payload.student_name or "").strip()
-    if not student_name:
-        raise HTTPException(status_code=400, detail="학생 이름이 필요합니다.")
-
-    opposite_track = "학사" if target_track == "일반" else "일반"
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    try:
-        # 1) student_notes.apply_track 명시적 저장 (기존 메모/스펙 유지)
-        cursor.execute("""
-            INSERT INTO student_notes (student_name, memo, apply_track)
-            VALUES (%s, '', %s)
-            ON DUPLICATE KEY UPDATE apply_track = VALUES(apply_track);
-        """, (student_name, target_track))
-
-        # 2) 2026 peer_data.department의 학사/일반 접두사 동기화 (인문/자연 계열 정보는 그대로 보존)
-        if target_track == "일반":
-            cursor.execute("""
-                UPDATE peer_data
-                SET department = REPLACE(department, '학사', '일반')
-                WHERE year = 2026 AND student_name = %s AND department LIKE %s;
-            """, (student_name, "%학사%"))
-        else:
-            cursor.execute("""
-                UPDATE peer_data
-                SET department = REPLACE(department, '일반', '학사')
-                WHERE year = 2026 AND student_name = %s AND department LIKE %s;
-            """, (student_name, "%일반%"))
-        updated_peer_rows = cursor.rowcount
-
-        # 3) 기존 2026 지원 원서 일괄 전환
-        updated_apps_count = 0
-        if payload.sync_applications:
-            if payload.include_special_tracks:
-                cursor.execute("""
-                    UPDATE student_applications
-                    SET apply_type = %s
-                    WHERE year = 2026 AND student_name = %s;
-                """, (target_track, student_name))
-            else:
-                cursor.execute("""
-                    UPDATE student_applications
-                    SET apply_type = %s
-                    WHERE year = 2026
-                      AND student_name = %s
-                      AND (
-                          apply_type IS NULL
-                          OR TRIM(apply_type) = ''
-                          OR TRIM(apply_type) = %s
-                      );
-                """, (target_track, student_name, opposite_track))
-            updated_apps_count = cursor.rowcount
-
-        conn.commit()
-
-        # 4) 전환된 구분 기준 모집정원이 0명인 원서 감지 (요강 발표된 대학 기준)
-        cursor.execute("""
-            SELECT a.id,
-                   a.univ,
-                   a.major,
-                   a.apply_type,
-                   MAX(q.id) AS quota_id,
-                   MAX(COALESCE(q.general_quota, 0)) AS gen_quota,
-                   MAX(COALESCE(q.general_group_quota, 0)) AS general_group_quota,
-                   MAX(COALESCE(q.bachelor_quota, 0)) AS bac_quota,
-                   MAX(COALESCE(q.bachelor_group_quota, 0)) AS bachelor_group_quota,
-                   (SELECT COUNT(*) FROM recruit_quota rq WHERE rq.year = 2026 AND rq.univ = a.univ) AS univ_quota_count
-            FROM student_applications a
-            LEFT JOIN recruit_quota q
-              ON a.year = q.year AND a.univ = q.univ AND (a.major = q.major OR (q.college IS NOT NULL AND a.major = q.college) OR (q.sub_group IS NOT NULL AND q.sub_group != '' AND a.major = q.sub_group))
-            WHERE a.year = 2026 AND a.student_name = %s
-            GROUP BY a.id
-            ORDER BY a.created_at ASC;
-        """, (student_name,))
-        app_rows = cursor.fetchall()
-
-        incompatible_apps = []
-        for r in app_rows:
-            app_id = r[0] if isinstance(r, tuple) else r["id"]
-            u_name = r[1] if isinstance(r, tuple) else r["univ"]
-            m_name = r[2] if isinstance(r, tuple) else r["major"]
-            a_type = ((r[3] if isinstance(r, tuple) else r["apply_type"]) or target_track).strip()
-            q_id = r[4] if isinstance(r, tuple) else r["quota_id"]
-            g_q = (r[5] if isinstance(r, tuple) else r["gen_quota"]) or 0
-            gg_q = (r[6] if isinstance(r, tuple) else r["general_group_quota"]) or 0
-            b_q = (r[7] if isinstance(r, tuple) else r["bac_quota"]) or 0
-            bg_q = (r[8] if isinstance(r, tuple) else r["bachelor_group_quota"]) or 0
-            u_cnt = (r[9] if isinstance(r, tuple) else r["univ_quota_count"]) or 0
-
-            if u_cnt <= 0:
-                continue
-            if a_type == "일반" and (not q_id or (g_q <= 0 and gg_q <= 0)):
-                incompatible_apps.append({
-                    "id": app_id,
-                    "univ": u_name,
-                    "major": m_name,
-                    "apply_type": a_type,
-                    "reason": "일반편입 미선발"
-                })
-            elif a_type == "학사" and (not q_id or (b_q <= 0 and bg_q <= 0)):
-                incompatible_apps.append({
-                    "id": app_id,
-                    "univ": u_name,
-                    "major": m_name,
-                    "apply_type": a_type,
-                    "reason": "학사편입 미선발"
-                })
-
-        DEPT_CACHE.clear()
-        return {
-            "status": "success",
-            "student_name": student_name,
-            "apply_track": target_track,
-            "updated_peer_rows": updated_peer_rows,
-            "updated_apps_count": updated_apps_count,
-            "incompatible_apps": incompatible_apps
-        }
-    except Exception as e:
-        conn.rollback()
-        raise HTTPException(status_code=500, detail=f"지원 구분 전환 오류: {str(e)}")
-    finally:
-        cursor.close()
-        conn.close()
 
 
 class PastExamScoreCreate(BaseModel):
