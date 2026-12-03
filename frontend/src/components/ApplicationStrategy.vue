@@ -4117,34 +4117,6 @@ const trackModalOptions = computed(() => {
   const ruralGroupQuota = d.rural_group_quota ?? 0
   const speGroupQuota = d.specialized_group_quota ?? 0
 
-  if (bacQuota > 0 && d.track_group && groupBacQuota > 0) {
-    opts.push({
-      type: '학사',
-      label: '학사편입',
-      quota: `개별 ${bacQuota}명 + ${d.track_group} ${groupBacQuota}명`,
-      badgeClass: 'type-bac',
-      desc: `개별학과 + ${d.track_group}(유형2) 학사 통합선발 병행`
-    })
-  } else if (bacQuota > 0) {
-    opts.push({
-      type: '학사',
-      label: '학사편입',
-      quota: `${bacQuota}명`,
-      badgeClass: 'type-bac',
-      desc: '학사학위 소지자 전형'
-    })
-  } else if (groupBacQuota > 0 || d.is_bachelor_group) {
-    opts.push({
-      type: '학사',
-      label: d.track_group ? '학사편입 (계열통합)' : '학사편입 (단과대 통합)',
-      quota: groupBacQuota > 0 ? `${groupBacQuota}명 (${d.track_group ? '계열통합' : '단과대 통합'})` : '단과대 통합',
-      badgeClass: 'type-bac',
-      desc: d.track_group
-        ? `${d.track_group}(유형2) 학사 통합선발`
-        : `${d.college || '단과대학'} 소속 학과 통합 성적순 선발`
-    })
-  }
-
   if (genQuota > 0 && d.track_group && groupGenQuota > 0) {
     opts.push({
       type: '일반',
@@ -4170,6 +4142,34 @@ const trackModalOptions = computed(() => {
       desc: d.track_group
         ? `${d.track_group}(유형2) 일반 통합선발`
         : `${d.college || '계열'} 광역/통합 선발 (입학 후 전공 결정)`
+    })
+  }
+
+  if (bacQuota > 0 && d.track_group && groupBacQuota > 0) {
+    opts.push({
+      type: '학사',
+      label: '학사편입',
+      quota: `개별 ${bacQuota}명 + ${d.track_group} ${groupBacQuota}명`,
+      badgeClass: 'type-bac',
+      desc: `개별학과 + ${d.track_group}(유형2) 학사 통합선발 병행`
+    })
+  } else if (bacQuota > 0) {
+    opts.push({
+      type: '학사',
+      label: '학사편입',
+      quota: `${bacQuota}명`,
+      badgeClass: 'type-bac',
+      desc: '학사학위 소지자 전형'
+    })
+  } else if (groupBacQuota > 0 || d.is_bachelor_group) {
+    opts.push({
+      type: '학사',
+      label: d.track_group ? '학사편입 (계열통합)' : '학사편입 (단과대 통합)',
+      quota: groupBacQuota > 0 ? `${groupBacQuota}명 (${d.track_group ? '계열통합' : '단과대 통합'})` : '단과대 통합',
+      badgeClass: 'type-bac',
+      desc: d.track_group
+        ? `${d.track_group}(유형2) 학사 통합선발`
+        : `${d.college || '단과대학'} 소속 학과 통합 성적순 선발`
     })
   }
 
@@ -4237,8 +4237,8 @@ const trackModalOptions = computed(() => {
 
   if (opts.length === 0) {
     opts.push(
-      { type: '학사', label: '학사편입', quota: '0명', badgeClass: 'type-bac', desc: '학사편입학' },
       { type: '일반', label: '일반편입', quota: '0명', badgeClass: 'type-gen', desc: '일반편입학' },
+      { type: '학사', label: '학사편입', quota: '0명', badgeClass: 'type-bac', desc: '학사편입학' },
       { type: '농어촌', label: '농어촌학생', quota: '0명', badgeClass: 'type-rural', desc: '정원외 농어촌학생' },
       { type: '특성화', label: '특성화고교', quota: '0명', badgeClass: 'type-spe', desc: '정원외 특성화고교출신자' }
     )
@@ -4333,19 +4333,6 @@ function onLeavePickBtn(d) {
 function getAvailableTracks(d) {
   if (!d) return []
   const tracks = []
-  if (d.bac > 0 && d.track_group && d.bachelor_group_quota > 0) {
-    tracks.push({ type: '학사', label: '학사', quotaText: `${d.bac}+계${d.bachelor_group_quota}`, badgeClass: 'type-bac' })
-  } else if (d.bac > 0) {
-    tracks.push({ type: '학사', label: '학사', quotaText: `${d.bac}명`, badgeClass: 'type-bac' })
-  } else if (d.is_bachelor_group || (d.bachelor_group_quota > 0)) {
-    tracks.push({
-      type: '학사',
-      label: '학사',
-      quotaText: d.bachelor_group_quota > 0 ? (d.track_group ? `계${d.bachelor_group_quota}명` : `통합 ${d.bachelor_group_quota}명`) : '통합',
-      badgeClass: 'type-bac'
-    })
-  }
-
   if (d.gen > 0 && d.track_group && d.general_group_quota > 0) {
     tracks.push({ type: '일반', label: '일반', quotaText: `${d.gen}+계${d.general_group_quota}`, badgeClass: 'type-gen' })
   } else if (d.gen > 0) {
@@ -4356,6 +4343,19 @@ function getAvailableTracks(d) {
       label: '일반',
       quotaText: d.general_group_quota > 0 ? (d.track_group ? `계${d.general_group_quota}명` : `통합 ${d.general_group_quota}명`) : '통합',
       badgeClass: 'type-gen'
+    })
+  }
+
+  if (d.bac > 0 && d.track_group && d.bachelor_group_quota > 0) {
+    tracks.push({ type: '학사', label: '학사', quotaText: `${d.bac}+계${d.bachelor_group_quota}`, badgeClass: 'type-bac' })
+  } else if (d.bac > 0) {
+    tracks.push({ type: '학사', label: '학사', quotaText: `${d.bac}명`, badgeClass: 'type-bac' })
+  } else if (d.is_bachelor_group || (d.bachelor_group_quota > 0)) {
+    tracks.push({
+      type: '학사',
+      label: '학사',
+      quotaText: d.bachelor_group_quota > 0 ? (d.track_group ? `계${d.bachelor_group_quota}명` : `통합 ${d.bachelor_group_quota}명`) : '통합',
+      badgeClass: 'type-bac'
     })
   }
 
@@ -4381,8 +4381,8 @@ function getAvailableTracks(d) {
 
   if (tracks.length === 0) {
     tracks.push(
-      { type: '학사', label: '학사', quotaText: '선발', badgeClass: 'type-bac' },
-      { type: '일반', label: '일반', quotaText: '선발', badgeClass: 'type-gen' }
+      { type: '일반', label: '일반', quotaText: '선발', badgeClass: 'type-gen' },
+      { type: '학사', label: '학사', quotaText: '선발', badgeClass: 'type-bac' }
     )
   }
   return tracks
