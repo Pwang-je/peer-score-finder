@@ -160,12 +160,12 @@
   margin-top: 4px;
 }
 
-/* 숫자 톤 다운 강조 */
-.stat-stage1 { color: #047857; }
-.stat-initial { color: #1d4ed8; }
+/* 숫자 톤 다운 강조 (합격=그린 계열 / 예비=앰버) */
+.stat-stage1 { color: var(--result-stage1-text); }
+.stat-initial { color: var(--result-pass-first-text); }
 .stat-reserve { color: #b45309; }
-.stat-added { color: #6d28d9; }
-.stat-enrolled { color: #be185d; }
+.stat-added { color: var(--result-pass-add-text); }
+.stat-enrolled { color: var(--result-enrolled-bg); }
 
 /* 3. 검색 및 필터 툴바 */
 .filter-toolbar {
@@ -357,19 +357,19 @@ th.matrix-sticky-dept {
 }
 
 .matrix-cell.cell-stage1-pass {
-  background: #f0fdf4 !important;
+  background: var(--result-stage1-cell) !important;
 }
 
 .matrix-cell.cell-final-pass {
-  background: #eff6ff !important;
+  background: var(--result-pass-first-cell) !important;
 }
 
 .matrix-cell.cell-reserve {
-  background: #fffbeb !important;
+  background: var(--result-wait-cell) !important;
 }
 
 .matrix-cell.cell-enrolled {
-  background: #fdf2f8 !important;
+  background: var(--result-enrolled-cell) !important;
 }
 
 .matrix-empty-dash {
@@ -391,7 +391,7 @@ th.matrix-sticky-dept {
   gap: 4px;
 }
 
-/* 🌟 단일 순환 토글 버튼 (대기 / 최초합 / 1차합 / 예비 / 불합) */
+/* 🌟 단일 순환 토글 버튼 (대기 / 최초합 / 추가합 / 1차합 / 예비 / 불합) */
 .matrix-status-btn {
   padding: 3px 6px;
   border-radius: 5px;
@@ -405,33 +405,39 @@ th.matrix-sticky-dept {
 }
 
 .matrix-status-btn[data-status="대기"] {
-  background: #f8fafc;
-  color: #64748b;
-  border-color: #cbd5e1;
+  background: var(--result-pending-bg);
+  color: var(--result-pending-text);
+  border-color: var(--result-pending-border);
 }
 
 .matrix-status-btn[data-status="최초합"] {
-  background: #dbeafe;
-  color: #1d4ed8;
-  border-color: #93c5fd;
+  background: var(--result-pass-first-bg);
+  color: var(--result-pass-first-text);
+  border-color: var(--result-pass-first-border);
+}
+
+.matrix-status-btn[data-status="추가합"] {
+  background: var(--result-pass-add-bg);
+  color: var(--result-pass-add-text);
+  border-color: var(--result-pass-add-border);
 }
 
 .matrix-status-btn[data-status="1차합"] {
-  background: #dcfce7;
-  color: #15803d;
-  border-color: #86efac;
+  background: var(--result-stage1-bg);
+  color: var(--result-stage1-text);
+  border-color: var(--result-stage1-border);
 }
 
 .matrix-status-btn[data-status="예비"] {
-  background: #fef3c7;
-  color: #b45309;
-  border-color: #fcd34d;
+  background: var(--result-wait-bg);
+  color: var(--result-wait-text);
+  border-color: var(--result-wait-border);
 }
 
 .matrix-status-btn[data-status="불합"] {
-  background: #fee2e2;
-  color: #b91c1c;
-  border-color: #fca5a5;
+  background: var(--result-fail-bg);
+  color: var(--result-fail-text);
+  border-color: var(--result-fail-border);
 }
 
 /* 🌟 예비번호 입력창 (화살표 제거) */
@@ -556,33 +562,39 @@ th.matrix-sticky-dept {
 }
 
 .type-badge.bac {
-  background: #faf5ff;
-  color: #7e22ce;
-  border: 1px solid #e9d5ff;
+  background: var(--track-bac-bg);
+  color: var(--track-bac-text);
+  border: 1px solid var(--track-bac-border);
 }
 
 .type-badge.gen {
-  background: #f1f5f9;
-  color: #475569;
-  border: 1px solid #cbd5e1;
+  background: var(--track-gen-bg);
+  color: var(--track-gen-text);
+  border: 1px solid var(--track-gen-border);
 }
 
 .dept-badge.natural {
-  background: #eff6ff;
-  color: #2563eb;
-  border: 1px solid #bfdbfe;
+  background: var(--dept-nat-bg);
+  color: var(--dept-nat-text);
+  border: 1px solid var(--dept-nat-border);
 }
 
 .dept-badge.human {
-  background: #fdf2f8;
-  color: #db2777;
-  border: 1px solid #fbcfe8;
+  background: var(--dept-hum-bg);
+  color: var(--dept-hum-text);
+  border: 1px solid var(--dept-hum-border);
+}
+
+.dept-badge.art {
+  background: var(--dept-art-bg);
+  color: var(--dept-art-text);
+  border: 1px solid var(--dept-art-border);
 }
 
 .dept-badge.unknown {
-  background: #f8fafc;
-  color: #94a3b8;
-  border: 1px solid #e2e8f0;
+  background: var(--dept-etc-bg);
+  color: var(--dept-etc-text);
+  border: 1px solid var(--dept-etc-border);
 }
 
 .univ-text {
@@ -617,21 +629,21 @@ th.matrix-sticky-dept {
 }
 
 .stage1-toggle-btn.대기 {
-  background: #f8fafc;
-  color: #94a3b8;
-  border-color: #cbd5e1;
+  background: var(--result-pending-bg);
+  color: var(--result-pending-text);
+  border-color: var(--result-pending-border);
 }
 
 .stage1-toggle-btn.합격 {
-  background: #ecfdf5;
-  color: #059669;
-  border-color: #a7f3d0;
+  background: var(--result-stage1-bg);
+  color: var(--result-stage1-text);
+  border-color: var(--result-stage1-border);
 }
 
 .stage1-toggle-btn.불합격 {
-  background: #fef2f2;
-  color: #dc2626;
-  border-color: #fecaca;
+  background: var(--result-fail-bg);
+  color: var(--result-fail-text);
+  border-color: var(--result-fail-border);
 }
 
 .stage1-toggle-btn.해당없음 {
@@ -650,11 +662,11 @@ th.matrix-sticky-dept {
   border: 1px solid #cbd5e1;
 }
 
-.final-result-select.대기 { background: #f8fafc; color: #94a3b8; }
-.final-result-select.최초합 { background: #eff6ff; color: #2563eb; border-color: #bfdbfe; }
-.final-result-select.예비 { background: #fffbeb; color: #d97706; border-color: #fde68a; }
-.final-result-select.추가합 { background: #f5f3ff; color: #7c3aed; border-color: #ddd6fe; }
-.final-result-select.불합격 { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+.final-result-select.대기 { background: var(--result-pending-bg); color: var(--result-pending-text); border-color: var(--result-pending-border); }
+.final-result-select.최초합 { background: var(--result-pass-first-bg); color: var(--result-pass-first-text); border-color: var(--result-pass-first-border); }
+.final-result-select.예비 { background: var(--result-wait-bg); color: var(--result-wait-text); border-color: var(--result-wait-border); }
+.final-result-select.추가합 { background: var(--result-pass-add-bg); color: var(--result-pass-add-text); border-color: var(--result-pass-add-border); }
+.final-result-select.불합격 { background: var(--result-fail-bg); color: var(--result-fail-text); border-color: var(--result-fail-border); }
 
 /* 예비 번호 인라인 입력칸 */
 .waitlist-wrap {
@@ -708,16 +720,16 @@ th.matrix-sticky-dept {
 }
 
 .enrolled-btn.is-enrolled {
-  background: #db2777;
-  color: #ffffff;
-  border-color: #db2777;
-  box-shadow: 0 1px 3px rgba(219, 39, 119, 0.3);
+  background: var(--result-enrolled-bg);
+  color: var(--result-enrolled-text);
+  border-color: var(--result-enrolled-border);
+  box-shadow: 0 1px 3px rgba(6, 95, 70, 0.25);
 }
 
 .enrolled-btn:hover:not(.is-enrolled) {
-  background: #fdf2f8;
-  color: #db2777;
-  border-color: #fbcfe8;
+  background: var(--result-enrolled-cell);
+  color: var(--result-pass-add-text);
+  border-color: var(--result-pass-add-border);
 }
 
 /* 5. 학생별 묶어보기 (그룹 뷰) */
@@ -787,13 +799,14 @@ th.matrix-sticky-dept {
 }
 
 .mini-badge.enrolled {
-  background: #db2777;
-  color: #ffffff;
+  background: var(--result-enrolled-bg);
+  color: var(--result-enrolled-text);
 }
 
 .mini-badge.pass {
-  background: #ecfdf5;
-  color: #059669;
+  background: var(--result-pass-first-bg);
+  color: var(--result-pass-first-text);
+  border: 1px solid var(--result-pass-first-border);
 }
 
 .mini-badge.total {
@@ -825,45 +838,45 @@ th.matrix-sticky-dept {
   border-radius: 3px;
   margin-right: 3px;
   vertical-align: middle;
-  background: #ecfdf5;
-  color: #047857;
-  border: 1px solid #a7f3d0;
+  background: var(--track-spe-bg);
+  color: var(--track-spe-text);
+  border: 1px solid var(--track-spe-border);
 }
 
 .spe-chip.spe {
-  background: #ecfdf5;
-  color: #047857;
-  border: 1px solid #a7f3d0;
+  background: var(--track-spe-bg);
+  color: var(--track-spe-text);
+  border: 1px solid var(--track-spe-border);
 }
 
 .spe-chip.rural {
-  background: #fffbeb;
-  color: #b45309;
-  border: 1px solid #fde68a;
+  background: var(--track-rural-bg);
+  color: var(--track-rural-text);
+  border: 1px solid var(--track-rural-border);
 }
 
 .spe-chip.opp {
-  background: #f0fdfa;
-  color: #0f766e;
-  border: 1px solid #99f6e4;
+  background: var(--track-opp-bg);
+  color: var(--track-opp-text);
+  border: 1px solid var(--track-opp-border);
 }
 
 .spe-chip.worker {
-  background: #eff6ff;
-  color: #1d4ed8;
-  border: 1px solid #bfdbfe;
+  background: var(--track-worker-bg);
+  color: var(--track-worker-text);
+  border: 1px solid var(--track-worker-border);
 }
 
 .spe-chip.gen {
-  background: #f1f5f9;
-  color: #334155;
-  border: 1px solid #cbd5e1;
+  background: var(--track-gen-bg);
+  color: var(--track-gen-text);
+  border: 1px solid var(--track-gen-border);
 }
 
 .spe-chip.bac {
-  background: #faf5ff;
-  color: #7e22ce;
-  border: 1px solid #e9d5ff;
+  background: var(--track-bac-bg);
+  color: var(--track-bac-text);
+  border: 1px solid var(--track-bac-border);
 }
 
 /* 6. 학과명 클릭 빠른 변경 버튼 & 빈 칸 추가 버튼 */
@@ -1023,11 +1036,27 @@ th.matrix-sticky-dept {
 
 .major-popover-dept-tag {
   font-size: 10.5px;
-  font-weight: 600;
+  font-weight: 700;
   padding: 1px 6px;
   border-radius: 4px;
-  background: #e2e8f0;
-  color: #475569;
+  background: var(--dept-etc-bg);
+  color: var(--dept-etc-text);
+  border: 1px solid var(--dept-etc-border);
+}
+.major-popover-dept-tag.natural {
+  background: var(--dept-nat-bg);
+  color: var(--dept-nat-text);
+  border-color: var(--dept-nat-border);
+}
+.major-popover-dept-tag.human {
+  background: var(--dept-hum-bg);
+  color: var(--dept-hum-text);
+  border-color: var(--dept-hum-border);
+}
+.major-popover-dept-tag.art {
+  background: var(--dept-art-bg);
+  color: var(--dept-art-text);
+  border-color: var(--dept-art-border);
 }
 
 .major-popover-close {
@@ -1279,21 +1308,27 @@ th.matrix-sticky-dept {
 }
 
 .major-option-dept.nat {
-  background: #f1f5f9;
-  color: #334155;
-  border: 1px solid #cbd5e1;
+  background: var(--dept-nat-bg);
+  color: var(--dept-nat-text);
+  border: 1px solid var(--dept-nat-border);
 }
 
 .major-option-dept.hum {
-  background: #f8fafc;
-  color: #475569;
-  border: 1px solid #cbd5e1;
+  background: var(--dept-hum-bg);
+  color: var(--dept-hum-text);
+  border: 1px solid var(--dept-hum-border);
+}
+
+.major-option-dept.art {
+  background: var(--dept-art-bg);
+  color: var(--dept-art-text);
+  border: 1px solid var(--dept-art-border);
 }
 
 .major-option-dept.etc {
-  background: #f8fafc;
-  color: #64748b;
-  border: 1px solid #e2e8f0;
+  background: var(--dept-etc-bg);
+  color: var(--dept-etc-text);
+  border: 1px solid var(--dept-etc-border);
 }
 
 .major-option-quota {

@@ -4,6 +4,87 @@
   /* Emil Kowalski: Strong custom easing curves */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  /* 1. 계열 (Academic Track: 인문=블루 / 자연=틸 / 예체능=오렌지) */
+  --dept-hum-bg: #eff6ff;
+  --dept-hum-text: #1d4ed8;
+  --dept-hum-border: #bfdbfe;
+
+  --dept-nat-bg: #f0fdfa;
+  --dept-nat-text: #0f766e;
+  --dept-nat-border: #99f6e4;
+
+  --dept-art-bg: #fff7ed;
+  --dept-art-text: #9a3412;
+  --dept-art-border: #fed7aa;
+
+  --dept-etc-bg: #f8fafc;
+  --dept-etc-text: #64748b;
+  --dept-etc-border: #e2e8f0;
+
+  /* 2. 지원 전형 (Admission Track: 일반=슬레이트 / 학사=바이올렛 / 농어촌=앰버 / 특성화=인디고 / 기회균형=사이언 / 재직자=스톤) */
+  --track-gen-bg: #f1f5f9;
+  --track-gen-bg-hover: #e2e8f0;
+  --track-gen-text: #334155;
+  --track-gen-border: #cbd5e1;
+
+  --track-bac-bg: #faf5ff;
+  --track-bac-bg-hover: #f3e8ff;
+  --track-bac-text: #6b21a8;
+  --track-bac-border: #e9d5ff;
+
+  --track-rural-bg: #fffbeb;
+  --track-rural-bg-hover: #fef3c7;
+  --track-rural-text: #92400e;
+  --track-rural-border: #fde68a;
+
+  --track-spe-bg: #eef2ff;
+  --track-spe-bg-hover: #e0e7ff;
+  --track-spe-text: #3730a3;
+  --track-spe-border: #c7d2fe;
+
+  --track-opp-bg: #ecfeff;
+  --track-opp-bg-hover: #cffafe;
+  --track-opp-text: #155e75;
+  --track-opp-border: #a5f3fc;
+
+  --track-worker-bg: #f5f5f4;
+  --track-worker-bg-hover: #e7e5e4;
+  --track-worker-text: #44403c;
+  --track-worker-border: #d6d3d1;
+
+  /* 3. 합불 / 전형결과 (Admission Result: 합격 계열=그린 단계별 / 예비=앰버 / 불합격=레드 / 대기=뉴트럴) */
+  --result-enrolled-bg: #065f46;
+  --result-enrolled-text: #ffffff;
+  --result-enrolled-border: #064e3b;
+  --result-enrolled-cell: #ecfdf5;
+
+  --result-pass-first-bg: #dcfce7;
+  --result-pass-first-text: #166534;
+  --result-pass-first-border: #86efac;
+  --result-pass-first-cell: #f0fdf4;
+
+  --result-pass-add-bg: #d1fae5;
+  --result-pass-add-text: #065f46;
+  --result-pass-add-border: #6ee7b7;
+
+  --result-stage1-bg: #f0fdf4;
+  --result-stage1-text: #15803d;
+  --result-stage1-border: #bbf7d0;
+  --result-stage1-cell: #f7fee7;
+
+  --result-wait-bg: #fffbeb;
+  --result-wait-text: #92400e;
+  --result-wait-border: #fde68a;
+  --result-wait-cell: #fffbeb;
+
+  --result-fail-bg: #fef2f2;
+  --result-fail-text: #b91c1c;
+  --result-fail-border: #fecaca;
+
+  --result-pending-bg: #f8fafc;
+  --result-pending-text: #64748b;
+  --result-pending-border: #e2e8f0;
 }
 
 html, body, #app,

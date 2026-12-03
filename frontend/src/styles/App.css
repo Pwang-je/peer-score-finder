@@ -98,15 +98,15 @@
 }
 
 .track-badge.natural {
-  background: #f3e8ff;
-  color: #7e22ce;
-  border: 1px solid #e9d5ff;
+  background: var(--dept-nat-bg, #f0fdfa);
+  color: var(--dept-nat-text, #0f766e);
+  border: 1px solid var(--dept-nat-border, #99f6e4);
 }
 
 .track-badge.human {
-  background: #eff6ff;
-  color: #1d4ed8;
-  border: 1px solid #dbeafe;
+  background: var(--dept-hum-bg, #eff6ff);
+  color: var(--dept-hum-text, #1d4ed8);
+  border: 1px solid var(--dept-hum-border, #bfdbfe);
 }
 
 .track-toggle-group {

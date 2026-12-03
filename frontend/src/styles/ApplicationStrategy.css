@@ -169,9 +169,9 @@
 }
 
 .legend-box { display: flex; align-items: center; gap: 12px; font-size: 12px; color: #64748b; }
-.badge { font-size: 10px; padding: 2px 6px; border-radius: 4px; color: #fff; font-weight: 700; }
-.badge.bac { background: #7c3aed; }
-.badge.gen { background: #2563eb; }
+.badge { font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 700; border: 1px solid transparent; }
+.badge.bac { background: var(--track-bac-bg); color: var(--track-bac-text); border-color: var(--track-bac-border); }
+.badge.gen { background: var(--track-gen-bg); color: var(--track-gen-text); border-color: var(--track-gen-border); }
 
 /* 학점은행제 지원자격 카드 */
 .eligibility-card {
@@ -480,10 +480,10 @@
 .text-center { text-align: center; }
 .font-bold { font-weight: 700; }
 .text-dark { color: #0f172a; }
-.highlight-bac { color: #b45309; font-weight: 700; }
-.highlight-spe { color: #059669; font-weight: 700; }
-.highlight-rural { color: #d97706; font-weight: 700; }
-.highlight-opp { color: #0d9488; font-weight: 700; }
+.highlight-bac { color: var(--track-bac-text); font-weight: 700; }
+.highlight-spe { color: var(--track-spe-text); font-weight: 700; }
+.highlight-rural { color: var(--track-rural-text); font-weight: 700; }
+.highlight-opp { color: var(--track-opp-text); font-weight: 700; }
 .empty-applicant { color: #cbd5e1; font-size: 12px; }
 
 .applicant-tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -499,11 +499,11 @@
 }
 
 .tag-type { font-size: 10px; padding: 1px 5px; border-radius: 3px; font-weight: 700; line-height: 1.2; }
-.tag-bac { background: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; }
-.tag-gen { background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; }
-.tag-spe { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
-.tag-rural { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
-.tag-opp { background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; }
+.tag-bac { background: var(--track-bac-bg); color: var(--track-bac-text); border: 1px solid var(--track-bac-border); }
+.tag-gen { background: var(--track-gen-bg); color: var(--track-gen-text); border: 1px solid var(--track-gen-border); }
+.tag-spe { background: var(--track-spe-bg); color: var(--track-spe-text); border: 1px solid var(--track-spe-border); }
+.tag-rural { background: var(--track-rural-bg); color: var(--track-rural-text); border: 1px solid var(--track-rural-border); }
+.tag-opp { background: var(--track-opp-bg); color: var(--track-opp-text); border: 1px solid var(--track-opp-border); }
 .tag-name { font-weight: 700; color: #1e293b; }
 .tag-score { font-size: 11px; color: #334155; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", sans-serif; font-weight: 700; white-space: nowrap; }
 
@@ -811,10 +811,16 @@
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
+.track-seg-btn.active.is-gen {
+  color: var(--track-gen-text);
+  border-color: var(--track-gen-border);
+  background: var(--track-gen-bg);
+}
+
 .track-seg-btn.active.is-bac {
-  color: #6d28d9;
-  border-color: #ddd6fe;
-  background: #faf5ff;
+  color: var(--track-bac-text);
+  border-color: var(--track-bac-border);
+  background: var(--track-bac-bg);
 }
 
 .track-switch-feedback-pill {
@@ -867,14 +873,14 @@
   letter-spacing: -0.3px;
 }
 .dept-badge-pill.natural {
-  background: #faf5ff;
-  color: #6b21a8;
-  border: 1px solid #e9d5ff;
+  background: var(--dept-nat-bg);
+  color: var(--dept-nat-text);
+  border: 1px solid var(--dept-nat-border);
 }
 .dept-badge-pill.humanities {
-  background: #eff6ff;
-  color: #1e40af;
-  border: 1px solid #dbeafe;
+  background: var(--dept-hum-bg);
+  color: var(--dept-hum-text);
+  border: 1px solid var(--dept-hum-border);
 }
 
 .test-cnt-badge {
@@ -2061,8 +2067,10 @@
   text-align: center;
   box-sizing: border-box;
 }
-.dept-pill.nat { background: #faf5ff; color: #7e22ce; border: 1px solid #e9d5ff; }
-.dept-pill.hum { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+.dept-pill.nat { background: var(--dept-nat-bg); color: var(--dept-nat-text); border: 1px solid var(--dept-nat-border); }
+.dept-pill.hum { background: var(--dept-hum-bg); color: var(--dept-hum-text); border: 1px solid var(--dept-hum-border); }
+.dept-pill.art { background: var(--dept-art-bg); color: var(--dept-art-text); border: 1px solid var(--dept-art-border); }
+.dept-pill.etc { background: var(--dept-etc-bg); color: var(--dept-etc-text); border: 1px solid var(--dept-etc-border); }
 .major-title {
   font-size: 13.5px;
   font-weight: 700;
@@ -2161,24 +2169,24 @@
   font-weight: 800;
 }
 .quota-pill.gen {
-  background: #f1f5f9;
-  color: #334155;
-  border: 1px solid #cbd5e1;
+  background: var(--track-gen-bg);
+  color: var(--track-gen-text);
+  border: 1px solid var(--track-gen-border);
 }
 .quota-pill.bac {
-  background: #faf5ff;
-  color: #7e22ce;
-  border: 1px solid #e9d5ff;
+  background: var(--track-bac-bg);
+  color: var(--track-bac-text);
+  border: 1px solid var(--track-bac-border);
 }
 .quota-pill.spe {
-  background: #ecfdf5;
-  color: #047857;
-  border: 1px solid #a7f3d0;
+  background: var(--track-spe-bg);
+  color: var(--track-spe-text);
+  border: 1px solid var(--track-spe-border);
 }
 .quota-pill.rural {
-  background: #fffbeb;
-  color: #b45309;
-  border: 1px solid #fde68a;
+  background: var(--track-rural-bg);
+  color: var(--track-rural-text);
+  border: 1px solid var(--track-rural-border);
 }
 .quota-pill.active {
   box-shadow: 0 0 0 2px #0f172a inset;
@@ -2258,29 +2266,29 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 .tag-type-badge.type-bac {
-  background: #faf5ff;
-  color: #7e22ce;
-  border-color: #e9d5ff;
+  background: var(--track-bac-bg);
+  color: var(--track-bac-text);
+  border-color: var(--track-bac-border);
 }
 .tag-type-badge.type-gen {
-  background: #f1f5f9;
-  color: #334155;
-  border-color: #cbd5e1;
+  background: var(--track-gen-bg);
+  color: var(--track-gen-text);
+  border-color: var(--track-gen-border);
 }
 .tag-type-badge.type-spe {
-  background: #ecfdf5;
-  color: #047857;
-  border-color: #a7f3d0;
+  background: var(--track-spe-bg);
+  color: var(--track-spe-text);
+  border-color: var(--track-spe-border);
 }
 .tag-type-badge.type-rural {
-  background: #fffbeb;
-  color: #b45309;
-  border-color: #fde68a;
+  background: var(--track-rural-bg);
+  color: var(--track-rural-text);
+  border-color: var(--track-rural-border);
 }
 .tag-type-badge.type-opp {
-  background: #f0fdfa;
-  color: #0f766e;
-  border-color: #99f6e4;
+  background: var(--track-opp-bg);
+  color: var(--track-opp-text);
+  border-color: var(--track-opp-border);
 }
 
 .past-mini {
@@ -2290,9 +2298,9 @@
   box-sizing: border-box;
   font-size: 11px;
   font-weight: 700;
-  color: #0284c7;
-  background: #e0f2fe;
-  border: 1px solid #bae6fd;
+  color: var(--result-stage1-text);
+  background: var(--result-stage1-bg);
+  border: 1px solid var(--result-stage1-border);
   padding: 3px 0;
   border-radius: 4px;
   display: inline-flex;
@@ -2416,13 +2424,15 @@
   font-weight: 800;
   padding: 3px 8px;
   border-radius: 6px;
+  border: 1px solid transparent;
   white-space: nowrap;
 }
-.track-option-card.type-gen .track-chip { background: #dbeafe; color: #1e40af; }
-.track-option-card.type-bac .track-chip { background: #f3e8ff; color: #6b21a8; }
-.track-option-card.type-rural .track-chip { background: #fef3c7; color: #92400e; }
-.track-option-card.type-spe .track-chip { background: #d1fae5; color: #065f46; }
-.track-option-card.type-opp .track-chip { background: #ccfbf1; color: #115e59; }
+.track-option-card.type-gen .track-chip { background: var(--track-gen-bg); color: var(--track-gen-text); border-color: var(--track-gen-border); }
+.track-option-card.type-bac .track-chip { background: var(--track-bac-bg); color: var(--track-bac-text); border-color: var(--track-bac-border); }
+.track-option-card.type-rural .track-chip { background: var(--track-rural-bg); color: var(--track-rural-text); border-color: var(--track-rural-border); }
+.track-option-card.type-spe .track-chip { background: var(--track-spe-bg); color: var(--track-spe-text); border-color: var(--track-spe-border); }
+.track-option-card.type-opp .track-chip { background: var(--track-opp-bg); color: var(--track-opp-text); border-color: var(--track-opp-border); }
+.track-option-card.type-worker .track-chip { background: var(--track-worker-bg); color: var(--track-worker-text); border-color: var(--track-worker-border); }
 
 .track-text-group {
   display: flex;
@@ -2562,15 +2572,15 @@
 }
 
 .track-pill-lg.is-gen {
-  background: #f1f5f9;
-  color: #334155;
-  border-color: #cbd5e1;
+  background: var(--track-gen-bg);
+  color: var(--track-gen-text);
+  border-color: var(--track-gen-border);
 }
 
 .track-pill-lg.is-bac {
-  background: #faf5ff;
-  color: #6d28d9;
-  border-color: #ddd6fe;
+  background: var(--track-bac-bg);
+  color: var(--track-bac-text);
+  border-color: var(--track-bac-border);
 }
 
 .track-pill-lg.target {
@@ -3511,39 +3521,39 @@
 }
 
 .status-tag.enrolled {
-  background: #1e3a8a;
-  color: #ffffff;
-  border: 1px solid #1d4ed8;
+  background: var(--result-enrolled-bg);
+  color: var(--result-enrolled-text);
+  border: 1px solid var(--result-enrolled-border);
 }
 
 .status-tag.pass-first {
-  background: #eff6ff;
-  color: #1d4ed8;
-  border: 1px solid #bfdbfe;
+  background: var(--result-pass-first-bg);
+  color: var(--result-pass-first-text);
+  border: 1px solid var(--result-pass-first-border);
 }
 
 .status-tag.pass-add {
-  background: #f5f3ff;
-  color: #6d28d9;
-  border: 1px solid #ddd6fe;
+  background: var(--result-pass-add-bg);
+  color: var(--result-pass-add-text);
+  border: 1px solid var(--result-pass-add-border);
 }
 
 .status-tag.waitlist {
-  background: #fffbeb;
-  color: #b45309;
-  border: 1px solid #fde68a;
+  background: var(--result-wait-bg);
+  color: var(--result-wait-text);
+  border: 1px solid var(--result-wait-border);
 }
 
 .status-tag.pass-stage1 {
-  background: #ecfdf5;
-  color: #047857;
-  border: 1px solid #a7f3d0;
+  background: var(--result-stage1-bg);
+  color: var(--result-stage1-text);
+  border: 1px solid var(--result-stage1-border);
 }
 
 .status-tag.fail {
-  background: #f1f5f9;
-  color: #64748b;
-  border: 1px solid #e2e8f0;
+  background: var(--result-fail-bg);
+  color: var(--result-fail-text);
+  border: 1px solid var(--result-fail-border);
 }
 
 .status-tag.closed {
@@ -3559,9 +3569,9 @@
 }
 
 .status-tag.pending {
-  background: #f8fafc;
-  color: #64748b;
-  border: 1px solid #e2e8f0;
+  background: var(--result-pending-bg);
+  color: var(--result-pending-text);
+  border: 1px solid var(--result-pending-border);
 }
 
 .card-major-row {
@@ -3803,14 +3813,14 @@
   line-height: 1.2;
 }
 .senior-apply-badge.gen {
-  background: #eff6ff;
-  color: #1d4ed8;
-  border: 1px solid #bfdbfe;
+  background: var(--track-gen-bg);
+  color: var(--track-gen-text);
+  border: 1px solid var(--track-gen-border);
 }
 .senior-apply-badge.bac {
-  background: #faf5ff;
-  color: #7e22ce;
-  border: 1px solid #e9d5ff;
+  background: var(--track-bac-bg);
+  color: var(--track-bac-text);
+  border: 1px solid var(--track-bac-border);
 }
 .senior-spec {
   font-size: 10.5px;
@@ -5163,8 +5173,9 @@
 
 .past-mini.highlight {
   font-weight: 700;
-  color: #0369a1;
-  background: #e0f2fe;
+  color: var(--result-pass-first-text);
+  background: var(--result-pass-first-bg);
+  border-color: var(--result-pass-first-border);
 }
 
 .closed-item-main .pick-status-btn.disabled {
@@ -5315,37 +5326,37 @@
   gap: 4px;
   font-size: 11px;
   font-weight: 700;
-  color: #7e22ce;
-  background: #faf5ff;
-  border: 1px solid #d8b4fe;
+  color: var(--track-bac-text);
+  background: var(--track-bac-bg);
+  border: 1px solid var(--track-bac-border);
   padding: 2px 8px;
   border-radius: 5px;
-  box-shadow: 0 1px 2px rgba(126, 34, 206, 0.08);
+  box-shadow: 0 1px 2px rgba(107, 33, 168, 0.08);
 }
 
 .group-quota-badge .group-quota-num {
   font-weight: 900;
   font-size: 11.5px;
-  color: #6b21a8;
+  color: var(--track-bac-text);
   margin-left: 2px;
 }
 
 /* 학사 통합 뱃지 스타일 */
 .quota-pill.bac.group-pill {
-  background: #faf5ff;
-  border-color: #d8b4fe;
-  color: #7e22ce;
+  background: var(--track-bac-bg);
+  border-color: var(--track-bac-border);
+  color: var(--track-bac-text);
   font-size: 10.5px;
   letter-spacing: -0.4px;
 }
 .quota-pill.bac.group-pill .num {
   font-size: 10px;
   font-weight: 800;
-  color: #6b21a8;
+  color: var(--track-bac-text);
 }
 .quota-pill.bac.group-pill:hover {
-  background: #f3e8ff;
-  border-color: #c084fc;
+  background: var(--track-bac-bg-hover);
+  border-color: var(--track-bac-border);
 }
 
 /* Tab 1 메인 테이블 내 단과대 태그 및 학사 통합 뱃지 */
@@ -5364,9 +5375,9 @@
 .badge-tab1-group-bac {
   font-size: 11px;
   font-weight: 800;
-  color: #7e22ce;
-  background: #faf5ff;
-  border: 1px solid #d8b4fe;
+  color: var(--track-bac-text);
+  background: var(--track-bac-bg);
+  border: 1px solid var(--track-bac-border);
   padding: 2px 7px;
   border-radius: 4px;
   display: inline-block;
@@ -5444,39 +5455,48 @@
 }
 
 .popover-track-btn.type-gen {
-  background: #eff6ff;
-  color: #1d4ed8;
-  border-color: #bfdbfe;
+  background: var(--track-gen-bg);
+  color: var(--track-gen-text);
+  border-color: var(--track-gen-border);
 }
 .popover-track-btn.type-gen:hover {
-  background: #dbeafe;
+  background: var(--track-gen-bg-hover);
 }
 
 .popover-track-btn.type-bac {
-  background: #faf5ff;
-  color: #7e22ce;
-  border-color: #e9d5ff;
+  background: var(--track-bac-bg);
+  color: var(--track-bac-text);
+  border-color: var(--track-bac-border);
 }
 .popover-track-btn.type-bac:hover {
-  background: #f3e8ff;
+  background: var(--track-bac-bg-hover);
 }
 
 .popover-track-btn.type-rural {
-  background: #fffbeb;
-  color: #b45309;
-  border-color: #fde68a;
+  background: var(--track-rural-bg);
+  color: var(--track-rural-text);
+  border-color: var(--track-rural-border);
 }
 .popover-track-btn.type-rural:hover {
-  background: #fef3c7;
+  background: var(--track-rural-bg-hover);
 }
 
 .popover-track-btn.type-spe {
-  background: #ecfdf5;
-  color: #047857;
-  border-color: #a7f3d0;
+  background: var(--track-spe-bg);
+  color: var(--track-spe-text);
+  border-color: var(--track-spe-border);
 }
 .popover-track-btn.type-spe:hover {
-  background: #d1fae5;
+  background: var(--track-spe-bg-hover);
+}
+
+.popover-track-btn.type-opp {
+  background: var(--track-opp-bg);
+  color: var(--track-opp-text);
+  border-color: var(--track-opp-border);
+}
+.popover-track-btn.type-opp:hover {
+  background: var(--track-opp-bg-hover);
 }
 
 .popover-track-btn.current {
@@ -5592,43 +5612,43 @@
 }
 
 .tab1-group-quota-badge.gen {
-  color: #1d4ed8;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  color: var(--track-gen-text);
+  background: var(--track-gen-bg);
+  border: 1px solid var(--track-gen-border);
 }
 .tab1-group-quota-badge.gen strong {
   font-weight: 800;
-  color: #1e40af;
+  color: var(--track-gen-text);
 }
 
 .tab1-group-quota-badge.bac {
-  color: #7e22ce;
-  background: #faf5ff;
-  border: 1px solid #e9d5ff;
+  color: var(--track-bac-text);
+  background: var(--track-bac-bg);
+  border: 1px solid var(--track-bac-border);
 }
 .tab1-group-quota-badge.bac strong {
   font-weight: 800;
-  color: #6b21a8;
+  color: var(--track-bac-text);
 }
 
 .tab1-group-quota-badge.spe {
-  color: #0d9488;
-  background: #f0fdfa;
-  border: 1px solid #99f6e4;
+  color: var(--track-spe-text);
+  background: var(--track-spe-bg);
+  border: 1px solid var(--track-spe-border);
 }
 .tab1-group-quota-badge.spe strong {
   font-weight: 800;
-  color: #0f766e;
+  color: var(--track-spe-text);
 }
 
 .tab1-group-quota-badge.rural {
-  color: #d97706;
-  background: #fffbeb;
-  border: 1px solid #fde68a;
+  color: var(--track-rural-text);
+  background: var(--track-rural-bg);
+  border: 1px solid var(--track-rural-border);
 }
 .tab1-group-quota-badge.rural strong {
   font-weight: 800;
-  color: #b45309;
+  color: var(--track-rural-text);
 }
 
 .tab1-col-apps-wrap {
@@ -5665,18 +5685,22 @@
 .badge-tab1-group-gen {
   font-size: 11px;
   font-weight: 800;
-  color: #1d4ed8;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  color: var(--track-gen-text);
+  background: var(--track-gen-bg);
+  border: 1px solid var(--track-gen-border);
   padding: 2px 7px;
   border-radius: 4px;
   display: inline-block;
 }
 
 .group-quota-badge.gen-group {
-  color: #1d4ed8;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  color: var(--track-gen-text);
+  background: var(--track-gen-bg);
+  border: 1px solid var(--track-gen-border);
+}
+
+.group-quota-badge.gen-group .group-quota-num {
+  color: var(--track-gen-text);
 }
 
 /* =====================================================================
@@ -5826,15 +5850,22 @@
   font-weight: 800;
   padding: 2px 6px;
   border-radius: 4px;
-  background: #e2e8f0;
-  color: #334155;
+  background: var(--dept-etc-bg);
+  color: var(--dept-etc-text);
+  border: 1px solid var(--dept-etc-border);
   margin-top: 1px;
 }
 
+.sp-dept-badge.hum {
+  background: var(--dept-hum-bg);
+  border: 1px solid var(--dept-hum-border);
+  color: var(--dept-hum-text);
+}
+
 .sp-dept-badge.nat {
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
-  color: #1e293b;
+  background: var(--dept-nat-bg);
+  border: 1px solid var(--dept-nat-border);
+  color: var(--dept-nat-text);
 }
 
 .sp-chips {
@@ -6391,9 +6422,9 @@
 .badge-tab1-group-rural {
   font-size: 11px;
   font-weight: 700;
-  color: #b45309;
-  background: #fffbeb;
-  border: 1px solid #fde68a;
+  color: var(--track-rural-text);
+  background: var(--track-rural-bg);
+  border: 1px solid var(--track-rural-border);
   padding: 2px 6px;
   border-radius: 4px;
   display: inline-block;
@@ -6403,9 +6434,9 @@
 .badge-tab1-group-spe {
   font-size: 11px;
   font-weight: 700;
-  color: #047857;
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
+  color: var(--track-spe-text);
+  background: var(--track-spe-bg);
+  border: 1px solid var(--track-spe-border);
   padding: 2px 6px;
   border-radius: 4px;
   display: inline-block;
@@ -6415,9 +6446,9 @@
 .badge-tab1-worker {
   font-size: 11px;
   font-weight: 700;
-  color: #475569;
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
+  color: var(--track-worker-text);
+  background: var(--track-worker-bg);
+  border: 1px solid var(--track-worker-border);
   padding: 2px 6px;
   border-radius: 4px;
   display: inline-block;
@@ -6444,9 +6475,9 @@
 }
 
 .quota-pill.gen.group-pill {
-  background: #f8fafc;
-  border-color: #cbd5e1;
-  color: #334155;
+  background: var(--track-gen-bg);
+  border-color: var(--track-gen-border);
+  color: var(--track-gen-text);
   font-size: 10.5px;
   letter-spacing: -0.4px;
 }
@@ -6457,9 +6488,9 @@
 }
 
 .quota-pill.spe.worker-pill {
-  background: #f1f5f9;
-  color: #334155;
-  border-color: #cbd5e1;
+  background: var(--track-worker-bg);
+  color: var(--track-worker-text);
+  border-color: var(--track-worker-border);
   font-size: 10.5px;
   letter-spacing: -0.4px;
 }
@@ -6467,9 +6498,12 @@
 .tag-type-badge.type-worker,
 .tag-type.tag-worker,
 .popover-track-btn.type-worker {
-  background: #f1f5f9;
-  color: #334155;
-  border-color: #cbd5e1;
+  background: var(--track-worker-bg);
+  color: var(--track-worker-text);
+  border-color: var(--track-worker-border);
+}
+.popover-track-btn.type-worker:hover {
+  background: var(--track-worker-bg-hover);
 }
 
 .result-right {

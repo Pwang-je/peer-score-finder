@@ -770,7 +770,9 @@
                 v-if="section.trackGroupRow"
                 :class="['tab1-track-group-row', section.tgToneClass, 'has-tg-bar', { 'row-highlight': getCombinedApplicants(section.trackGroupRow).length > 0 }]"
               >
-                <td class="text-center font-medium" style="white-space: nowrap;">{{ section.trackGroupRow.dept }}</td>
+                <td class="text-center font-medium" style="white-space: nowrap;">
+                  <span :class="['dept-pill', getDeptPillClass(section.trackGroupRow.dept)]">{{ section.trackGroupRow.dept }}</span>
+                </td>
                 <td class="font-bold text-dark">
                   <div class="tab1-major-cell is-tg-row">
                     <span class="tab1-tg-badge">계열(유형2)</span>
@@ -934,7 +936,9 @@
                     }
                   ]"
                 >
-                  <td class="text-center font-medium" style="white-space: nowrap;">{{ dept.dept }}</td>
+                  <td class="text-center font-medium" style="white-space: nowrap;">
+                    <span :class="['dept-pill', getDeptPillClass(dept.dept)]">{{ dept.dept }}</span>
+                  </td>
                   <td class="font-bold text-dark">
                     <div class="tab1-major-cell">
                       <span>{{ dept.major }}</span>
@@ -1129,7 +1133,9 @@
               </thead>
               <tbody>
                 <tr v-for="dept in closedDepartments" :key="dept.id" class="closed-row">
-                  <td class="text-center font-medium" style="white-space: nowrap;">{{ dept.dept }}</td>
+                  <td class="text-center font-medium" style="white-space: nowrap;">
+                    <span :class="['dept-pill', getDeptPillClass(dept.dept)]">{{ dept.dept }}</span>
+                  </td>
                   <td>
                     <strong class="closed-major-title">{{ dept.major }}</strong>
                     <span class="closed-status-pill">현행 미선발</span>
@@ -1338,7 +1344,7 @@
             >
               <div class="result-left">
                 <span class="result-univ-tag">{{ d.univ }}</span>
-                <span :class="['dept-pill', d.dept === '자연' ? 'nat' : 'hum']">{{ d.dept }}</span>
+                <span :class="['dept-pill', getDeptPillClass(d.dept)]">{{ d.dept }}</span>
                 <strong class="result-major-title">{{ d.major }}</strong>
                 <span
                   v-if="d.sub_group"
@@ -1951,7 +1957,7 @@
                 @click="handleMajorRowClick(section.trackGroupRow)"
               >
                 <div class="major-left">
-                  <span :class="['dept-pill', section.trackGroupRow.dept === '자연' ? 'nat' : 'hum']">{{ section.trackGroupRow.dept }}</span>
+                  <span :class="['dept-pill', getDeptPillClass(section.trackGroupRow.dept)]">{{ section.trackGroupRow.dept }}</span>
                   <span class="track-group-inline-badge">계열(유형2)</span>
                   <span class="major-title track-group-inline-title" :title="section.trackGroupRow.major">{{ section.trackGroupName }}*</span>
                   <span
@@ -2116,7 +2122,7 @@
                     @click="handleMajorRowClick(d)"
                   >
                     <div class="major-left">
-                      <span :class="['dept-pill', d.dept === '자연' ? 'nat' : 'hum']">{{ d.dept }}</span>
+                      <span :class="['dept-pill', getDeptPillClass(d.dept)]">{{ d.dept }}</span>
                       <span class="major-title" :title="d.major">{{ d.major }}</span>
                       <span
                         v-if="d.sub_group"
@@ -2424,7 +2430,7 @@
                 >
                   <div class="closed-item-main">
                     <div class="major-left">
-                      <span :class="['dept-pill', d.dept === '자연' ? 'nat' : 'hum']">{{ d.dept }}</span>
+                      <span :class="['dept-pill', getDeptPillClass(d.dept)]">{{ d.dept }}</span>
                       <strong class="major-title" :title="d.major">{{ d.major }}</strong>
                       <span class="closed-tag">미모집</span>
                     </div>
@@ -4547,6 +4553,14 @@ function getRuralCount(dept) {
 
 function getOppCount(dept) {
   return getCombinedApplicants(dept).filter(a => a.type === '기회균형').length
+}
+
+function getDeptPillClass(dept) {
+  if (!dept) return 'etc'
+  if (dept.includes('자연')) return 'nat'
+  if (dept.includes('인문')) return 'hum'
+  if (dept.includes('예체능')) return 'art'
+  return 'etc'
 }
 
 function getTagTypeClass(type) {

@@ -203,9 +203,9 @@
               <!-- 3) 고정 열: 계열 (딱 맞는 너비) -->
               <td class="matrix-sticky-dept" style="text-align: center;">
                 <span
-                  :class="['dept-badge', row.department && row.department.includes('자연') ? 'natural' : (row.department && row.department.includes('인문') ? 'human' : 'unknown')]"
+                  :class="['dept-badge', getDeptBadgeClass(row.department)]"
                 >
-                  {{ row.department && row.department.includes('자연') ? '자연' : (row.department && row.department.includes('인문') ? '인문' : '-') }}
+                  {{ getDeptLabel(row.department, '-') }}
                 </span>
               </td>
 
@@ -219,7 +219,7 @@
                   'cell-editing': majorEditor.open && majorEditor.studentName === row.student_name && majorEditor.univ === univ,
                   'cell-enrolled': row.appsByUniv[univ] && row.appsByUniv[univ].is_enrolled,
                   'cell-stage1-pass': row.appsByUniv[univ] && getUnifiedStatus(row.appsByUniv[univ]) === '1차합',
-                  'cell-final-pass': row.appsByUniv[univ] && getUnifiedStatus(row.appsByUniv[univ]) === '최초합',
+                  'cell-final-pass': row.appsByUniv[univ] && (getUnifiedStatus(row.appsByUniv[univ]) === '최초합' || getUnifiedStatus(row.appsByUniv[univ]) === '추가합'),
                   'cell-reserve': row.appsByUniv[univ] && getUnifiedStatus(row.appsByUniv[univ]) === '예비'
                 }]"
               >
@@ -324,9 +324,9 @@
                   {{ getStudentTrack(group) }}
                 </span>
                 <span
-                  :class="['dept-badge', group.department && group.department.includes('자연') ? 'natural' : (group.department && group.department.includes('인문') ? 'human' : 'unknown')]"
+                  :class="['dept-badge', getDeptBadgeClass(group.department)]"
                 >
-                  {{ group.department && group.department.includes('자연') ? '자연' : (group.department && group.department.includes('인문') ? '인문' : '미기재') }}
+                  {{ getDeptLabel(group.department, '미기재') }}
                 </span>
                 <span v-if="group.enrolledUniv" class="mini-badge enrolled">
                   🏆 {{ group.enrolledUniv }} {{ group.enrolledMajor }} 최종진학
@@ -462,7 +462,7 @@
           <span class="major-popover-univ">{{ majorEditor.univ }}</span>
           <span
             v-if="majorEditor.studentDepartment && majorEditor.studentDepartment !== '미기재'"
-            class="major-popover-dept-tag"
+            :class="['major-popover-dept-tag', getDeptBadgeClass(majorEditor.studentDepartment)]"
           >
             {{ majorEditor.studentDepartment }}
           </span>
@@ -560,7 +560,7 @@
             <span v-if="item.is_closed" class="major-closed-tag">미모집</span>
           </div>
           <div class="major-option-right">
-            <span :class="['major-option-dept', item.dept === '자연' ? 'nat' : (item.dept === '인문' ? 'hum' : 'etc')]">
+            <span :class="['major-option-dept', getDeptShortClass(item.dept)]">
               {{ item.dept }}
             </span>
             <span :class="['major-option-quota', { 'zero-warn': isSelectedTrackZero(item) }]">
@@ -1232,24 +1232,49 @@ export default {
       return val;
     },
 
-    // 🌟 원클릭 통합 상태 계산 (대기 / 최초합 / 1차합 / 예비 / 불합)
+    // 🌟 계열 배지 클래스/라벨 통일 헬퍼 (자연=teal / 인문=blue / 예체능=orange)
+    getDeptBadgeClass(dept) {
+      if (!dept) return 'unknown';
+      if (dept.includes('자연')) return 'natural';
+      if (dept.includes('인문')) return 'human';
+      if (dept.includes('예체능')) return 'art';
+      return 'unknown';
+    },
+
+    getDeptShortClass(dept) {
+      if (!dept) return 'etc';
+      if (dept.includes('자연')) return 'nat';
+      if (dept.includes('인문')) return 'hum';
+      if (dept.includes('예체능')) return 'art';
+      return 'etc';
+    },
+
+    getDeptLabel(dept, fallback = '-') {
+      if (!dept) return fallback;
+      if (dept.includes('자연')) return '자연';
+      if (dept.includes('인문')) return '인문';
+      if (dept.includes('예체능')) return '예체능';
+      return fallback;
+    },
+
+    // 🌟 원클릭 통합 상태 계산 (대기 / 최초합 / 추가합 / 1차합 / 예비 / 불합)
     getUnifiedStatus(app) {
       if (!app) return '대기';
       if (app.final_result === '최초합') return '최초합';
-      if (app.final_result === '추가합') return '최초합'; // 또는 합격
+      if (app.final_result === '추가합') return '추가합';
       if (app.final_result === '예비') return '예비';
       if (app.stage1_result === '합격') return '1차합';
       if (app.final_result === '불합격' || app.stage1_result === '불합격') return '불합';
       return '대기';
     },
 
-    // 🌟 한 번 누를 때마다 순환: 대기 ➔ 최초합 ➔ 1차합 ➔ 예비 ➔ 불합 ➔ 대기
+    // 🌟 한 번 누를 때마다 순환: 대기 ➔ 최초합/추가합 ➔ 1차합 ➔ 예비 ➔ 불합 ➔ 대기
     async cycleUnifiedStatus(app) {
       const current = this.getUnifiedStatus(app);
       if (current === '대기') {
         app.stage1_result = '합격';
         app.final_result = '최초합';
-      } else if (current === '최초합') {
+      } else if (current === '최초합' || current === '추가합') {
         app.stage1_result = '합격';
         app.final_result = '대기'; // 1차만 합격한 상태
       } else if (current === '1차합') {
