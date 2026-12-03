@@ -98,15 +98,15 @@
 }
 
 .track-badge.natural {
-  background: var(--dept-nat-bg, #f0fdfa);
-  color: var(--dept-nat-text, #0f766e);
-  border: 1px solid var(--dept-nat-border, #99f6e4);
+  background: var(--dept-nat-bg, #ffedd5);
+  color: var(--dept-nat-text, #b83b0a);
+  border: 1px solid var(--dept-nat-border, #fdba74);
 }
 
 .track-badge.human {
   background: var(--dept-hum-bg, #eff6ff);
   color: var(--dept-hum-text, #1d4ed8);
-  border: 1px solid var(--dept-hum-border, #bfdbfe);
+  border: 1px solid var(--dept-hum-border, #93c5fd);
 }
 
 .track-toggle-group {

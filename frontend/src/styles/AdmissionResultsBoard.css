@@ -163,7 +163,7 @@
 /* 숫자 톤 다운 강조 (합격=그린 계열 / 예비=앰버) */
 .stat-stage1 { color: var(--result-stage1-text); }
 .stat-initial { color: var(--result-pass-first-text); }
-.stat-reserve { color: #b45309; }
+.stat-reserve { color: var(--result-wait-text); }
 .stat-added { color: var(--result-pass-add-text); }
 .stat-enrolled { color: var(--result-enrolled-bg); }
 
@@ -723,7 +723,7 @@ th.matrix-sticky-dept {
   background: var(--result-enrolled-bg);
   color: var(--result-enrolled-text);
   border-color: var(--result-enrolled-border);
-  box-shadow: 0 1px 3px rgba(6, 95, 70, 0.25);
+  box-shadow: 0 1px 3px rgba(20, 83, 45, 0.25);
 }
 
 .enrolled-btn:hover:not(.is-enrolled) {
