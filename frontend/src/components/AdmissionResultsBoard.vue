@@ -103,6 +103,13 @@
       </div>
 
       <div class="filter-group">
+        <!-- 구분 필터 (일반 / 학사) -->
+        <select v-model="filterTrack" class="filter-select">
+          <option value="ALL">전체 구분</option>
+          <option value="일반">일반편입</option>
+          <option value="학사">학사편입</option>
+        </select>
+
         <!-- 계열 필터 -->
         <select v-model="filterDept" class="filter-select">
           <option value="ALL">전체 계열</option>
@@ -431,6 +438,7 @@ export default {
       loading: false,
       viewMode: 'table', // 'table' (기본값) | 'grouped'
       searchKeyword: '',
+      filterTrack: 'ALL',
       filterDept: 'ALL',
       filterStage1: 'ALL',
       filterFinal: 'ALL',
@@ -463,7 +471,15 @@ export default {
         );
       }
 
-      // 2) 계열 필터
+      // 2) 구분 필터 (일반 / 학사)
+      if (this.filterTrack !== 'ALL') {
+        list = list.filter(a => {
+          if (!a.department) return false;
+          return a.department.includes(this.filterTrack);
+        });
+      }
+
+      // 3) 계열 필터
       if (this.filterDept !== 'ALL') {
         list = list.filter(a => {
           if (!a.department) return false;

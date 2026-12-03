@@ -765,6 +765,68 @@
   color: #1d4ed8;
 }
 
+.student-bar-right-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.student-track-switch {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 2px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  box-sizing: border-box;
+  gap: 2px;
+}
+
+.track-seg-btn {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 5px;
+  cursor: pointer;
+  line-height: 1;
+  transition: background-color 140ms ease-out, color 140ms ease-out, border-color 140ms ease-out, box-shadow 140ms ease-out;
+}
+
+.track-seg-btn:hover:not(.active) {
+  color: #334155;
+  background: #e2e8f0;
+}
+
+.track-seg-btn.active {
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 700;
+  border-color: #cbd5e1;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.track-seg-btn.active.is-bac {
+  color: #6d28d9;
+  border-color: #ddd6fe;
+  background: #faf5ff;
+}
+
+.track-switch-feedback-pill {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f8fafc;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+
 /* =====================================================================
    선택 학생 1월~10월 컴팩트 인라인 스코어보드
    ===================================================================== */
@@ -2427,6 +2489,198 @@
   border-color: #f87171;
 }
 
+/* 🔄 학생 지원 구분 일괄 전환 모달 */
+.track-switch-modal {
+  max-width: 450px;
+  width: 92%;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.14), 0 8px 10px -6px rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+}
+
+.track-switch-header {
+  padding: 15px 20px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.track-switch-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.track-switch-title-wrap h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.track-switch-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  flex-shrink: 0;
+}
+
+.track-switch-body {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.track-transition-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.track-pill-lg {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 5px 14px;
+  border-radius: 7px;
+  border: 1px solid #cbd5e1;
+}
+
+.track-pill-lg.is-gen {
+  background: #f1f5f9;
+  color: #334155;
+  border-color: #cbd5e1;
+}
+
+.track-pill-lg.is-bac {
+  background: #faf5ff;
+  color: #6d28d9;
+  border-color: #ddd6fe;
+}
+
+.track-pill-lg.target {
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.track-arrow-icon {
+  color: #64748b;
+}
+
+.track-switch-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.track-switch-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  color: #1e293b;
+  cursor: pointer;
+  line-height: 1.45;
+}
+
+.track-switch-check input {
+  margin-top: 3px;
+  cursor: pointer;
+}
+
+.track-switch-check.sub {
+  padding-left: 22px;
+  font-size: 12px;
+  color: #475569;
+}
+
+.track-special-note {
+  margin: 0;
+  padding-left: 22px;
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.track-switch-warn-box {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 9px;
+  padding: 10px 12px;
+}
+
+.warn-box-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #92400e;
+  margin-bottom: 6px;
+}
+
+.warn-app-list {
+  margin: 0 0 6px 0;
+  padding-left: 18px;
+  font-size: 12px;
+  color: #78350f;
+  max-height: 120px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.warn-box-foot {
+  margin: 0;
+  font-size: 11.5px;
+  color: #92400e;
+}
+
+.track-switch-footer {
+  padding: 12px 20px;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.btn-confirm-track-switch {
+  padding: 7px 14px;
+  border: 1px solid #1e293b;
+  background: #1e293b;
+  color: #ffffff;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 140ms ease-out;
+}
+
+.btn-confirm-track-switch:hover:not(:disabled) {
+  background: #0f172a;
+}
+
+.btn-confirm-track-switch:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .pick-status-btn {
   width: 28px;
   min-width: 28px;
@@ -2845,6 +3099,31 @@
   line-height: 1.4;
 }
 
+/* ⚠️ 지원 전형 정원 없음 감지 배너 */
+.track-mismatch-alert-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+}
+.track-mismatch-alert-box .alert-icon-col.warn {
+  color: #b45309;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 1px;
+}
+.track-mismatch-alert-box .alert-title {
+  color: #92400e;
+}
+.track-mismatch-alert-box .alert-desc {
+  color: #78350f;
+}
+
 .empty-list-box { padding: 40px 20px; text-align: center; font-size: 13px; color: #94a3b8; line-height: 1.6; }
 
 /* =====================================================================
@@ -3156,6 +3435,11 @@
   background: #fef2f2;
 }
 
+.app-card.is-track-mismatch {
+  border-color: #fcd34d;
+  background: #fffbeb;
+}
+
 .app-card.is-target-changing {
   border-color: #64748b;
   background: #f8fafc;
@@ -3268,6 +3552,12 @@
   border: 1px solid #fecaca;
 }
 
+.status-tag.track-mismatch {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+
 .status-tag.pending {
   background: #f8fafc;
   color: #64748b;
@@ -3326,6 +3616,11 @@
 
 .meta-warn {
   color: #dc2626;
+  font-weight: 600;
+}
+
+.meta-warn-amber {
+  color: #b45309;
   font-weight: 600;
 }
 
@@ -5849,6 +6144,462 @@
 @media (max-width: 1560px) {
   .stealth-gutter-panel {
     display: none;
+  }
+}
+
+/* =====================================================================
+   🏛️ 계열(유형2) 통합선발 · 학부통합 · 재직자 · 이중정원(개별+계열) 스타일
+   ===================================================================== */
+.track-filter-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #334155;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out;
+}
+.track-filter-reset-btn:hover {
+  background: #e2e8f0;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.type2-group-guide {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+.type2-group-guide.tab2-guide {
+  margin-top: 6px;
+  margin-bottom: 10px;
+  padding: 9px 10px;
+}
+
+.type2-guide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.type2-guide-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.type2-guide-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #1e293b;
+  background: #e2e8f0;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+
+.type2-guide-desc {
+  font-size: 11.5px;
+  color: #64748b;
+  line-height: 1.35;
+}
+
+.type2-show-all-btn {
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #334155;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.type2-show-all-btn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.type2-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 8px;
+}
+.type2-cards-grid.tab2-grid {
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+.type2-card {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out, box-shadow 140ms ease-out;
+}
+.type2-card:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+}
+.type2-card.active {
+  background: #f1f5f9;
+  border-color: #475569;
+  box-shadow: 0 0 0 1px #475569 inset;
+}
+.type2-card.selected {
+  background: #f8fafc;
+  border-color: #64748b;
+}
+.type2-card.selected.active {
+  background: #f1f5f9;
+  border-color: #334155;
+  box-shadow: 0 0 0 1px #334155 inset;
+}
+
+.type2-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.type2-card-title-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.type2-card-name {
+  font-size: 13px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.2px;
+}
+
+.type2-card-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.type2-card-quotas {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.t2-q-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 4px;
+  white-space: nowrap;
+  border: 1px solid #cbd5e1;
+}
+.t2-q-pill strong {
+  font-weight: 800;
+}
+.t2-q-pill.gen {
+  background: #f1f5f9;
+  color: #334155;
+  border-color: #cbd5e1;
+}
+.t2-q-pill.bac {
+  background: #faf5ff;
+  color: #7e22ce;
+  border-color: #e9d5ff;
+}
+.t2-q-pill.rural {
+  background: #fffbeb;
+  color: #b45309;
+  border-color: #fde68a;
+}
+.t2-q-pill.spe {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #a7f3d0;
+}
+.type2-card-quotas.clickable .t2-q-pill {
+  cursor: pointer;
+}
+.type2-card-quotas.clickable .t2-q-pill:hover {
+  filter: brightness(0.95);
+}
+.t2-q-pill.active {
+  box-shadow: 0 0 0 1.5px #0f172a inset;
+  font-weight: 800;
+}
+
+.past-mini.compact {
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  padding: 1px 6px;
+  font-size: 10.5px;
+}
+
+.type2-member-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.t2-member-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1.5px 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: #475569;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.t2-member-chip.group-only {
+  background: #f1f5f9;
+  color: #1e293b;
+  border-color: #cbd5e1;
+  font-weight: 700;
+}
+.t2-only-tag {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #475569;
+  background: #e2e8f0;
+  padding: 0 4px;
+  border-radius: 3px;
+}
+
+.type2-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed #e2e8f0;
+}
+
+.t2-meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.t2-meta-lbl {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #64748b;
+  margin-right: 2px;
+}
+
+.student-tag.mini-inline,
+.past-student-tag.mini-inline {
+  padding: 1px 5px;
+  font-size: 10.5px;
+  gap: 3px;
+}
+
+/* Tab 1 & Tab 2 단과대학 헤더 계열 병행 노트 */
+.tab1-col-tg-note,
+.college-tg-note-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #475569;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* Tab 1 학과 셀 태그 및 이중정원 서브라인 */
+.tab1-major-cell {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.tab1-sub-tag,
+.sub-group-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #475569;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.tab1-track-only-tag,
+.track-only-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #334155;
+  background: #e2e8f0;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.tab1-group-subline {
+  margin-top: 2px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #64748b;
+  white-space: nowrap;
+  letter-spacing: -0.3px;
+}
+
+.tag-subgroup-note {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #475569;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  padding: 0 4px;
+  border-radius: 3px;
+}
+
+.badge-tab1-group-rural {
+  font-size: 11px;
+  font-weight: 700;
+  color: #b45309;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  padding: 2px 6px;
+  border-radius: 4px;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.badge-tab1-group-spe {
+  font-size: 11px;
+  font-weight: 700;
+  color: #047857;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  padding: 2px 6px;
+  border-radius: 4px;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.badge-tab1-worker {
+  font-size: 11px;
+  font-weight: 700;
+  color: #475569;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  padding: 2px 6px;
+  border-radius: 4px;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* Tab 2 이중 정원(개별 + 계열통합) & 계열전용/재직자 뱃지 */
+.quota-pill.has-dual {
+  flex-direction: column;
+  gap: 0;
+  padding: 2px 0;
+  line-height: 1.08;
+}
+.quota-pill.has-dual .q-main {
+  font-size: 10.5px;
+  line-height: 1.1;
+}
+.quota-pill.has-dual .q-sub {
+  font-size: 9px;
+  font-weight: 700;
+  opacity: 0.78;
+  line-height: 1.05;
+  letter-spacing: -0.3px;
+}
+
+.quota-pill.gen.group-pill {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #334155;
+  font-size: 10.5px;
+  letter-spacing: -0.4px;
+}
+.quota-pill.rural.group-pill,
+.quota-pill.spe.group-pill {
+  font-size: 10.5px;
+  letter-spacing: -0.4px;
+}
+
+.quota-pill.spe.worker-pill {
+  background: #f1f5f9;
+  color: #334155;
+  border-color: #cbd5e1;
+  font-size: 10.5px;
+  letter-spacing: -0.4px;
+}
+
+.tag-type-badge.type-worker,
+.tag-type.tag-worker,
+.popover-track-btn.type-worker {
+  background: #f1f5f9;
+  color: #334155;
+  border-color: #cbd5e1;
+}
+
+.result-right {
+  width: auto;
+  min-width: 218px;
+}
+
+@media (max-width: 768px) {
+  .type2-cards-grid {
+    grid-template-columns: 1fr;
+  }
+  .type2-card-top {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .type2-card-right {
+    width: 100%;
+    justify-content: space-between;
   }
 }
 
