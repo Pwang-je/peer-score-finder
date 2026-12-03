@@ -740,96 +740,8 @@
           <span class="quota-header-icon"><ClipboardList :size="16" :stroke-width="2.2" /></span>
           <strong class="quota-header-title">{{ selectedUniv }} 2026 모집학과 (정원 선발 단위)</strong>
           <span class="quota-count-badge">{{ filteredDepartments.length }}개 학과</span>
-          <button
-            v-if="activeTrackGroupFilterTab1"
-            type="button"
-            class="track-filter-reset-btn"
-            @click="activeTrackGroupFilterTab1 = ''"
-            title="계열 필터 해제"
-          >
-            {{ activeTrackGroupFilterTab1 }} 필터 ✕
-          </button>
         </div>
         <span class="quota-header-sub">일반 또는 학사 정원이 배정된 학과 목록입니다. (원서 지원 가능)</span>
-      </div>
-
-      <!-- 🏛️ 계열(유형2) 통합선발 요약 가이드 패널 (세종대 등 계열통합 + 개별학과 병행 대학) -->
-      <div v-if="type2GroupsTab1.length > 0" class="type2-group-guide tab1-guide">
-        <div class="type2-guide-head">
-          <div class="type2-guide-title-wrap">
-            <span class="type2-guide-badge">계열(유형2) 통합선발</span>
-            <span class="type2-guide-desc">개별 학과 선발과 별도로 아래 계열 단위로 통합 선발합니다. 클릭 시 해당 계열 소속 학과만 모아봅니다.</span>
-          </div>
-          <button
-            v-if="activeTrackGroupFilterTab1"
-            type="button"
-            class="type2-show-all-btn"
-            @click="activeTrackGroupFilterTab1 = ''"
-          >
-            전체 보기
-          </button>
-        </div>
-
-        <div class="type2-cards-grid">
-          <div
-            v-for="g in type2GroupsTab1"
-            :key="`tab1-t2-${g.groupName}`"
-            :class="['type2-card', { active: activeTrackGroupFilterTab1 === g.groupName }]"
-            @click="toggleTrackGroupFilterTab1(g.groupName)"
-          >
-            <div class="type2-card-top">
-              <div class="type2-card-title-left">
-                <span :class="['dept-pill', g.dept === '자연' ? 'nat' : 'hum']">{{ g.dept }}</span>
-                <strong class="type2-card-name">{{ g.groupName }}</strong>
-              </div>
-              <div class="type2-card-quotas">
-                <span v-if="g.gen > 0" class="t2-q-pill gen">일반 <strong>{{ g.gen }}</strong></span>
-                <span v-if="g.bac > 0" class="t2-q-pill bac">학사 <strong>{{ g.bac }}</strong></span>
-                <span v-if="g.rural > 0" class="t2-q-pill rural">농어촌 <strong>{{ g.rural }}</strong></span>
-                <span v-if="g.spe > 0" class="t2-q-pill spe">특성화 <strong>{{ g.spe }}</strong></span>
-              </div>
-            </div>
-
-            <div class="type2-member-chips">
-              <span
-                v-for="m in g.memberChips"
-                :key="m.key"
-                :class="['t2-member-chip', { 'group-only': m.isGroupOnly }]"
-                :title="m.tooltip"
-              >
-                {{ m.label }}<span v-if="m.isGroupOnly" class="t2-only-tag">계열전용</span>
-              </span>
-            </div>
-
-            <div v-if="(g.applicants && g.applicants.length > 0) || (g.past_admissions && g.past_admissions.length > 0)" class="type2-card-meta">
-              <div v-if="g.applicants && g.applicants.length > 0" class="t2-meta-line">
-                <span class="t2-meta-lbl">지원 ({{ g.applicants.length }})</span>
-                <span v-for="app in g.applicants" :key="app.app_id" class="student-tag mini-inline">
-                  <span :class="['tag-type', getTagTypeClass(app.type)]">{{ app.type }}</span>
-                  <span class="tag-name">{{ app.student_name }}</span>
-                  <span class="tag-score">
-                    <template v-if="app.eng && app.eng !== '-'">영{{ app.eng }}</template>
-                    <template v-if="app.eng && app.eng !== '-' && app.math && app.math !== '-' && Number(app.math) > 0">/</template>
-                    <template v-if="app.math && app.math !== '-' && Number(app.math) > 0">수{{ app.math }}</template>
-                  </span>
-                </span>
-              </div>
-              <div v-if="g.past_admissions && g.past_admissions.length > 0" class="t2-meta-line">
-                <span class="t2-meta-lbl">합격 ({{ g.past_admissions.length }})</span>
-                <span v-for="(past, pIdx) in g.past_admissions" :key="pIdx" class="past-student-tag mini-inline">
-                  <span class="tag-year">{{ String(past.year).slice(-2) }}'</span>
-                  <span :class="['tag-type', getTagTypeClass(past.type)]">{{ past.type }}</span>
-                  <span class="tag-name">{{ past.student_name }}</span>
-                  <span class="tag-score">
-                    <template v-if="past.eng && past.eng !== '-'">영{{ past.eng }}</template>
-                    <template v-if="past.eng && past.eng !== '-' && past.math && past.math !== '-' && Number(past.math) > 0">/</template>
-                    <template v-if="past.math && past.math !== '-' && Number(past.math) > 0">수{{ past.math }}</template>
-                  </span>
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
 
       <div class="table-wrapper">
@@ -852,236 +764,314 @@
             </tr>
           </thead>
           <tbody>
-            <template v-for="group in groupedTab1Departments" :key="group.collegeName">
-              <!-- 🏛️ 단과대학/계열 그룹핑 헤더 행 (단과대 구분이 있는 대학) -->
-              <tr v-if="group.college" class="tab1-college-group-row">
-                <td colspan="9">
-                  <div class="tab1-college-header-content">
-                    <div class="tab1-col-left">
-                      <span class="tab1-col-icon"><Building2 :size="13" :stroke-width="2.2" /></span>
-                      <strong class="tab1-col-name">{{ group.college }}</strong>
-                      <span class="tab1-col-count">{{ group.items.length }}개 학과</span>
-                      <span
-                        v-for="tgNote in (group.trackGroupNotes || [])"
-                        :key="tgNote"
-                        class="tab1-col-tg-note"
-                      >
-                        {{ tgNote }}
+            <template v-for="section in groupedTab1Sections" :key="section.key">
+              <!-- 🏛️ 계열(유형2) 통합선발 인라인 행 (해당 계열 소속 단과대학/학과 바로 위 배치) -->
+              <tr
+                v-if="section.trackGroupRow"
+                :class="['tab1-track-group-row', { 'row-highlight': getCombinedApplicants(section.trackGroupRow).length > 0 }]"
+              >
+                <td class="text-center font-medium" style="white-space: nowrap;">{{ section.trackGroupRow.dept }}</td>
+                <td class="font-bold text-dark">
+                  <div class="tab1-major-cell">
+                    <span class="tab1-tg-badge">계열(유형2)</span>
+                    <strong class="tab1-tg-name">{{ section.trackGroupName }}*</strong>
+                  </div>
+                </td>
+                <td class="text-center">
+                  <span v-if="section.trackGroupRow.gen > 0">{{ section.trackGroupRow.gen }}명</span>
+                </td>
+                <td class="text-center" :class="{ 'highlight-bac': section.trackGroupRow.bac > 0 && section.trackGroupRow.bac <= 2 }">
+                  <span v-if="section.trackGroupRow.bac > 0">{{ section.trackGroupRow.bac }}명</span>
+                </td>
+                <td class="text-center" :class="{ 'highlight-rural': section.trackGroupRow.rural > 0 }">
+                  <span v-if="section.trackGroupRow.rural > 0">{{ section.trackGroupRow.rural }}명</span>
+                </td>
+                <td class="text-center" :class="{ 'highlight-spe': section.trackGroupRow.spe > 0 }">
+                  <span v-if="section.trackGroupRow.spe > 0">{{ section.trackGroupRow.spe }}명</span>
+                </td>
+                <td>
+                  <div v-if="getCombinedApplicants(section.trackGroupRow).length === 0" class="empty-applicant">-</div>
+                  <div v-else class="applicant-tag-list">
+                    <div
+                      v-for="app in getCombinedApplicants(section.trackGroupRow)"
+                      :key="app.app_id"
+                      class="student-tag"
+                    >
+                      <span :class="['tag-type', getTagTypeClass(app.type)]">{{ app.type }}</span>
+                      <span class="tag-name">{{ app.student_name }}</span>
+                      <span class="tag-score">
+                        <template v-if="app.eng && app.eng !== '-'">영{{ app.eng }}</template>
+                        <template v-if="app.eng && app.eng !== '-' && app.math && app.math !== '-' && Number(app.math) > 0"> / </template>
+                        <template v-if="app.math && app.math !== '-' && Number(app.math) > 0">수{{ app.math }}</template>
+                        <template v-if="(!app.eng || app.eng === '-') && (!app.math || app.math === '-' || Number(app.math) <= 0)">-</template>
                       </span>
                     </div>
-                    <div class="tab1-col-right">
-                      <span v-if="group.general_group_quota > 0" class="tab1-group-quota-badge gen" :title="`${group.college} 일반 광역/통합 ${group.general_group_quota}명 선발`">
-                        일반 광역선발 <strong>{{ group.general_group_quota }}명</strong>
-                      </span>
-                      <span v-if="group.bachelor_group_quota > 0" class="tab1-group-quota-badge bac" :title="`${group.college} 학사 계열통합 ${group.bachelor_group_quota}명 선발`">
-                        <GraduationCap :size="12" />
-                        학사 계열통합 <strong>{{ group.bachelor_group_quota }}명</strong>
-                      </span>
-                      <span v-if="group.specialized_quota > 0" class="tab1-group-quota-badge spe" :title="`${group.college} 특성화고교 ${group.specialized_quota}명 선발`">
-                        특성화 <strong>{{ group.specialized_quota }}명</strong>
-                      </span>
-                      <span v-if="group.rural_quota > 0" class="tab1-group-quota-badge rural" :title="`${group.college} 농어촌학생 ${group.rural_quota}명 선발`">
-                        농어촌 <strong>{{ group.rural_quota }}명</strong>
-                      </span>
-                      <!-- 단과대 전체 단위로 접수된 지원자 표시 (예: 항공대 공과대학 지원생) -->
-                      <div v-if="group.college_applicants && group.college_applicants.length > 0" class="tab1-col-apps-wrap">
-                        <span class="tab1-col-apps-label">단과대 지원:</span>
-                        <div class="applicant-tag-list inline">
-                          <div
-                            v-for="app in group.college_applicants"
-                            :key="app.app_id"
-                            class="student-tag"
-                          >
-                            <span :class="['tag-type', getTagTypeClass(app.type)]">{{ app.type }}</span>
-                            <span class="tag-name">{{ app.student_name }}</span>
-                            <span class="tag-score">
-                              <template v-if="app.eng && app.eng !== '-'">영{{ app.eng }}</template>
-                              <template v-if="app.eng && app.eng !== '-' && app.math && app.math !== '-' && Number(app.math) > 0"> / </template>
-                              <template v-if="app.math && app.math !== '-' && Number(app.math) > 0">수{{ app.math }}</template>
-                              <template v-if="(!app.eng || app.eng === '-') && (!app.math || app.math === '-' || Number(app.math) <= 0)">-</template>
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <!-- 단과대 전체 단위 과거 합격생 표시 (예: 항공대 공과대학 합격생들) -->
-                      <div v-if="group.college_past_admissions && group.college_past_admissions.length > 0" class="tab1-col-past-wrap">
-                        <span class="tab1-col-past-label">단과대 과거합격 ({{ group.college_past_admissions.length }}명):</span>
-                        <div class="past-tag-list inline">
-                          <div
-                            v-for="(past, pIdx) in group.college_past_admissions"
-                            :key="pIdx"
-                            class="past-student-tag"
-                          >
-                            <span class="tag-year">{{ String(past.year).slice(-2) }}'</span>
-                            <span :class="['tag-type', getTagTypeClass(past.type)]">{{ past.type }}</span>
-                            <span class="tag-name">{{ past.student_name }}</span>
-                            <span class="tag-score">
-                              <template v-if="past.eng && past.eng !== '-'">영{{ past.eng }}</template>
-                              <template v-if="past.eng && past.eng !== '-' && past.math && past.math !== '-' && Number(past.math) > 0"> / </template>
-                              <template v-if="past.math && past.math !== '-' && Number(past.math) > 0">수{{ past.math }}</template>
-                              <template v-if="(!past.eng || past.eng === '-') && (!past.math || past.math === '-' || Number(past.math) <= 0)">-</template>
-                            </span>
-                          </div>
-                        </div>
+                  </div>
+                </td>
+                <td class="text-center">
+                  <div v-if="getCombinedApplicants(section.trackGroupRow).length > 0" class="count-summary-cell">
+                    <span class="total-app-badge">총 {{ getCombinedApplicants(section.trackGroupRow).length }}명</span>
+                    <span class="sub-app-detail">
+                      (일반 {{ getGenCount(section.trackGroupRow) }} / 학사 {{ getBacCount(section.trackGroupRow) }}<template v-if="getSpeCount(section.trackGroupRow) > 0"> / 특성화 {{ getSpeCount(section.trackGroupRow) }}</template><template v-if="getRuralCount(section.trackGroupRow) > 0"> / 농어촌 {{ getRuralCount(section.trackGroupRow) }}</template>)
+                    </span>
+                  </div>
+                  <span v-else class="zero-app-text">0명</span>
+                </td>
+                <td>
+                  <div v-if="!section.trackGroupRow.past_admissions || section.trackGroupRow.past_admissions.length === 0" class="empty-applicant">-</div>
+                  <div v-else class="past-tag-container">
+                    <div class="past-tag-grid">
+                      <div
+                        v-for="(past, pIdx) in section.trackGroupRow.past_admissions"
+                        :key="pIdx"
+                        class="past-student-tag"
+                      >
+                        <span class="tag-year">{{ String(past.year).slice(-2) }}'</span>
+                        <span :class="['tag-type', getTagTypeClass(past.type)]">{{ past.type }}</span>
+                        <span class="tag-name">{{ past.student_name }}</span>
+                        <span class="tag-score">
+                          <template v-if="past.eng && past.eng !== '-'">영{{ past.eng }}</template>
+                          <template v-if="past.eng && past.eng !== '-' && past.math && past.math !== '-' && Number(past.math) > 0"> / </template>
+                          <template v-if="past.math && past.math !== '-' && Number(past.math) > 0">수{{ past.math }}</template>
+                          <template v-if="(!past.eng || past.eng === '-') && (!past.math || past.math === '-' || Number(past.math) <= 0)">-</template>
+                        </span>
                       </div>
                     </div>
                   </div>
                 </td>
               </tr>
 
-              <tr
-                v-for="dept in group.items"
-                :key="dept.id"
-                :class="{ 'row-highlight': getCombinedApplicants(dept).length > 0 }"
-              >
-                <td class="text-center font-medium" style="white-space: nowrap;">{{ dept.dept }}</td>
-                <td class="font-bold text-dark">
-                  <div class="tab1-major-cell">
-                    <span>{{ dept.major }}</span>
-                    <span
-                      v-if="dept.sub_group"
-                      class="tab1-sub-tag"
-                      :title="`${dept.sub_group} 내 통합 모집 (정원 합산 1회)`"
-                    >학부통합</span>
-                    <span
-                      v-if="dept.track_group && !dept.gen && !dept.bac && !dept.rural && !dept.spe && !dept.worker"
-                      class="tab1-track-only-tag"
-                      :title="`${dept.track_group}(유형2) 통합선발 전용 학과`"
-                    >{{ dept.track_group }} 전용</span>
-                  </div>
-                </td>
-                <td class="text-center">
-                  <template v-if="dept.gen > 0">
-                    <div>{{ dept.gen }}명</div>
-                    <div
-                      v-if="dept.track_group && dept.general_group_quota > 0"
-                      class="tab1-group-subline"
-                      :title="`${dept.track_group}(유형2) 일반 통합선발 ${dept.general_group_quota}명 병행`"
-                    >+{{ dept.track_group }} {{ dept.general_group_quota }}</div>
-                  </template>
-                  <template v-else-if="dept.is_general_group || (dept.general_group_quota > 0)">
-                    <span class="badge-tab1-group-gen" :title="`${dept.track_group || dept.college || '계열'} 일반 광역/통합 ${dept.general_group_quota}명 선발`">
-                      {{ dept.track_group ? `계열 ${dept.general_group_quota}명` : `통합 ${dept.general_group_quota}명` }}
-                    </span>
-                    <div v-if="dept.track_group" class="tab1-group-subline">{{ dept.track_group }}</div>
-                  </template>
-                  <template v-else></template>
-                </td>
-                <td class="text-center" :class="{ 'highlight-bac': (dept.bac > 0 && dept.bac <= 2) || dept.is_bachelor_group }">
-                  <template v-if="dept.bac > 0">
-                    <div>{{ dept.bac }}명</div>
-                    <div
-                      v-if="dept.track_group && dept.bachelor_group_quota > 0"
-                      class="tab1-group-subline"
-                      :title="`${dept.track_group}(유형2) 학사 통합선발 ${dept.bachelor_group_quota}명 병행`"
-                    >+{{ dept.track_group }} {{ dept.bachelor_group_quota }}</div>
-                  </template>
-                  <template v-else-if="dept.is_bachelor_group || (dept.bachelor_group_quota > 0)">
-                    <span class="badge-tab1-group-bac" :title="`${dept.track_group || dept.college || '단과대'} 학사 통합 ${dept.bachelor_group_quota}명 선발`">
-                      {{ dept.track_group ? `계열 ${dept.bachelor_group_quota}명` : `통합 ${dept.bachelor_group_quota}명` }}
-                    </span>
-                    <div v-if="dept.track_group" class="tab1-group-subline">{{ dept.track_group }}</div>
-                  </template>
-                  <template v-else></template>
-                </td>
-                <td class="text-center" :class="{ 'highlight-rural': dept.rural > 0 || dept.rural_group_quota > 0 }">
-                  <template v-if="dept.rural > 0">
-                    <div>{{ dept.rural }}명</div>
-                    <div
-                      v-if="dept.track_group && dept.rural_group_quota > 0"
-                      class="tab1-group-subline"
-                      :title="`${dept.track_group}(유형2) 농어촌 통합선발 ${dept.rural_group_quota}명 병행`"
-                    >+계열 {{ dept.rural_group_quota }}</div>
-                  </template>
-                  <template v-else-if="dept.rural_group_quota > 0">
-                    <span class="badge-tab1-group-rural" :title="`${dept.track_group || '계열'} 농어촌 통합 ${dept.rural_group_quota}명`">
-                      계열 {{ dept.rural_group_quota }}명
-                    </span>
-                  </template>
-                </td>
-                <td class="text-center" :class="{ 'highlight-spe': dept.spe > 0 || dept.specialized_group_quota > 0 }">
-                  <template v-if="dept.spe > 0">
-                    <div>{{ dept.spe }}명</div>
-                    <div
-                      v-if="dept.track_group && dept.specialized_group_quota > 0"
-                      class="tab1-group-subline"
-                      :title="`${dept.track_group}(유형2) 특성화 통합선발 ${dept.specialized_group_quota}명 병행`"
-                    >+계열 {{ dept.specialized_group_quota }}</div>
-                  </template>
-                  <template v-else-if="dept.specialized_group_quota > 0">
-                    <span class="badge-tab1-group-spe" :title="`${dept.track_group || '계열'} 특성화 통합 ${dept.specialized_group_quota}명`">
-                      계열 {{ dept.specialized_group_quota }}명
-                    </span>
-                  </template>
-                  <template v-else-if="dept.worker > 0">
-                    <span class="badge-tab1-worker" :title="`특성화고졸 재직자 전형 ${dept.worker}명`">
-                      재직자 {{ dept.worker }}명
-                    </span>
-                  </template>
-                </td>
-              <td>
-                <div v-if="getCombinedApplicants(dept).length === 0" class="empty-applicant">
-                  -
-                </div>
-                <div v-else class="applicant-tag-list">
-                  <div
-                    v-for="app in getCombinedApplicants(dept)"
-                    :key="`${app.app_id}-${app.is_sub_group ? 'sg' : 'd'}`"
-                    class="student-tag"
-                  >
-                    <span :class="['tag-type', getTagTypeClass(app.type)]">
-                      {{ app.type }}
-                    </span>
-                    <span class="tag-name">{{ app.student_name }}</span>
-                    <span v-if="app.is_sub_group" class="tag-subgroup-note" :title="`${app.sub_group} 학부 단위 지원`">학부</span>
-                    <span class="tag-score">
-                      <template v-if="app.eng && app.eng !== '-'">영{{ app.eng }}</template>
-                      <template v-if="app.eng && app.eng !== '-' && app.math && app.math !== '-' && Number(app.math) > 0"> / </template>
-                      <template v-if="app.math && app.math !== '-' && Number(app.math) > 0">수{{ app.math }}</template>
-                      <template v-if="(!app.eng || app.eng === '-') && (!app.math || app.math === '-' || Number(app.math) <= 0)">-</template>
-                    </span>
-                  </div>
-                </div>
-              </td>
-              <td class="text-center">
-                <div v-if="getCombinedApplicants(dept).length > 0" class="count-summary-cell">
-                  <span class="total-app-badge">총 {{ getCombinedApplicants(dept).length }}명</span>
-                  <span class="sub-app-detail">
-                    (일반 {{ getGenCount(dept) }} / 학사 {{ getBacCount(dept) }}<template v-if="getSpeCount(dept) > 0"> / 특성화 {{ getSpeCount(dept) }}</template><template v-if="getRuralCount(dept) > 0"> / 농어촌 {{ getRuralCount(dept) }}</template>)
-                  </span>
-                </div>
-                <span v-else class="zero-app-text">0명</span>
-              </td>
-              <td>
-                <div v-if="!dept.past_admissions || dept.past_admissions.length === 0" class="empty-applicant">
-                  -
-                </div>
-                <div v-else class="past-tag-container">
-                  <div class="past-tag-grid">
-                    <div
-                      v-for="(past, pIdx) in dept.past_admissions"
-                      :key="pIdx"
-                      class="past-student-tag"
-                    >
-                      <span class="tag-year">{{ String(past.year).slice(-2) }}'</span>
-                      <span :class="['tag-type', getTagTypeClass(past.type)]">
-                        {{ past.type }}
+              <template v-for="group in section.colleges" :key="group.collegeName">
+                <!-- 🏛️ 단과대학/계열 그룹핑 헤더 행 (단과대 구분이 있는 대학) -->
+                <tr v-if="group.college" class="tab1-college-group-row">
+                  <td colspan="9">
+                    <div class="tab1-college-header-content">
+                      <div class="tab1-col-left">
+                        <span class="tab1-col-icon"><Building2 :size="13" :stroke-width="2.2" /></span>
+                        <strong class="tab1-col-name">{{ group.college }}</strong>
+                        <span class="tab1-col-count">{{ group.items.length }}개 학과</span>
+                        <span
+                          v-for="tgNote in (group.trackGroupNotes || [])"
+                          :key="tgNote"
+                          class="tab1-col-tg-note"
+                        >
+                          {{ tgNote }}
+                        </span>
+                      </div>
+                      <div class="tab1-col-right">
+                        <span v-if="group.general_group_quota > 0" class="tab1-group-quota-badge gen" :title="`${group.college} 일반 광역/통합 ${group.general_group_quota}명 선발`">
+                          일반 광역선발 <strong>{{ group.general_group_quota }}명</strong>
+                        </span>
+                        <span v-if="group.bachelor_group_quota > 0" class="tab1-group-quota-badge bac" :title="`${group.college} 학사 계열통합 ${group.bachelor_group_quota}명 선발`">
+                          <GraduationCap :size="12" />
+                          학사 계열통합 <strong>{{ group.bachelor_group_quota }}명</strong>
+                        </span>
+                        <span v-if="group.specialized_quota > 0" class="tab1-group-quota-badge spe" :title="`${group.college} 특성화고교 ${group.specialized_quota}명 선발`">
+                          특성화 <strong>{{ group.specialized_quota }}명</strong>
+                        </span>
+                        <span v-if="group.rural_quota > 0" class="tab1-group-quota-badge rural" :title="`${group.college} 농어촌학생 ${group.rural_quota}명 선발`">
+                          농어촌 <strong>{{ group.rural_quota }}명</strong>
+                        </span>
+                        <!-- 단과대 전체 단위로 접수된 지원자 표시 (예: 항공대 공과대학 지원생) -->
+                        <div v-if="group.college_applicants && group.college_applicants.length > 0" class="tab1-col-apps-wrap">
+                          <span class="tab1-col-apps-label">단과대 지원:</span>
+                          <div class="applicant-tag-list inline">
+                            <div
+                              v-for="app in group.college_applicants"
+                              :key="app.app_id"
+                              class="student-tag"
+                            >
+                              <span :class="['tag-type', getTagTypeClass(app.type)]">{{ app.type }}</span>
+                              <span class="tag-name">{{ app.student_name }}</span>
+                              <span class="tag-score">
+                                <template v-if="app.eng && app.eng !== '-'">영{{ app.eng }}</template>
+                                <template v-if="app.eng && app.eng !== '-' && app.math && app.math !== '-' && Number(app.math) > 0"> / </template>
+                                <template v-if="app.math && app.math !== '-' && Number(app.math) > 0">수{{ app.math }}</template>
+                                <template v-if="(!app.eng || app.eng === '-') && (!app.math || app.math === '-' || Number(app.math) <= 0)">-</template>
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <!-- 단과대 전체 단위 과거 합격생 표시 (예: 항공대 공과대학 합격생들) -->
+                        <div v-if="group.college_past_admissions && group.college_past_admissions.length > 0" class="tab1-col-past-wrap">
+                          <span class="tab1-col-past-label">단과대 과거합격 ({{ group.college_past_admissions.length }}명):</span>
+                          <div class="past-tag-list inline">
+                            <div
+                              v-for="(past, pIdx) in group.college_past_admissions"
+                              :key="pIdx"
+                              class="past-student-tag"
+                            >
+                              <span class="tag-year">{{ String(past.year).slice(-2) }}'</span>
+                              <span :class="['tag-type', getTagTypeClass(past.type)]">{{ past.type }}</span>
+                              <span class="tag-name">{{ past.student_name }}</span>
+                              <span class="tag-score">
+                                <template v-if="past.eng && past.eng !== '-'">영{{ past.eng }}</template>
+                                <template v-if="past.eng && past.eng !== '-' && past.math && past.math !== '-' && Number(past.math) > 0"> / </template>
+                                <template v-if="past.math && past.math !== '-' && Number(past.math) > 0">수{{ past.math }}</template>
+                                <template v-if="(!past.eng || past.eng === '-') && (!past.math || past.math === '-' || Number(past.math) <= 0)">-</template>
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr
+                  v-for="dept in group.items"
+                  :key="dept.id"
+                  :class="{ 'row-highlight': getCombinedApplicants(dept).length > 0 }"
+                >
+                  <td class="text-center font-medium" style="white-space: nowrap;">{{ dept.dept }}</td>
+                  <td class="font-bold text-dark">
+                    <div class="tab1-major-cell">
+                      <span>{{ dept.major }}</span>
+                      <span
+                        v-if="dept.sub_group"
+                        class="tab1-sub-tag"
+                        :title="`${dept.sub_group} 내 통합 모집 (정원 합산 1회)`"
+                      >학부통합</span>
+                      <span
+                        v-if="dept.track_group && !dept.gen && !dept.bac && !dept.rural && !dept.spe && !dept.worker"
+                        class="tab1-track-only-tag"
+                        :title="`${dept.track_group}(유형2) 통합선발 전용 학과`"
+                      >{{ dept.track_group }} 전용</span>
+                    </div>
+                  </td>
+                  <td class="text-center">
+                    <template v-if="dept.gen > 0">
+                      <div>{{ dept.gen }}명</div>
+                      <div
+                        v-if="dept.track_group && dept.general_group_quota > 0"
+                        class="tab1-group-subline"
+                        :title="`${dept.track_group}(유형2) 일반 통합선발 ${dept.general_group_quota}명 병행`"
+                      >+{{ dept.track_group }} {{ dept.general_group_quota }}</div>
+                    </template>
+                    <template v-else-if="dept.is_general_group || (dept.general_group_quota > 0)">
+                      <span class="badge-tab1-group-gen" :title="`${dept.track_group || dept.college || '계열'} 일반 광역/통합 ${dept.general_group_quota}명 선발`">
+                        {{ dept.track_group ? `계열 ${dept.general_group_quota}명` : `통합 ${dept.general_group_quota}명` }}
                       </span>
-                      <span class="tag-name">{{ past.student_name }}</span>
+                      <div v-if="dept.track_group" class="tab1-group-subline">{{ dept.track_group }}</div>
+                    </template>
+                    <template v-else></template>
+                  </td>
+                  <td class="text-center" :class="{ 'highlight-bac': (dept.bac > 0 && dept.bac <= 2) || dept.is_bachelor_group }">
+                    <template v-if="dept.bac > 0">
+                      <div>{{ dept.bac }}명</div>
+                      <div
+                        v-if="dept.track_group && dept.bachelor_group_quota > 0"
+                        class="tab1-group-subline"
+                        :title="`${dept.track_group}(유형2) 학사 통합선발 ${dept.bachelor_group_quota}명 병행`"
+                      >+{{ dept.track_group }} {{ dept.bachelor_group_quota }}</div>
+                    </template>
+                    <template v-else-if="dept.is_bachelor_group || (dept.bachelor_group_quota > 0)">
+                      <span class="badge-tab1-group-bac" :title="`${dept.track_group || dept.college || '단과대'} 학사 통합 ${dept.bachelor_group_quota}명 선발`">
+                        {{ dept.track_group ? `계열 ${dept.bachelor_group_quota}명` : `통합 ${dept.bachelor_group_quota}명` }}
+                      </span>
+                      <div v-if="dept.track_group" class="tab1-group-subline">{{ dept.track_group }}</div>
+                    </template>
+                    <template v-else></template>
+                  </td>
+                  <td class="text-center" :class="{ 'highlight-rural': dept.rural > 0 || dept.rural_group_quota > 0 }">
+                    <template v-if="dept.rural > 0">
+                      <div>{{ dept.rural }}명</div>
+                      <div
+                        v-if="dept.track_group && dept.rural_group_quota > 0"
+                        class="tab1-group-subline"
+                        :title="`${dept.track_group}(유형2) 농어촌 통합선발 ${dept.rural_group_quota}명 병행`"
+                      >+계열 {{ dept.rural_group_quota }}</div>
+                    </template>
+                    <template v-else-if="dept.rural_group_quota > 0">
+                      <span class="badge-tab1-group-rural" :title="`${dept.track_group || '계열'} 농어촌 통합 ${dept.rural_group_quota}명`">
+                        계열 {{ dept.rural_group_quota }}명
+                      </span>
+                    </template>
+                  </td>
+                  <td class="text-center" :class="{ 'highlight-spe': dept.spe > 0 || dept.specialized_group_quota > 0 }">
+                    <template v-if="dept.spe > 0">
+                      <div>{{ dept.spe }}명</div>
+                      <div
+                        v-if="dept.track_group && dept.specialized_group_quota > 0"
+                        class="tab1-group-subline"
+                        :title="`${dept.track_group}(유형2) 특성화 통합선발 ${dept.specialized_group_quota}명 병행`"
+                      >+계열 {{ dept.specialized_group_quota }}</div>
+                    </template>
+                    <template v-else-if="dept.specialized_group_quota > 0">
+                      <span class="badge-tab1-group-spe" :title="`${dept.track_group || '계열'} 특성화 통합 ${dept.specialized_group_quota}명`">
+                        계열 {{ dept.specialized_group_quota }}명
+                      </span>
+                    </template>
+                    <template v-else-if="dept.worker > 0">
+                      <span class="badge-tab1-worker" :title="`특성화고졸 재직자 전형 ${dept.worker}명`">
+                        재직자 {{ dept.worker }}명
+                      </span>
+                    </template>
+                  </td>
+                <td>
+                  <div v-if="getCombinedApplicants(dept).length === 0" class="empty-applicant">
+                    -
+                  </div>
+                  <div v-else class="applicant-tag-list">
+                    <div
+                      v-for="app in getCombinedApplicants(dept)"
+                      :key="`${app.app_id}-${app.is_sub_group ? 'sg' : 'd'}`"
+                      class="student-tag"
+                    >
+                      <span :class="['tag-type', getTagTypeClass(app.type)]">
+                        {{ app.type }}
+                      </span>
+                      <span class="tag-name">{{ app.student_name }}</span>
+                      <span v-if="app.is_sub_group" class="tag-subgroup-note" :title="`${app.sub_group} 학부 단위 지원`">학부</span>
                       <span class="tag-score">
-                        <template v-if="past.eng && past.eng !== '-'">영{{ past.eng }}</template>
-                        <template v-if="past.eng && past.eng !== '-' && past.math && past.math !== '-' && Number(past.math) > 0"> / </template>
-                        <template v-if="past.math && past.math !== '-' && Number(past.math) > 0">수{{ past.math }}</template>
-                        <template v-if="(!past.eng || past.eng === '-') && (!past.math || past.math === '-' || Number(past.math) <= 0)">-</template>
+                        <template v-if="app.eng && app.eng !== '-'">영{{ app.eng }}</template>
+                        <template v-if="app.eng && app.eng !== '-' && app.math && app.math !== '-' && Number(app.math) > 0"> / </template>
+                        <template v-if="app.math && app.math !== '-' && Number(app.math) > 0">수{{ app.math }}</template>
+                        <template v-if="(!app.eng || app.eng === '-') && (!app.math || app.math === '-' || Number(app.math) <= 0)">-</template>
                       </span>
                     </div>
                   </div>
-                </div>
-              </td>
-            </tr>
-          </template>
-        </tbody>
+                </td>
+                <td class="text-center">
+                  <div v-if="getCombinedApplicants(dept).length > 0" class="count-summary-cell">
+                    <span class="total-app-badge">총 {{ getCombinedApplicants(dept).length }}명</span>
+                    <span class="sub-app-detail">
+                      (일반 {{ getGenCount(dept) }} / 학사 {{ getBacCount(dept) }}<template v-if="getSpeCount(dept) > 0"> / 특성화 {{ getSpeCount(dept) }}</template><template v-if="getRuralCount(dept) > 0"> / 농어촌 {{ getRuralCount(dept) }}</template>)
+                    </span>
+                  </div>
+                  <span v-else class="zero-app-text">0명</span>
+                </td>
+                <td>
+                  <div v-if="!dept.past_admissions || dept.past_admissions.length === 0" class="empty-applicant">
+                    -
+                  </div>
+                  <div v-else class="past-tag-container">
+                    <div class="past-tag-grid">
+                      <div
+                        v-for="(past, pIdx) in dept.past_admissions"
+                        :key="pIdx"
+                        class="past-student-tag"
+                      >
+                        <span class="tag-year">{{ String(past.year).slice(-2) }}'</span>
+                        <span :class="['tag-type', getTagTypeClass(past.type)]">
+                          {{ past.type }}
+                        </span>
+                        <span class="tag-name">{{ past.student_name }}</span>
+                        <span class="tag-score">
+                          <template v-if="past.eng && past.eng !== '-'">영{{ past.eng }}</template>
+                          <template v-if="past.eng && past.eng !== '-' && past.math && past.math !== '-' && Number(past.math) > 0"> / </template>
+                          <template v-if="past.math && past.math !== '-' && Number(past.math) > 0">수{{ past.math }}</template>
+                          <template v-if="(!past.eng || past.eng === '-') && (!past.math || past.math === '-' || Number(past.math) <= 0)">-</template>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                </tr>
+              </template>
+            </template>
+          </tbody>
         </table>
       </div>
 
@@ -1827,15 +1817,6 @@
               <span class="label-icon"><ClipboardList :size="14" :stroke-width="2.2" /></span>
               <span class="label-text">2026 선발 학과 (클릭 시 원서 담기)</span>
               <span class="label-badge">{{ filteredFormMajors.length }}개</span>
-              <button
-                v-if="activeTrackGroupFilterTab2"
-                type="button"
-                class="track-filter-reset-btn"
-                @click="activeTrackGroupFilterTab2 = ''"
-                title="계열 필터 해제"
-              >
-                {{ activeTrackGroupFilterTab2 }} 필터 ✕
-              </button>
             </div>
             <div v-if="currentUnivHasExtraQuotas" class="label-right-cols extra-cols">
               <span
@@ -1862,137 +1843,6 @@
               >학사정원</span>
               <span class="col-head past">과거합격</span>
               <span class="col-head btn">담기</span>
-            </div>
-          </div>
-
-          <!-- 🏛️ 계열(유형2) 통합선발 패널 (세종대 등: 상단에서 계열 통합 담기 + 소속 학과 필터링) -->
-          <div v-if="type2GroupsTab2.length > 0" class="type2-group-guide tab2-guide">
-            <div class="type2-guide-head">
-              <div class="type2-guide-title-wrap">
-                <span class="type2-guide-badge">계열(유형2) 통합선발</span>
-                <span class="type2-guide-desc">계열 클릭 시 소속 학과만 필터링 · 정원/+ 버튼 클릭 시 계열(통합) 원서 담기</span>
-              </div>
-              <button
-                v-if="activeTrackGroupFilterTab2"
-                type="button"
-                class="type2-show-all-btn"
-                @click="activeTrackGroupFilterTab2 = ''"
-              >
-                전체 보기
-              </button>
-            </div>
-
-            <div class="type2-cards-grid tab2-grid">
-              <div
-                v-for="g in type2GroupsTab2"
-                :key="`tab2-t2-${g.groupName}`"
-                :class="['type2-card', { active: activeTrackGroupFilterTab2 === g.groupName, selected: isMajorApplied(g.integratedRow.univ, g.integratedRow.major) }]"
-                @click="toggleTrackGroupFilterTab2(g.groupName)"
-              >
-                <div class="type2-card-top">
-                  <div class="type2-card-title-left">
-                    <span :class="['dept-pill', g.dept === '자연' ? 'nat' : 'hum']">{{ g.dept }}</span>
-                    <strong class="type2-card-name">{{ g.groupName }}</strong>
-                    <span
-                      v-if="g.applicants && g.applicants.length > 0"
-                      class="major-applicant-pill"
-                      :title="getMajorApplicantTooltip(g.integratedRow)"
-                    >{{ g.applicants.length }}명</span>
-                    <span
-                      v-if="g.past_admissions && g.past_admissions.length > 0"
-                      class="past-mini compact"
-                      :title="getPastTooltip(g.past_admissions)"
-                    >합격 {{ g.past_admissions.length }}</span>
-                  </div>
-
-                  <div class="type2-card-right" @click.stop>
-                    <div class="type2-card-quotas clickable">
-                      <span
-                        v-if="g.gen > 0"
-                        :class="['t2-q-pill', 'gen', { active: getAppliedMajorType(g.integratedRow.univ, g.integratedRow.major) === '일반' }]"
-                        :title="`${g.integratedRow.major} 일반 ${g.gen}명 담기`"
-                        @click.stop="applyWithSpecificType(g.integratedRow, '일반')"
-                      >일반 <strong>{{ g.gen }}</strong></span>
-                      <span
-                        v-if="g.bac > 0"
-                        :class="['t2-q-pill', 'bac', { active: getAppliedMajorType(g.integratedRow.univ, g.integratedRow.major) === '학사' }]"
-                        :title="`${g.integratedRow.major} 학사 ${g.bac}명 담기`"
-                        @click.stop="applyWithSpecificType(g.integratedRow, '학사')"
-                      >학사 <strong>{{ g.bac }}</strong></span>
-                      <span
-                        v-if="g.rural > 0"
-                        :class="['t2-q-pill', 'rural', { active: getAppliedMajorType(g.integratedRow.univ, g.integratedRow.major) === '농어촌' }]"
-                        :title="`${g.integratedRow.major} 농어촌 ${g.rural}명 담기`"
-                        @click.stop="applyWithSpecificType(g.integratedRow, '농어촌')"
-                      >농어촌 <strong>{{ g.rural }}</strong></span>
-                      <span
-                        v-if="g.spe > 0"
-                        :class="['t2-q-pill', 'spe', { active: getAppliedMajorType(g.integratedRow.univ, g.integratedRow.major) === '특성화' }]"
-                        :title="`${g.integratedRow.major} 특성화 ${g.spe}명 담기`"
-                        @click.stop="applyWithSpecificType(g.integratedRow, '특성화')"
-                      >특성화 <strong>{{ g.spe }}</strong></span>
-                    </div>
-
-                    <div
-                      class="pick-action-container"
-                      @mouseenter="onHoverPickBtn(g.integratedRow)"
-                      @mouseleave="onLeavePickBtn(g.integratedRow)"
-                    >
-                      <transition name="popover-fade">
-                        <div
-                          v-if="hoveredMajorId === g.integratedRow.id && getAvailableTracks(g.integratedRow).length > 0"
-                          class="quick-track-popover"
-                          @click.stop
-                        >
-                          <div class="popover-track-list">
-                            <span class="popover-title">전형:</span>
-                            <button
-                              v-for="opt in getAvailableTracks(g.integratedRow)"
-                              :key="opt.type"
-                              type="button"
-                              :class="['popover-track-btn', opt.badgeClass, { current: getAppliedMajorType(g.integratedRow.univ, g.integratedRow.major) === opt.type }]"
-                              @click.stop="applyWithSpecificType(g.integratedRow, opt.type)"
-                              :title="`${opt.label} (${opt.quotaText}) 담기`"
-                            >
-                              <span class="track-name">{{ opt.type }}</span>
-                              <span class="track-q">{{ opt.quotaText }}</span>
-                              <span v-if="getAppliedMajorType(g.integratedRow.univ, g.integratedRow.major) === opt.type" class="applied-check">✓</span>
-                            </button>
-                            <button
-                              v-if="isMajorApplied(g.integratedRow.univ, g.integratedRow.major)"
-                              type="button"
-                              class="popover-remove-btn"
-                              @click.stop="handleRemoveApplicationByDept(g.integratedRow)"
-                            >
-                              취소
-                            </button>
-                          </div>
-                          <div class="popover-arrow"></div>
-                        </div>
-                      </transition>
-
-                      <span
-                        :class="['pick-status-btn', { active: isMajorApplied(g.integratedRow.univ, g.integratedRow.major) }]"
-                        :title="`${g.integratedRow.major} 원서 담기/전형 선택`"
-                        @click.stop="handlePickBtnClick(g.integratedRow)"
-                      >
-                        {{ isMajorApplied(g.integratedRow.univ, g.integratedRow.major) ? '✓' : '+' }}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="type2-member-chips">
-                  <span
-                    v-for="m in g.memberChips"
-                    :key="m.key"
-                    :class="['t2-member-chip', { 'group-only': m.isGroupOnly }]"
-                    :title="m.tooltip"
-                  >
-                    {{ m.label }}<span v-if="m.isGroupOnly" class="t2-only-tag">계열전용</span>
-                  </span>
-                </div>
-              </div>
             </div>
           </div>
 
@@ -2075,301 +1925,434 @@
 
           <div class="quick-major-list">
             <div
-              v-for="group in groupedFormMajors"
-              :key="group.college || 'all'"
-              class="college-group-section"
+              v-for="section in groupedFormSections"
+              :key="section.key"
+              class="track-group-section"
             >
-              <!-- 🏛️ 단과대학(계열) 그룹 헤더 (단과대 구분이 있는 대학) -->
-              <div v-if="group.college" class="college-group-header">
-                <div class="college-header-left">
-                  <span class="college-icon"><Building2 :size="13" :stroke-width="2.2" /></span>
-                  <strong class="college-name">{{ group.college }}</strong>
-                  <span class="college-badge">{{ group.majors.length }}개 학과</span>
-                </div>
-                <div v-if="group.general_group_quota > 0 || group.bachelor_group_quota > 0 || (group.trackGroupNotes && group.trackGroupNotes.length > 0)" class="college-header-right">
-                  <span v-if="group.general_group_quota > 0" class="group-quota-badge gen-group" :title="`${group.college} 일반 광역/통합 ${group.general_group_quota}명 선발`">
-                    일반 통합 <strong class="group-quota-num">{{ group.general_group_quota }}명</strong>
-                  </span>
-                  <span v-if="group.bachelor_group_quota > 0" class="group-quota-badge" :title="`${group.college} 학사 통합 ${group.bachelor_group_quota}명 선발`">
-                    <GraduationCap :size="12" />
-                    학사 통합 <strong class="group-quota-num">{{ group.bachelor_group_quota }}명</strong>
-                  </span>
+              <!-- 🏛️ 계열(유형2) 통합선발 인라인 행 (해당 계열 소속 단과대/학과 바로 위 배치) -->
+              <div
+                v-if="section.trackGroupRow"
+                :class="['major-pick-row', 'track-group-inline-row', { selected: isMajorApplied(section.trackGroupRow.univ, section.trackGroupRow.major) }]"
+                @click="handleMajorRowClick(section.trackGroupRow)"
+              >
+                <div class="major-left">
+                  <span :class="['dept-pill', section.trackGroupRow.dept === '자연' ? 'nat' : 'hum']">{{ section.trackGroupRow.dept }}</span>
+                  <span class="track-group-inline-badge">계열(유형2)</span>
+                  <span class="major-title track-group-inline-title" :title="section.trackGroupRow.major">{{ section.trackGroupName }}*</span>
                   <span
-                    v-for="tgNote in (group.trackGroupNotes || [])"
-                    :key="tgNote"
-                    class="college-tg-note-badge"
+                    v-if="getCombinedApplicants(section.trackGroupRow).length > 0"
+                    class="major-applicant-pill"
+                    :title="getMajorApplicantTooltip(section.trackGroupRow)"
+                  >{{ getCombinedApplicants(section.trackGroupRow).length }}명</span>
+                </div>
+
+                <div :class="['major-right', { 'extra-cols': currentUnivHasExtraQuotas }]">
+                  <template v-if="currentUnivHasExtraQuotas">
+                    <div class="quota-tag-group extra-cols">
+                      <span
+                        v-if="section.trackGroupRow.gen > 0"
+                        :class="['quota-pill', 'gen', { active: getAppliedMajorType(section.trackGroupRow.univ, section.trackGroupRow.major) === '일반' }]"
+                        :title="`${section.trackGroupRow.major} 일반 ${section.trackGroupRow.gen}명 담기`"
+                        @click.stop="applyWithSpecificType(section.trackGroupRow, '일반')"
+                      >일반 <strong class="num">{{ section.trackGroupRow.gen }}</strong></span>
+                      <span v-else class="quota-slot-blank gen" aria-hidden="true"></span>
+
+                      <span
+                        v-if="section.trackGroupRow.bac > 0"
+                        :class="['quota-pill', 'bac', { active: getAppliedMajorType(section.trackGroupRow.univ, section.trackGroupRow.major) === '학사' }]"
+                        :title="`${section.trackGroupRow.major} 학사 ${section.trackGroupRow.bac}명 담기`"
+                        @click.stop="applyWithSpecificType(section.trackGroupRow, '학사')"
+                      >학사 <strong class="num">{{ section.trackGroupRow.bac }}</strong></span>
+                      <span v-else class="quota-slot-blank bac" aria-hidden="true"></span>
+
+                      <span
+                        v-if="section.trackGroupRow.rural > 0"
+                        :class="['quota-pill', 'rural', { active: getAppliedMajorType(section.trackGroupRow.univ, section.trackGroupRow.major) === '농어촌' }]"
+                        :title="`${section.trackGroupRow.major} 농어촌 ${section.trackGroupRow.rural}명 담기`"
+                        @click.stop="applyWithSpecificType(section.trackGroupRow, '농어촌')"
+                      >농어촌 <strong class="num">{{ section.trackGroupRow.rural }}</strong></span>
+                      <span v-else class="quota-slot-blank rural" aria-hidden="true"></span>
+
+                      <span
+                        v-if="section.trackGroupRow.spe > 0"
+                        :class="['quota-pill', 'spe', { active: getAppliedMajorType(section.trackGroupRow.univ, section.trackGroupRow.major) === '특성화' }]"
+                        :title="`${section.trackGroupRow.major} 특성화 ${section.trackGroupRow.spe}명 담기`"
+                        @click.stop="applyWithSpecificType(section.trackGroupRow, '특성화')"
+                      >특성화 <strong class="num">{{ section.trackGroupRow.spe }}</strong></span>
+                      <span v-else class="quota-slot-blank spe" aria-hidden="true"></span>
+                    </div>
+                  </template>
+                  <template v-else>
+                    <div class="quota-tag-group">
+                      <span
+                        v-if="section.trackGroupRow.gen > 0"
+                        :class="['quota-pill', 'gen', { active: getAppliedMajorType(section.trackGroupRow.univ, section.trackGroupRow.major) === '일반' }]"
+                        :title="`${section.trackGroupRow.major} 일반 ${section.trackGroupRow.gen}명 담기`"
+                        @click.stop="applyWithSpecificType(section.trackGroupRow, '일반')"
+                      >일반 <strong class="num">{{ section.trackGroupRow.gen }}</strong>명</span>
+                      <span v-else class="quota-slot-blank gen std" aria-hidden="true"></span>
+
+                      <span
+                        v-if="section.trackGroupRow.bac > 0"
+                        :class="['quota-pill', 'bac', { active: getAppliedMajorType(section.trackGroupRow.univ, section.trackGroupRow.major) === '학사' }]"
+                        :title="`${section.trackGroupRow.major} 학사 ${section.trackGroupRow.bac}명 담기`"
+                        @click.stop="applyWithSpecificType(section.trackGroupRow, '학사')"
+                      >학사 <strong class="num">{{ section.trackGroupRow.bac }}</strong>명</span>
+                      <span v-else class="quota-slot-blank bac std" aria-hidden="true"></span>
+                    </div>
+                  </template>
+
+                  <span
+                    v-if="section.trackGroupRow.past_admissions && section.trackGroupRow.past_admissions.length > 0"
+                    class="past-mini"
+                    :title="getPastTooltip(section.trackGroupRow.past_admissions)"
+                  >합격 {{ section.trackGroupRow.past_admissions.length }}</span>
+                  <span v-else class="past-empty-slot" aria-hidden="true"></span>
+
+                  <div
+                    class="pick-action-container"
+                    @mouseenter="onHoverPickBtn(section.trackGroupRow)"
+                    @mouseleave="onLeavePickBtn(section.trackGroupRow)"
                   >
-                    {{ tgNote }}
-                  </span>
+                    <transition name="popover-fade">
+                      <div
+                        v-if="hoveredMajorId === section.trackGroupRow.id && getAvailableTracks(section.trackGroupRow).length > 0"
+                        class="quick-track-popover"
+                        @click.stop
+                      >
+                        <div class="popover-track-list">
+                          <span class="popover-title">전형:</span>
+                          <button
+                            v-for="opt in getAvailableTracks(section.trackGroupRow)"
+                            :key="opt.type"
+                            type="button"
+                            :class="['popover-track-btn', opt.badgeClass, { current: getAppliedMajorType(section.trackGroupRow.univ, section.trackGroupRow.major) === opt.type }]"
+                            @click.stop="applyWithSpecificType(section.trackGroupRow, opt.type)"
+                            :title="`${opt.label} (${opt.quotaText}) 담기`"
+                          >
+                            <span class="track-name">{{ opt.type }}</span>
+                            <span class="track-q">{{ opt.quotaText }}</span>
+                            <span v-if="getAppliedMajorType(section.trackGroupRow.univ, section.trackGroupRow.major) === opt.type" class="applied-check">✓</span>
+                          </button>
+                          <button
+                            v-if="isMajorApplied(section.trackGroupRow.univ, section.trackGroupRow.major)"
+                            type="button"
+                            class="popover-remove-btn"
+                            @click.stop="handleRemoveApplicationByDept(section.trackGroupRow)"
+                          >취소</button>
+                        </div>
+                        <div class="popover-arrow"></div>
+                      </div>
+                    </transition>
+
+                    <span
+                      :class="['pick-status-btn', { active: isMajorApplied(section.trackGroupRow.univ, section.trackGroupRow.major) }]"
+                      :title="isMajorApplied(section.trackGroupRow.univ, section.trackGroupRow.major) ? '담김 (마우스 오버로 전형 변경/취소)' : '원서 담기 (마우스 오버로 전형 선택)'"
+                      @click.stop="handlePickBtnClick(section.trackGroupRow)"
+                    >
+                      {{ isMajorApplied(section.trackGroupRow.univ, section.trackGroupRow.major) ? '✓' : '+' }}
+                    </span>
+                  </div>
                 </div>
               </div>
 
-              <!-- 소속 학과 리스트 -->
-              <div class="college-major-list">
-                <div
-                  v-for="d in group.majors"
-                  :key="d.id"
-                  :class="['major-pick-row', { selected: isMajorApplied(d.univ, d.major) }]"
-                  @click="handleMajorRowClick(d)"
-                >
-                  <div class="major-left">
-                    <span :class="['dept-pill', d.dept === '자연' ? 'nat' : 'hum']">{{ d.dept }}</span>
-                    <span class="major-title" :title="d.major">{{ d.major }}</span>
+              <div
+                v-for="group in section.colleges"
+                :key="group.college || 'all'"
+                :class="['college-group-section', { 'nested-in-track': !!section.trackGroupRow }]"
+              >
+                <!-- 🏛️ 단과대학(계열) 그룹 헤더 (단과대 구분이 있는 대학) -->
+                <div v-if="group.college" class="college-group-header">
+                  <div class="college-header-left">
+                    <span class="college-icon"><Building2 :size="13" :stroke-width="2.2" /></span>
+                    <strong class="college-name">{{ group.college }}</strong>
+                    <span class="college-badge">{{ group.majors.length }}개 학과</span>
+                  </div>
+                  <div v-if="group.general_group_quota > 0 || group.bachelor_group_quota > 0 || (group.trackGroupNotes && group.trackGroupNotes.length > 0)" class="college-header-right">
+                    <span v-if="group.general_group_quota > 0" class="group-quota-badge gen-group" :title="`${group.college} 일반 광역/통합 ${group.general_group_quota}명 선발`">
+                      일반 통합 <strong class="group-quota-num">{{ group.general_group_quota }}명</strong>
+                    </span>
+                    <span v-if="group.bachelor_group_quota > 0" class="group-quota-badge" :title="`${group.college} 학사 통합 ${group.bachelor_group_quota}명 선발`">
+                      <GraduationCap :size="12" />
+                      학사 통합 <strong class="group-quota-num">{{ group.bachelor_group_quota }}명</strong>
+                    </span>
                     <span
-                      v-if="d.sub_group"
-                      class="sub-group-chip"
-                      :title="`${d.sub_group} 내 통합 모집 (정원 합산 1회)`"
-                    >학부통합</span>
-                    <span
-                      v-if="d.track_group && !d.gen && !d.bac && !d.rural && !d.spe && !d.worker"
-                      class="track-only-chip"
-                      :title="`${d.track_group}(유형2) 통합선발 전용 학과`"
-                    >계열전용</span>
-                    <span
-                      v-if="getCombinedApplicants(d).length > 0"
-                      class="major-applicant-pill"
-                      :title="getMajorApplicantTooltip(d)"
-                    >{{ getCombinedApplicants(d).length }}명</span>
-                    <span
-                      v-if="stealthPlacementMode === 2 && getPlacementRank(d.univ, d.major, d.dept, placementApplyType)"
-                      class="placement-rank-pill"
-                      :title="getPlacementTooltip(getPlacementRank(d.univ, d.major, d.dept, placementApplyType))"
+                      v-for="tgNote in (group.trackGroupNotes || [])"
+                      :key="tgNote"
+                      class="college-tg-note-badge"
                     >
-                      {{ getPlacementRank(d.univ, d.major, d.dept, placementApplyType).rank_order }}위
+                      {{ tgNote }}
                     </span>
                   </div>
+                </div>
 
-                  <div :class="['major-right', { 'extra-cols': currentUnivHasExtraQuotas }]">
-                    <template v-if="currentUnivHasExtraQuotas">
-                      <div class="quota-tag-group extra-cols">
-                        <!-- 일반 -->
-                        <span
-                          v-if="d.gen > 0 && d.track_group && d.general_group_quota > 0"
-                          :class="['quota-pill', 'gen', 'has-dual', { active: getAppliedMajorType(d.univ, d.major) === '일반' }]"
-                          :title="`개별 일반 ${d.gen}명 + ${d.track_group}(유형2) 통합 ${d.general_group_quota}명 (클릭 시 일반 전형 선택)`"
-                          @click.stop="applyWithSpecificType(d, '일반')"
-                        >
-                          <span class="q-main">일반 <strong class="num">{{ d.gen }}</strong></span>
-                          <span class="q-sub">+계{{ d.general_group_quota }}</span>
-                        </span>
-                        <span
-                          v-else-if="d.gen > 0"
-                          :class="['quota-pill', 'gen', { active: getAppliedMajorType(d.univ, d.major) === '일반' }]"
-                          :title="`일반편입 정원: ${d.gen}명 (클릭 시 일반 전형으로 선택)`"
-                          @click.stop="applyWithSpecificType(d, '일반')"
-                        >
-                          일반 <strong class="num">{{ d.gen }}</strong>
-                        </span>
-                        <span
-                          v-else-if="d.is_general_group || (d.general_group_quota > 0)"
-                          :class="['quota-pill', 'gen', 'group-pill', { active: getAppliedMajorType(d.univ, d.major) === '일반' }]"
-                          :title="`${d.track_group || d.college || '계열'} 일반편입 통합 ${d.general_group_quota}명 선발 (클릭 시 일반 전형으로 선택)`"
-                          @click.stop="applyWithSpecificType(d, '일반')"
-                        >
-                          일반 <strong class="num">{{ d.track_group ? `계${d.general_group_quota}` : '통합' }}</strong>
-                        </span>
-                        <span v-else class="quota-slot-blank gen" aria-hidden="true"></span>
+                <!-- 소속 학과 리스트 -->
+                <div class="college-major-list">
+                  <div
+                    v-for="d in group.majors"
+                    :key="d.id"
+                    :class="['major-pick-row', { selected: isMajorApplied(d.univ, d.major) }]"
+                    @click="handleMajorRowClick(d)"
+                  >
+                    <div class="major-left">
+                      <span :class="['dept-pill', d.dept === '자연' ? 'nat' : 'hum']">{{ d.dept }}</span>
+                      <span class="major-title" :title="d.major">{{ d.major }}</span>
+                      <span
+                        v-if="d.sub_group"
+                        class="sub-group-chip"
+                        :title="`${d.sub_group} 내 통합 모집 (정원 합산 1회)`"
+                      >학부통합</span>
+                      <span
+                        v-if="d.track_group && !d.gen && !d.bac && !d.rural && !d.spe && !d.worker"
+                        class="track-only-chip"
+                        :title="`${d.track_group}(유형2) 통합선발 전용 학과`"
+                      >계열전용</span>
+                      <span
+                        v-if="getCombinedApplicants(d).length > 0"
+                        class="major-applicant-pill"
+                        :title="getMajorApplicantTooltip(d)"
+                      >{{ getCombinedApplicants(d).length }}명</span>
+                      <span
+                        v-if="stealthPlacementMode === 2 && getPlacementRank(d.univ, d.major, d.dept, placementApplyType)"
+                        class="placement-rank-pill"
+                        :title="getPlacementTooltip(getPlacementRank(d.univ, d.major, d.dept, placementApplyType))"
+                      >
+                        {{ getPlacementRank(d.univ, d.major, d.dept, placementApplyType).rank_order }}위
+                      </span>
+                    </div>
 
-                        <!-- 학사 -->
-                        <span
-                          v-if="d.bac > 0 && d.track_group && d.bachelor_group_quota > 0"
-                          :class="['quota-pill', 'bac', 'has-dual', { active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
-                          :title="`개별 학사 ${d.bac}명 + ${d.track_group}(유형2) 통합 ${d.bachelor_group_quota}명 (클릭 시 학사 전형 선택)`"
-                          @click.stop="applyWithSpecificType(d, '학사')"
-                        >
-                          <span class="q-main">학사 <strong class="num">{{ d.bac }}</strong></span>
-                          <span class="q-sub">+계{{ d.bachelor_group_quota }}</span>
-                        </span>
-                        <span
-                          v-else-if="d.bac > 0"
-                          :class="['quota-pill', 'bac', { active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
-                          :title="`학사편입 정원: ${d.bac}명 (클릭 시 학사 전형으로 선택)`"
-                          @click.stop="applyWithSpecificType(d, '학사')"
-                        >
-                          학사 <strong class="num">{{ d.bac }}</strong>
-                        </span>
-                        <span
-                          v-else-if="d.is_bachelor_group || (d.bachelor_group_quota > 0)"
-                          :class="['quota-pill', 'bac', 'group-pill', { active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
-                          :title="`${d.track_group || d.college || '단과대'} 학사편입 통합 ${d.bachelor_group_quota}명 선발 (클릭 시 학사 전형으로 선택)`"
-                          @click.stop="applyWithSpecificType(d, '학사')"
-                        >
-                          학사 <strong class="num">{{ d.track_group ? `계${d.bachelor_group_quota}` : '통합' }}</strong>
-                        </span>
-                        <span v-else class="quota-slot-blank bac" aria-hidden="true"></span>
+                    <div :class="['major-right', { 'extra-cols': currentUnivHasExtraQuotas }]">
+                      <template v-if="currentUnivHasExtraQuotas">
+                        <div class="quota-tag-group extra-cols">
+                          <!-- 일반 -->
+                          <span
+                            v-if="d.gen > 0 && d.track_group && d.general_group_quota > 0"
+                            :class="['quota-pill', 'gen', 'has-dual', { active: getAppliedMajorType(d.univ, d.major) === '일반' }]"
+                            :title="`개별 일반 ${d.gen}명 + ${d.track_group}(유형2) 통합 ${d.general_group_quota}명 (클릭 시 일반 전형 선택)`"
+                            @click.stop="applyWithSpecificType(d, '일반')"
+                          >
+                            <span class="q-main">일반 <strong class="num">{{ d.gen }}</strong></span>
+                            <span class="q-sub">+계{{ d.general_group_quota }}</span>
+                          </span>
+                          <span
+                            v-else-if="d.gen > 0"
+                            :class="['quota-pill', 'gen', { active: getAppliedMajorType(d.univ, d.major) === '일반' }]"
+                            :title="`일반편입 정원: ${d.gen}명 (클릭 시 일반 전형으로 선택)`"
+                            @click.stop="applyWithSpecificType(d, '일반')"
+                          >
+                            일반 <strong class="num">{{ d.gen }}</strong>
+                          </span>
+                          <span
+                            v-else-if="d.is_general_group || (d.general_group_quota > 0)"
+                            :class="['quota-pill', 'gen', 'group-pill', { active: getAppliedMajorType(d.univ, d.major) === '일반' }]"
+                            :title="`${d.track_group || d.college || '계열'} 일반편입 통합 ${d.general_group_quota}명 선발 (클릭 시 일반 전형으로 선택)`"
+                            @click.stop="applyWithSpecificType(d, '일반')"
+                          >
+                            일반 <strong class="num">{{ d.track_group ? `계${d.general_group_quota}` : '통합' }}</strong>
+                          </span>
+                          <span v-else class="quota-slot-blank gen" aria-hidden="true"></span>
 
-                        <!-- 농어촌 -->
-                        <span
-                          v-if="d.rural > 0 && d.track_group && d.rural_group_quota > 0"
-                          :class="['quota-pill', 'rural', 'has-dual', { active: getAppliedMajorType(d.univ, d.major) === '농어촌' }]"
-                          :title="`개별 농어촌 ${d.rural}명 + ${d.track_group}(유형2) 통합 ${d.rural_group_quota}명`"
-                          @click.stop="applyWithSpecificType(d, '농어촌')"
-                        >
-                          <span class="q-main">농어촌 <strong class="num">{{ d.rural }}</strong></span>
-                          <span class="q-sub">+계{{ d.rural_group_quota }}</span>
-                        </span>
-                        <span
-                          v-else-if="d.rural > 0"
-                          :class="['quota-pill', 'rural', { active: getAppliedMajorType(d.univ, d.major) === '농어촌' }]"
-                          :title="`농어촌편입 정원: ${d.rural}명 (클릭 시 농어촌 전형으로 선택)`"
-                          @click.stop="applyWithSpecificType(d, '농어촌')"
-                        >
-                          농어촌 <strong class="num">{{ d.rural }}</strong>
-                        </span>
-                        <span
-                          v-else-if="d.rural_group_quota > 0"
-                          :class="['quota-pill', 'rural', 'group-pill', { active: getAppliedMajorType(d.univ, d.major) === '농어촌' }]"
-                          :title="`${d.track_group || '계열'} 농어촌 통합 ${d.rural_group_quota}명 (클릭 시 농어촌 전형으로 선택)`"
-                          @click.stop="applyWithSpecificType(d, '농어촌')"
-                        >
-                          농어촌 <strong class="num">계{{ d.rural_group_quota }}</strong>
-                        </span>
-                        <span v-else class="quota-slot-blank rural" aria-hidden="true"></span>
+                          <!-- 학사 -->
+                          <span
+                            v-if="d.bac > 0 && d.track_group && d.bachelor_group_quota > 0"
+                            :class="['quota-pill', 'bac', 'has-dual', { active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
+                            :title="`개별 학사 ${d.bac}명 + ${d.track_group}(유형2) 통합 ${d.bachelor_group_quota}명 (클릭 시 학사 전형 선택)`"
+                            @click.stop="applyWithSpecificType(d, '학사')"
+                          >
+                            <span class="q-main">학사 <strong class="num">{{ d.bac }}</strong></span>
+                            <span class="q-sub">+계{{ d.bachelor_group_quota }}</span>
+                          </span>
+                          <span
+                            v-else-if="d.bac > 0"
+                            :class="['quota-pill', 'bac', { active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
+                            :title="`학사편입 정원: ${d.bac}명 (클릭 시 학사 전형으로 선택)`"
+                            @click.stop="applyWithSpecificType(d, '학사')"
+                          >
+                            학사 <strong class="num">{{ d.bac }}</strong>
+                          </span>
+                          <span
+                            v-else-if="d.is_bachelor_group || (d.bachelor_group_quota > 0)"
+                            :class="['quota-pill', 'bac', 'group-pill', { active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
+                            :title="`${d.track_group || d.college || '단과대'} 학사편입 통합 ${d.bachelor_group_quota}명 선발 (클릭 시 학사 전형으로 선택)`"
+                            @click.stop="applyWithSpecificType(d, '학사')"
+                          >
+                            학사 <strong class="num">{{ d.track_group ? `계${d.bachelor_group_quota}` : '통합' }}</strong>
+                          </span>
+                          <span v-else class="quota-slot-blank bac" aria-hidden="true"></span>
 
-                        <!-- 특성화 / 재직자 -->
-                        <span
-                          v-if="d.spe > 0 && d.track_group && d.specialized_group_quota > 0"
-                          :class="['quota-pill', 'spe', 'has-dual', { active: getAppliedMajorType(d.univ, d.major) === '특성화' }]"
-                          :title="`개별 특성화 ${d.spe}명 + ${d.track_group}(유형2) 통합 ${d.specialized_group_quota}명`"
-                          @click.stop="applyWithSpecificType(d, '특성화')"
-                        >
-                          <span class="q-main">특성화 <strong class="num">{{ d.spe }}</strong></span>
-                          <span class="q-sub">+계{{ d.specialized_group_quota }}</span>
-                        </span>
-                        <span
-                          v-else-if="d.spe > 0"
-                          :class="['quota-pill', 'spe', { active: getAppliedMajorType(d.univ, d.major) === '특성화' }]"
-                          :title="`특성화고편입 정원: ${d.spe}명 (클릭 시 특성화 전형으로 선택)`"
-                          @click.stop="applyWithSpecificType(d, '특성화')"
-                        >
-                          특성화 <strong class="num">{{ d.spe }}</strong>
-                        </span>
-                        <span
-                          v-else-if="d.specialized_group_quota > 0"
-                          :class="['quota-pill', 'spe', 'group-pill', { active: getAppliedMajorType(d.univ, d.major) === '특성화' }]"
-                          :title="`${d.track_group || '계열'} 특성화 통합 ${d.specialized_group_quota}명 (클릭 시 특성화 전형으로 선택)`"
-                          @click.stop="applyWithSpecificType(d, '특성화')"
-                        >
-                          특성화 <strong class="num">계{{ d.specialized_group_quota }}</strong>
-                        </span>
-                        <span
-                          v-else-if="d.worker > 0"
-                          :class="['quota-pill', 'spe', 'worker-pill', { active: getAppliedMajorType(d.univ, d.major) === '재직자' }]"
-                          :title="`특성화고졸 재직자 전형 정원: ${d.worker}명 (클릭 시 재직자 전형 선택)`"
-                          @click.stop="applyWithSpecificType(d, '재직자')"
-                        >
-                          재직자 <strong class="num">{{ d.worker }}</strong>
-                        </span>
-                        <span v-else class="quota-slot-blank spe" aria-hidden="true"></span>
-                      </div>
-                    </template>
-                    <template v-else>
-                      <div class="quota-tag-group">
-                        <span
-                          v-if="d.gen > 0"
-                          :class="['quota-pill', 'gen', { active: getAppliedMajorType(d.univ, d.major) === '일반' }]"
-                          :title="`일반편입 정원: ${d.gen || 0}명`"
-                          @click.stop="applyWithSpecificType(d, '일반')"
-                        >
-                          일반 <strong class="num">{{ d.gen || 0 }}</strong>명
-                        </span>
-                        <span
-                          v-else-if="d.is_general_group || (d.general_group_quota > 0)"
-                          :class="['quota-pill', 'gen', 'group-pill', { active: getAppliedMajorType(d.univ, d.major) === '일반' }]"
-                          :title="`${d.college || '계열'} 일반편입 통합 ${d.general_group_quota}명 선발`"
-                          @click.stop="applyWithSpecificType(d, '일반')"
-                        >
-                          일반 <strong class="num">통합</strong>
-                        </span>
-                        <span v-else class="quota-slot-blank gen std" aria-hidden="true"></span>
+                          <!-- 농어촌 -->
+                          <span
+                            v-if="d.rural > 0 && d.track_group && d.rural_group_quota > 0"
+                            :class="['quota-pill', 'rural', 'has-dual', { active: getAppliedMajorType(d.univ, d.major) === '농어촌' }]"
+                            :title="`개별 농어촌 ${d.rural}명 + ${d.track_group}(유형2) 통합 ${d.rural_group_quota}명`"
+                            @click.stop="applyWithSpecificType(d, '농어촌')"
+                          >
+                            <span class="q-main">농어촌 <strong class="num">{{ d.rural }}</strong></span>
+                            <span class="q-sub">+계{{ d.rural_group_quota }}</span>
+                          </span>
+                          <span
+                            v-else-if="d.rural > 0"
+                            :class="['quota-pill', 'rural', { active: getAppliedMajorType(d.univ, d.major) === '농어촌' }]"
+                            :title="`농어촌편입 정원: ${d.rural}명 (클릭 시 농어촌 전형으로 선택)`"
+                            @click.stop="applyWithSpecificType(d, '농어촌')"
+                          >
+                            농어촌 <strong class="num">{{ d.rural }}</strong>
+                          </span>
+                          <span
+                            v-else-if="d.rural_group_quota > 0"
+                            :class="['quota-pill', 'rural', 'group-pill', { active: getAppliedMajorType(d.univ, d.major) === '농어촌' }]"
+                            :title="`${d.track_group || '계열'} 농어촌 통합 ${d.rural_group_quota}명 (클릭 시 농어촌 전형으로 선택)`"
+                            @click.stop="applyWithSpecificType(d, '농어촌')"
+                          >
+                            농어촌 <strong class="num">계{{ d.rural_group_quota }}</strong>
+                          </span>
+                          <span v-else class="quota-slot-blank rural" aria-hidden="true"></span>
 
-                        <span
-                          v-if="d.bac > 0"
-                          :class="['quota-pill', 'bac', { active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
-                          :title="`학사편입 정원: ${d.bac || 0}명`"
-                          @click.stop="applyWithSpecificType(d, '학사')"
-                        >
-                          학사 <strong class="num">{{ d.bac || 0 }}</strong>명
-                        </span>
-                        <span
-                          v-else-if="d.is_bachelor_group || (d.bachelor_group_quota > 0)"
-                          :class="['quota-pill', 'bac', 'group-pill', { active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
-                          :title="`${d.college || '단과대'} 학사편입 통합 ${d.bachelor_group_quota}명 선발`"
-                          @click.stop="applyWithSpecificType(d, '학사')"
-                        >
-                          학사 <strong class="num">통합</strong>
-                        </span>
-                        <span v-else class="quota-slot-blank bac std" aria-hidden="true"></span>
-                      </div>
-                    </template>
-
-                    <span
-                      v-if="d.past_admissions && d.past_admissions.length > 0"
-                      class="past-mini"
-                      :title="getPastTooltip(d.past_admissions)"
-                    >
-                      합격 {{ d.past_admissions.length }}
-                    </span>
-                    <span
-                      v-else
-                      class="past-empty-slot"
-                      aria-hidden="true"
-                    ></span>
-                    <div
-                      class="pick-action-container"
-                      @mouseenter="onHoverPickBtn(d)"
-                      @mouseleave="onLeavePickBtn(d)"
-                    >
-                      <!-- 마우스 오버 시 옆에 뜨는 간편 전형 선택 팝오버 -->
-                      <transition name="popover-fade">
-                        <div
-                          v-if="hoveredMajorId === d.id && getAvailableTracks(d).length > 0"
-                          class="quick-track-popover"
-                          @click.stop
-                        >
-                          <div class="popover-track-list">
-                            <span class="popover-title">전형:</span>
-                            <button
-                              v-for="opt in getAvailableTracks(d)"
-                              :key="opt.type"
-                              type="button"
-                              :class="['popover-track-btn', opt.badgeClass, { current: getAppliedMajorType(d.univ, d.major) === opt.type }]"
-                              @click.stop="applyWithSpecificType(d, opt.type)"
-                              :title="`${opt.label} (${opt.quotaText}) 담기`"
-                            >
-                              <span class="track-name">{{ opt.type }}</span>
-                              <span class="track-q">{{ opt.quotaText }}</span>
-                              <span v-if="getAppliedMajorType(d.univ, d.major) === opt.type" class="applied-check">✓</span>
-                            </button>
-
-                            <button
-                              v-if="isMajorApplied(d.univ, d.major)"
-                              type="button"
-                              class="popover-remove-btn"
-                              title="원서 접수 취소"
-                              @click.stop="handleRemoveApplicationByDept(d)"
-                            >
-                              취소
-                            </button>
-                          </div>
-                          <div class="popover-arrow"></div>
+                          <!-- 특성화 / 재직자 -->
+                          <span
+                            v-if="d.spe > 0 && d.track_group && d.specialized_group_quota > 0"
+                            :class="['quota-pill', 'spe', 'has-dual', { active: getAppliedMajorType(d.univ, d.major) === '특성화' }]"
+                            :title="`개별 특성화 ${d.spe}명 + ${d.track_group}(유형2) 통합 ${d.specialized_group_quota}명`"
+                            @click.stop="applyWithSpecificType(d, '특성화')"
+                          >
+                            <span class="q-main">특성화 <strong class="num">{{ d.spe }}</strong></span>
+                            <span class="q-sub">+계{{ d.specialized_group_quota }}</span>
+                          </span>
+                          <span
+                            v-else-if="d.spe > 0"
+                            :class="['quota-pill', 'spe', { active: getAppliedMajorType(d.univ, d.major) === '특성화' }]"
+                            :title="`특성화고편입 정원: ${d.spe}명 (클릭 시 특성화 전형으로 선택)`"
+                            @click.stop="applyWithSpecificType(d, '특성화')"
+                          >
+                            특성화 <strong class="num">{{ d.spe }}</strong>
+                          </span>
+                          <span
+                            v-else-if="d.specialized_group_quota > 0"
+                            :class="['quota-pill', 'spe', 'group-pill', { active: getAppliedMajorType(d.univ, d.major) === '특성화' }]"
+                            :title="`${d.track_group || '계열'} 특성화 통합 ${d.specialized_group_quota}명 (클릭 시 특성화 전형으로 선택)`"
+                            @click.stop="applyWithSpecificType(d, '특성화')"
+                          >
+                            특성화 <strong class="num">계{{ d.specialized_group_quota }}</strong>
+                          </span>
+                          <span
+                            v-else-if="d.worker > 0"
+                            :class="['quota-pill', 'spe', 'worker-pill', { active: getAppliedMajorType(d.univ, d.major) === '재직자' }]"
+                            :title="`특성화고졸 재직자 전형 정원: ${d.worker}명 (클릭 시 재직자 전형 선택)`"
+                            @click.stop="applyWithSpecificType(d, '재직자')"
+                          >
+                            재직자 <strong class="num">{{ d.worker }}</strong>
+                          </span>
+                          <span v-else class="quota-slot-blank spe" aria-hidden="true"></span>
                         </div>
-                      </transition>
+                      </template>
+                      <template v-else>
+                        <div class="quota-tag-group">
+                          <span
+                            v-if="d.gen > 0"
+                            :class="['quota-pill', 'gen', { active: getAppliedMajorType(d.univ, d.major) === '일반' }]"
+                            :title="`일반편입 정원: ${d.gen || 0}명`"
+                            @click.stop="applyWithSpecificType(d, '일반')"
+                          >
+                            일반 <strong class="num">{{ d.gen || 0 }}</strong>명
+                          </span>
+                          <span
+                            v-else-if="d.is_general_group || (d.general_group_quota > 0)"
+                            :class="['quota-pill', 'gen', 'group-pill', { active: getAppliedMajorType(d.univ, d.major) === '일반' }]"
+                            :title="`${d.college || '계열'} 일반편입 통합 ${d.general_group_quota}명 선발`"
+                            @click.stop="applyWithSpecificType(d, '일반')"
+                          >
+                            일반 <strong class="num">통합</strong>
+                          </span>
+                          <span v-else class="quota-slot-blank gen std" aria-hidden="true"></span>
+
+                          <span
+                            v-if="d.bac > 0"
+                            :class="['quota-pill', 'bac', { active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
+                            :title="`학사편입 정원: ${d.bac || 0}명`"
+                            @click.stop="applyWithSpecificType(d, '학사')"
+                          >
+                            학사 <strong class="num">{{ d.bac || 0 }}</strong>명
+                          </span>
+                          <span
+                            v-else-if="d.is_bachelor_group || (d.bachelor_group_quota > 0)"
+                            :class="['quota-pill', 'bac', 'group-pill', { active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
+                            :title="`${d.college || '단과대'} 학사편입 통합 ${d.bachelor_group_quota}명 선발`"
+                            @click.stop="applyWithSpecificType(d, '학사')"
+                          >
+                            학사 <strong class="num">통합</strong>
+                          </span>
+                          <span v-else class="quota-slot-blank bac std" aria-hidden="true"></span>
+                        </div>
+                      </template>
 
                       <span
-                        :class="['pick-status-btn', { active: isMajorApplied(d.univ, d.major) }]"
-                        :title="isMajorApplied(d.univ, d.major) ? '담김 (마우스 오버로 전형 변경/취소)' : '원서 담기 (마우스 오버로 전형 선택)'"
-                        @click.stop="handlePickBtnClick(d)"
+                        v-if="d.past_admissions && d.past_admissions.length > 0"
+                        class="past-mini"
+                        :title="getPastTooltip(d.past_admissions)"
                       >
-                        {{ isMajorApplied(d.univ, d.major) ? '✓' : '+' }}
+                        합격 {{ d.past_admissions.length }}
                       </span>
+                      <span
+                        v-else
+                        class="past-empty-slot"
+                        aria-hidden="true"
+                      ></span>
+                      <div
+                        class="pick-action-container"
+                        @mouseenter="onHoverPickBtn(d)"
+                        @mouseleave="onLeavePickBtn(d)"
+                      >
+                        <!-- 마우스 오버 시 옆에 뜨는 간편 전형 선택 팝오버 -->
+                        <transition name="popover-fade">
+                          <div
+                            v-if="hoveredMajorId === d.id && getAvailableTracks(d).length > 0"
+                            class="quick-track-popover"
+                            @click.stop
+                          >
+                            <div class="popover-track-list">
+                              <span class="popover-title">전형:</span>
+                              <button
+                                v-for="opt in getAvailableTracks(d)"
+                                :key="opt.type"
+                                type="button"
+                                :class="['popover-track-btn', opt.badgeClass, { current: getAppliedMajorType(d.univ, d.major) === opt.type }]"
+                                @click.stop="applyWithSpecificType(d, opt.type)"
+                                :title="`${opt.label} (${opt.quotaText}) 담기`"
+                              >
+                                <span class="track-name">{{ opt.type }}</span>
+                                <span class="track-q">{{ opt.quotaText }}</span>
+                                <span v-if="getAppliedMajorType(d.univ, d.major) === opt.type" class="applied-check">✓</span>
+                              </button>
+
+                              <button
+                                v-if="isMajorApplied(d.univ, d.major)"
+                                type="button"
+                                class="popover-remove-btn"
+                                title="원서 접수 취소"
+                                @click.stop="handleRemoveApplicationByDept(d)"
+                              >
+                                취소
+                              </button>
+                            </div>
+                            <div class="popover-arrow"></div>
+                          </div>
+                        </transition>
+
+                        <span
+                          :class="['pick-status-btn', { active: isMajorApplied(d.univ, d.major) }]"
+                          :title="isMajorApplied(d.univ, d.major) ? '담김 (마우스 오버로 전형 변경/취소)' : '원서 담기 (마우스 오버로 전형 선택)'"
+                          @click.stop="handlePickBtnClick(d)"
+                        >
+                          {{ isMajorApplied(d.univ, d.major) ? '✓' : '+' }}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div v-if="filteredFormMajors.length === 0" class="empty-list-box">
+            <div v-if="groupedFormSections.length === 0" class="empty-list-box">
               조건에 맞는 학과가 없습니다.
             </div>
           </div>
@@ -3183,18 +3166,7 @@ const univList = ref([])
 const univSearchKeyword = ref('')
 const selectedUniv = ref('가천대학교')
 const deptFilter = ref('ALL')
-const activeTrackGroupFilterTab1 = ref('')
 const departmentRows = ref([])
-
-const activeTrackGroupFilterTab2 = ref('')
-
-function toggleTrackGroupFilterTab1(groupName) {
-  activeTrackGroupFilterTab1.value = activeTrackGroupFilterTab1.value === groupName ? '' : groupName
-}
-
-function toggleTrackGroupFilterTab2(groupName) {
-  activeTrackGroupFilterTab2.value = activeTrackGroupFilterTab2.value === groupName ? '' : groupName
-}
 
 function getCombinedApplicants(dept) {
   if (!dept) return []
@@ -3205,93 +3177,74 @@ function getCombinedApplicants(dept) {
   return [...direct, ...sub]
 }
 
-function buildType2GroupSummaries(rows, deptFilterVal = 'ALL', keywordVal = '') {
-  if (!Array.isArray(rows) || rows.length === 0) return []
-  const integratedRows = rows.filter(d => !d.is_closed && d.college === '계열(유형2) 통합선발')
-  if (integratedRows.length === 0) return []
+function buildTrackGroupedSections(integratedRows, collegeGroups, hasTrackGroupUniv, collegeTrackMap, groupColKey = 'collegeName', fallbackKw = '') {
+  if (!hasTrackGroupUniv) {
+    return [{
+      key: 'all-colleges',
+      trackGroupName: null,
+      trackGroupRow: null,
+      colleges: collegeGroups
+    }]
+  }
 
-  const kw = (keywordVal || '').trim().toLowerCase()
+  const integratedMap = new Map()
+  integratedRows.forEach(intRow => {
+    const gName = (intRow.track_group || String(intRow.major || '').replace(/\(통합\)$/g, '')).trim()
+    if (gName && !integratedMap.has(gName)) {
+      integratedMap.set(gName, intRow)
+    }
+  })
 
-  return integratedRows
-    .filter(intRow => deptFilterVal === 'ALL' || intRow.dept === deptFilterVal)
-    .map(intRow => {
-      const groupName = (intRow.track_group || String(intRow.major || '').replace(/\(통합\)$/g, '')).trim()
-      const members = rows.filter(m =>
-        !m.is_closed &&
-        m.college !== '계열(유형2) 통합선발' &&
-        m.track_group === groupName &&
-        (deptFilterVal === 'ALL' || m.dept === deptFilterVal)
-      )
+  const sections = []
+  const sectionByTg = new Map()
+  const usedTgs = new Set()
 
-      const chips = []
-      const subGroupBuckets = new Map()
+  collegeGroups.forEach(g => {
+    const colName = g[groupColKey] || g.college || '기타'
+    const items = g.items || g.majors || []
+    const tgName = items.find(it => !!it.track_group)?.track_group || collegeTrackMap.get(colName) || null
 
-      members.forEach(m => {
-        if (m.sub_group) {
-          if (!subGroupBuckets.has(m.sub_group)) {
-            const bucket = {
-              subGroup: m.sub_group,
-              majors: [],
-              allGroupOnly: true
-            }
-            subGroupBuckets.set(m.sub_group, bucket)
-            chips.push({ type: 'subgroup', bucket })
-          }
-          const b = subGroupBuckets.get(m.sub_group)
-          const subLabel = String(m.major || '').startsWith(m.sub_group)
-            ? String(m.major).slice(m.sub_group.length).trim()
-            : m.major
-          b.majors.push(subLabel || m.major)
-          if (m.gen || m.bac || m.rural || m.spe || m.worker) {
-            b.allGroupOnly = false
-          }
-        } else {
-          const isGroupOnly = !m.gen && !m.bac && !m.rural && !m.spe && !m.worker
-          chips.push({
-            type: 'single',
-            item: {
-              key: `m-${m.id}`,
-              label: m.major,
-              isGroupOnly,
-              tooltip: isGroupOnly
-                ? `${m.major} (개별 선발 없이 ${groupName} 통합선발로만 모집)`
-                : `${m.major}`
-            }
-          })
+    if (tgName) {
+      usedTgs.add(tgName)
+      let sec = sectionByTg.get(tgName)
+      if (!sec) {
+        sec = {
+          key: `tg-${tgName}`,
+          trackGroupName: tgName,
+          trackGroupRow: integratedMap.get(tgName) || null,
+          colleges: []
         }
-      })
-
-      const memberChips = chips.map(entry => {
-        if (entry.type === 'single') return entry.item
-        const { subGroup, majors, allGroupOnly } = entry.bucket
-        return {
-          key: `sg-${groupName}-${subGroup}`,
-          label: `${subGroup} (${majors.length}전공)`,
-          isGroupOnly: allGroupOnly,
-          tooltip: `${subGroup}: ${majors.join(' · ')}`
-        }
-      })
-
-      const matchesKeyword = !kw ||
-        groupName.toLowerCase().includes(kw) ||
-        String(intRow.major || '').toLowerCase().includes(kw) ||
-        members.some(m => String(m.major || '').toLowerCase().includes(kw))
-
-      return {
-        groupName,
-        dept: intRow.dept,
-        gen: intRow.gen || 0,
-        bac: intRow.bac || 0,
-        rural: intRow.rural || 0,
-        spe: intRow.spe || 0,
-        applicants: intRow.applicants || [],
-        past_admissions: intRow.past_admissions || [],
-        integratedRow: intRow,
-        memberChips,
-        matchesKeyword
+        sectionByTg.set(tgName, sec)
+        sections.push(sec)
       }
-    })
-    .filter(g => g.matchesKeyword)
+      sec.colleges.push(g)
+    } else {
+      sections.push({
+        key: `col-${colName}`,
+        trackGroupName: null,
+        trackGroupRow: null,
+        colleges: [g]
+      })
+    }
+  })
+
+  // 검색어 등이 계열명만 일치해 하위 학과가 비어 있는 경우에도 계열 행 노출
+  integratedMap.forEach((intRow, tgName) => {
+    if (usedTgs.has(tgName)) return
+    const matchesKw = !fallbackKw ||
+      tgName.toLowerCase().includes(fallbackKw) ||
+      String(intRow.major || '').toLowerCase().includes(fallbackKw)
+    if (matchesKw) {
+      sections.push({
+        key: `tg-only-${tgName}`,
+        trackGroupName: tgName,
+        trackGroupRow: intRow,
+        colleges: []
+      })
+    }
+  })
+
+  return sections
 }
 
 // 최신 2026/2027 모집요강 등록 대학 상태 및 판별 함수
@@ -3834,20 +3787,19 @@ function alertClosedDepartment() {
   alert('해당 학과는 이번 모집요강에서 선발하지 않는 과거 학과이므로 원서에 담을 수 없습니다.')
 }
 
-// Tab 1: 계열(유형2) 통합선발 요약 목록
-const type2GroupsTab1 = computed(() => {
-  return buildType2GroupSummaries(departmentRows.value, deptFilter.value, '')
-})
-
 // Tab 1: 현행 모집 학과만 상단 테이블에 표시 (계열(유형2) 통합 더미 행 제외)
 const activeDepartments = computed(() => {
-  return departmentRows.value.filter(d => {
+  const hasTrackGroupUniv = departmentRows.value.some(d => !!d.track_group)
+  const list = departmentRows.value.filter(d => {
     if (d.is_closed) return false
     if (d.college === '계열(유형2) 통합선발') return false
     if (deptFilter.value !== 'ALL' && d.dept !== deptFilter.value) return false
-    if (activeTrackGroupFilterTab1.value && d.track_group !== activeTrackGroupFilterTab1.value) return false
     return true
   })
+  if (hasTrackGroupUniv) {
+    return [...list].sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0))
+  }
+  return list
 })
 
 // Tab 1: 미모집/개편 과거 학과 (하단 접이식 테이블)
@@ -3942,27 +3894,41 @@ const groupedTab1Departments = computed(() => {
   return groups
 })
 
+// Tab 1: 계열(유형2) 통합선발 인라인 섹션 (계열 행 바로 아래 소속 단과대/학과 배치)
+const groupedTab1Sections = computed(() => {
+  const hasTrackGroupUniv = departmentRows.value.some(d => !!d.track_group)
+  const integratedRows = departmentRows.value
+    .filter(d => !d.is_closed && d.college === '계열(유형2) 통합선발' && (deptFilter.value === 'ALL' || d.dept === deptFilter.value))
+    .sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0))
+
+  const collegeTrackMap = new Map()
+  if (hasTrackGroupUniv) {
+    departmentRows.value.forEach(d => {
+      if (!d.is_closed && d.college && d.college !== '계열(유형2) 통합선발' && d.track_group && !collegeTrackMap.has(d.college)) {
+        collegeTrackMap.set(d.college, d.track_group)
+      }
+    })
+  }
+
+  return buildTrackGroupedSections(integratedRows, groupedTab1Departments.value, hasTrackGroupUniv, collegeTrackMap, 'collegeName')
+})
+
 const filteredStudentList = computed(() => {
   const kw = studentSearch.value.trim()
   if (!kw) return studentList.value
   return studentList.value.filter(s => s.includes(kw))
 })
 
-// Tab 2: 계열(유형2) 통합선발 요약 목록
-const type2GroupsTab2 = computed(() => {
-  return buildType2GroupSummaries(formMajorList.value, formDeptFilter.value, majorKeyword.value)
-})
-
 // Tab 2: 현행 모집 학과만 탐색 및 담기 목록에 표시 (계열(유형2) 통합 더미 행 제외)
 const filteredFormMajors = computed(() => {
   const kw = majorKeyword.value.trim().toLowerCase()
+  const hasTrackGroupUniv = formMajorList.value.some(d => !!d.track_group)
   const base = formMajorList.value.filter(d => {
     if (d.is_closed) return false
     if (d.college === '계열(유형2) 통합선발') return false
     const matchDept = formDeptFilter.value === 'ALL' || d.dept === formDeptFilter.value
-    const matchTrack = !activeTrackGroupFilterTab2.value || d.track_group === activeTrackGroupFilterTab2.value
-    const matchKw = !kw || d.major.toLowerCase().includes(kw)
-    return matchDept && matchTrack && matchKw
+    const matchKw = !kw || d.major.toLowerCase().includes(kw) || (d.track_group && d.track_group.toLowerCase().includes(kw))
+    return matchDept && matchKw
   })
 
   const shouldSort = stealthPlacementMode.value === 2 && placementSortMode.value !== 'default'
@@ -3978,6 +3944,9 @@ const filteredFormMajors = computed(() => {
       if (va !== vb) return asc ? (va - vb) : (vb - va)
       return 0
     })
+  }
+  if (hasTrackGroupUniv) {
+    return [...base].sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0))
   }
   return base
 })
@@ -4043,10 +4012,34 @@ const groupedFormMajors = computed(() => {
   return groups
 })
 
+// Tab 2: 계열(유형2) 통합선발 인라인 섹션 (계열 행 바로 아래 소속 단과대/학과 배치)
+const groupedFormSections = computed(() => {
+  const kw = majorKeyword.value.trim().toLowerCase()
+  const shouldSort = stealthPlacementMode.value === 2 && placementSortMode.value !== 'default'
+  const hasTrackGroupUniv = !shouldSort && formMajorList.value.some(d => !!d.track_group)
+
+  const integratedRows = formMajorList.value
+    .filter(d => !d.is_closed && d.college === '계열(유형2) 통합선발' && (formDeptFilter.value === 'ALL' || d.dept === formDeptFilter.value))
+    .sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0))
+
+  const collegeTrackMap = new Map()
+  if (hasTrackGroupUniv) {
+    formMajorList.value.forEach(d => {
+      if (!d.is_closed && d.college && d.college !== '계열(유형2) 통합선발' && d.track_group && !collegeTrackMap.has(d.college)) {
+        collegeTrackMap.set(d.college, d.track_group)
+      }
+    })
+  }
+
+  return buildTrackGroupedSections(integratedRows, groupedFormMajors.value, hasTrackGroupUniv, collegeTrackMap, 'college', kw)
+})
+
 // 현재 선택된 대학에 특성화/농어촌/재직자 정원이 하나라도 있는지 여부
 const currentUnivHasExtraQuotas = computed(() => {
-  return filteredFormMajors.value.some(d =>
-    d.spe > 0 || d.rural > 0 || d.rural_group_quota > 0 || d.specialized_group_quota > 0 || d.worker > 0
+  return formMajorList.value.some(d =>
+    !d.is_closed &&
+    (formDeptFilter.value === 'ALL' || d.dept === formDeptFilter.value) &&
+    (d.spe > 0 || d.rural > 0 || d.rural_group_quota > 0 || d.specialized_group_quota > 0 || d.worker > 0)
   )
 })
 
@@ -4585,7 +4578,6 @@ async function saveEligibility() {
 
 async function selectTab1Univ(univ) {
   selectedUniv.value = univ
-  activeTrackGroupFilterTab1.value = ''
   await Promise.all([
     fetchUnivDepartments(),
     loadEligibility(univ)
@@ -4975,7 +4967,6 @@ async function fetchUnivDepartments(force = false) {
 async function selectFormUniv(univ) {
   formUniv.value = univ
   majorKeyword.value = ''
-  activeTrackGroupFilterTab2.value = ''
   selectedClosedDeptId.value = null
   await fetchFormMajors()
   nextTick(() => {
