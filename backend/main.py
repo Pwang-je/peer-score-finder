@@ -1938,6 +1938,28 @@ def search_global_majors(keyword: str = "", dept: str = "ALL"):
     cursor.execute(query, tuple(params))
     rows = cursor.fetchall()
 
+    # 경기대학교 학부 단위 학사 전형(일반=학과, 학사=학부) 통합 검색 포함
+    kyonggi_col_query = """
+        SELECT college, department AS dept, MAX(COALESCE(bachelor_group_quota, 0)) AS bg
+        FROM recruit_quota
+        WHERE year = 2026
+          AND univ = '경기대학교'
+          AND college IS NOT NULL
+          AND college != ''
+          AND college != '학과별 개별선발'
+          AND college LIKE %s
+          AND COALESCE(bachelor_group_quota, 0) > 0
+          AND COALESCE(bachelor_quota, 0) = 0
+          AND COALESCE(general_group_quota, 0) = 0
+    """
+    kyonggi_col_params = [f"%{kw}%"]
+    if dept and dept != "ALL":
+        kyonggi_col_query += " AND department = %s"
+        kyonggi_col_params.append(dept)
+    kyonggi_col_query += " GROUP BY college, department ORDER BY college ASC"
+    cursor.execute(kyonggi_col_query, tuple(kyonggi_col_params))
+    kyonggi_col_rows = cursor.fetchall()
+
     # 과거 합격생 수 집계
     cursor.execute("""
         SELECT univ, major, COUNT(DISTINCT student_name, year) AS pass_cnt
@@ -1956,6 +1978,37 @@ def search_global_majors(keyword: str = "", dept: str = "ALL"):
         past_map[key] = pr["pass_cnt"]
 
     result = []
+    seen_kyonggi_cols = set()
+    for kc in kyonggi_col_rows:
+        col_name = (kc.get("college") or "").strip()
+        bg = int(kc.get("bg") or 0)
+        if not col_name or col_name in seen_kyonggi_cols or bg <= 0:
+            continue
+        seen_kyonggi_cols.add(col_name)
+        result.append({
+            "id": f"college-경기대학교-{col_name}",
+            "univ": "경기대학교",
+            "dept": kc.get("dept") or "인문",
+            "major": col_name,
+            "gen": 0,
+            "bac": bg,
+            "spe": 0,
+            "rural": 0,
+            "opp": 0,
+            "worker": 0,
+            "college": col_name,
+            "track_group": None,
+            "sub_group": None,
+            "bachelor_group_quota": 0,
+            "is_bachelor_group": False,
+            "general_group_quota": 0,
+            "is_general_group": False,
+            "rural_group_quota": 0,
+            "specialized_group_quota": 0,
+            "past_count": 0,
+            "is_closed": False
+        })
+
     for r in rows:
         gen_val = r.get("gen") or 0
         bac_val = r.get("bac") or 0
@@ -1970,6 +2023,8 @@ def search_global_majors(keyword: str = "", dept: str = "ALL"):
         gg_val = r.get("general_group_quota") or 0
         rg_val = r.get("rural_group_quota") or 0
         sgq_val = r.get("specialized_group_quota") or 0
+        if "경기" in (r.get("univ") or "") and col_val and col_val != "학과별 개별선발" and bac_val == 0 and gg_val == 0:
+            bg_val = 0
         p_cnt = past_map.get((r["univ"], r["major"]), 0)
         result.append({
             "id": r["id"],
@@ -2333,6 +2388,8 @@ def get_univ_majors(univ: str):
         conn.close()
 
     result = []
+    kyonggi_colleges = {}
+    is_kyonggi = bool(univ and "경기" in univ)
     for r in rows:
         gen_val = int(r.get("gen") or 0)
         bac_val = int(r.get("bac") or 0)
@@ -2344,8 +2401,16 @@ def get_univ_majors(univ: str):
         bg_val = int(r.get("bachelor_group_quota") or 0)
         rg_val = int(r.get("rural_group_quota") or 0)
         sgq_val = int(r.get("specialized_group_quota") or 0)
+        col_val = (r.get("college") or "").strip() or None
+        dept_val = r.get("dept") or "기타"
         tg_val = (r.get("track_group") or "").strip() or None
         sg_val = (r.get("sub_group") or "").strip() or None
+
+        if is_kyonggi and col_val and col_val != "학과별 개별선발" and bg_val > 0 and bac_val == 0 and gg_val == 0:
+            if col_val not in kyonggi_colleges:
+                kyonggi_colleges[col_val] = (dept_val, bg_val)
+            bg_val = 0
+
         is_closed = bool(
             gen_val == 0 and bac_val == 0 and spe_val == 0 and rural_val == 0 and opp_val == 0 and
             worker_val == 0 and gg_val == 0 and bg_val == 0 and rg_val == 0 and sgq_val == 0
@@ -2353,7 +2418,7 @@ def get_univ_majors(univ: str):
         result.append({
             "id": r["id"],
             "univ": r["univ"],
-            "dept": r.get("dept") or "기타",
+            "dept": dept_val,
             "major": r["major"],
             "gen": gen_val,
             "bac": bac_val,
@@ -2361,7 +2426,7 @@ def get_univ_majors(univ: str):
             "rural": rural_val,
             "opp": opp_val,
             "worker": worker_val,
-            "college": r.get("college"),
+            "college": col_val,
             "track_group": tg_val,
             "sub_group": sg_val,
             "general_group_quota": gg_val,
@@ -2372,6 +2437,31 @@ def get_univ_majors(univ: str):
             "is_bachelor_group": bool(bg_val > 0 and bac_val == 0),
             "is_closed": is_closed,
         })
+
+    if is_kyonggi and kyonggi_colleges:
+        for col_name, (col_dept, col_bg) in kyonggi_colleges.items():
+            result.append({
+                "id": f"college-{univ}-{col_name}",
+                "univ": univ,
+                "dept": col_dept,
+                "major": col_name,
+                "gen": 0,
+                "bac": col_bg,
+                "spe": 0,
+                "rural": 0,
+                "opp": 0,
+                "worker": 0,
+                "college": col_name,
+                "track_group": None,
+                "sub_group": None,
+                "general_group_quota": 0,
+                "bachelor_group_quota": 0,
+                "rural_group_quota": 0,
+                "specialized_group_quota": 0,
+                "is_general_group": False,
+                "is_bachelor_group": False,
+                "is_closed": False,
+            })
 
     # 모집 중 학과 우선, 이후 계열·학과명 순 정렬
     result.sort(key=lambda x: (x["is_closed"], x["dept"], x["major"]))

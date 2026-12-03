@@ -862,9 +862,47 @@
                         >
                           {{ tgNote }}
                         </span>
+                        <template v-if="isKyonggiColGroup(selectedUniv, group.college, group)">
+                          <span
+                            class="tab1-group-quota-badge bac"
+                            :title="`${group.college} 학사 ${group.bachelor_group_quota}명 (학부 단위 선발)`"
+                          >
+                            <GraduationCap :size="12" />
+                            학사 <strong>{{ group.bachelor_group_quota }}명</strong>
+                          </span>
+                          <div
+                            v-if="group.college_applicants && group.college_applicants.length > 0"
+                            class="tab1-col-apps-wrap inline-beside"
+                          >
+                            <span class="tab1-col-apps-label">지원 ({{ group.college_applicants.length }}명):</span>
+                            <div class="applicant-tag-list inline">
+                              <div
+                                v-for="app in group.college_applicants"
+                                :key="app.app_id"
+                                class="student-tag"
+                              >
+                                <span :class="['tag-type', getTagTypeClass(app.type)]">{{ app.type }}</span>
+                                <span class="tag-name">{{ app.student_name }}</span>
+                                <span class="tag-score">
+                                  <template v-if="app.eng && app.eng !== '-'">영{{ app.eng }}</template>
+                                  <template v-if="app.eng && app.eng !== '-' && app.math && app.math !== '-' && Number(app.math) > 0"> / </template>
+                                  <template v-if="app.math && app.math !== '-' && Number(app.math) > 0">수{{ app.math }}</template>
+                                  <template v-if="(!app.eng || app.eng === '-') && (!app.math || app.math === '-' || Number(app.math) <= 0)">-</template>
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        </template>
                       </div>
-                      <div class="tab1-col-right">
-                        <span v-if="group.bachelor_group_quota > 0" class="tab1-group-quota-badge bac" :title="`${group.college} 학사 계열통합 ${group.bachelor_group_quota}명 선발`">
+                      <div
+                        v-if="(group.bachelor_group_quota > 0 && !isKyonggiColGroup(selectedUniv, group.college, group)) || group.general_group_quota > 0 || group.specialized_quota > 0 || group.rural_quota > 0 || (group.college_applicants && group.college_applicants.length > 0 && !isKyonggiColGroup(selectedUniv, group.college, group)) || (group.college_past_admissions && group.college_past_admissions.length > 0)"
+                        class="tab1-col-right"
+                      >
+                        <span
+                          v-if="group.bachelor_group_quota > 0 && !isKyonggiColGroup(selectedUniv, group.college, group)"
+                          class="tab1-group-quota-badge bac"
+                          :title="`${group.college} 학사 계열통합 ${group.bachelor_group_quota}명 선발`"
+                        >
                           <GraduationCap :size="12" />
                           학사 계열통합 <strong>{{ group.bachelor_group_quota }}명</strong>
                         </span>
@@ -878,7 +916,10 @@
                           농어촌 <strong>{{ group.rural_quota }}명</strong>
                         </span>
                         <!-- 단과대 전체 단위로 접수된 지원자 표시 (예: 항공대 공과대학 지원생) -->
-                        <div v-if="group.college_applicants && group.college_applicants.length > 0" class="tab1-col-apps-wrap">
+                        <div
+                          v-if="group.college_applicants && group.college_applicants.length > 0 && !isKyonggiColGroup(selectedUniv, group.college, group)"
+                          class="tab1-col-apps-wrap"
+                        >
                           <span class="tab1-col-apps-label">단과대 지원:</span>
                           <div class="applicant-tag-list inline">
                             <div
@@ -959,7 +1000,7 @@
                       >{{ dept.worker > 0 && !dept.gen && !dept.bac ? '재직자(계열제외)' : '개별선발(계열제외)' }}</span>
                     </div>
                   </td>
-                  <td class="text-center" :class="{ 'highlight-bac': (dept.bac > 0 && dept.bac <= 2) || dept.is_bachelor_group }">
+                  <td class="text-center" :class="{ 'highlight-bac': (dept.bac > 0 && dept.bac <= 2) || (!isKyonggiCollegeBacSubMajor(dept) && dept.is_bachelor_group) }">
                     <template v-if="dept.bac > 0">
                       <div>{{ dept.bac }}명</div>
                       <div
@@ -968,7 +1009,7 @@
                         :title="`${dept.track_group}(유형2) 학사 통합선발 ${dept.bachelor_group_quota}명 병행`"
                       >+{{ dept.track_group }} {{ dept.bachelor_group_quota }}</div>
                     </template>
-                    <template v-else-if="dept.is_bachelor_group || (dept.bachelor_group_quota > 0)">
+                    <template v-else-if="!isKyonggiCollegeBacSubMajor(dept) && (dept.is_bachelor_group || (dept.bachelor_group_quota > 0))">
                       <span class="badge-tab1-group-bac" :title="`${dept.track_group || dept.college || '단과대'} 학사 통합 ${dept.bachelor_group_quota}명 선발`">
                         {{ dept.track_group ? `계열 ${dept.bachelor_group_quota}명` : `통합 ${dept.bachelor_group_quota}명` }}
                       </span>
@@ -1414,7 +1455,7 @@
                     학사 <strong class="num">{{ d.bac }}</strong>명
                   </span>
                   <span
-                    v-else-if="d.is_bachelor_group || (d.bachelor_group_quota > 0)"
+                    v-else-if="!isKyonggiCollegeBacSubMajor(d) && (d.is_bachelor_group || (d.bachelor_group_quota > 0))"
                     :class="['quota-pill', 'bac', 'group-pill', { active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
                     :title="`${d.track_group || d.college || '계열'} 학사 통합 ${d.bachelor_group_quota}명`"
                     @click.stop="applyWithSpecificType(d, '학사')"
@@ -2083,27 +2124,67 @@
                 :class="['college-group-section', { 'nested-in-track': !!section.trackGroupRow }]"
               >
                 <!-- 🏛️ 단과대학(계열) 그룹 헤더 (단과대 구분이 있는 대학) -->
-                <div v-if="group.college" class="college-group-header">
+                <div
+                  v-if="group.college"
+                  :class="[
+                    'college-group-header',
+                    {
+                      'is-clickable-bac': isKyonggiColGroup(formUniv, group.college, group),
+                      selected: isKyonggiColGroup(formUniv, group.college, group) && isMajorApplied(formUniv, group.college)
+                    }
+                  ]"
+                  @click="isKyonggiColGroup(formUniv, group.college, group) && handleCollegeBacClick(group)"
+                >
                   <div class="college-header-left">
                     <span class="college-icon"><Building2 :size="13" :stroke-width="2.2" /></span>
                     <strong class="college-name">{{ group.college }}</strong>
                     <span class="college-badge">{{ group.majors.length }}개 학과</span>
+                    <template v-if="isKyonggiColGroup(formUniv, group.college, group)">
+                      <span
+                        :class="['quota-pill', 'bac', 'college-bac-pill', { active: getAppliedMajorType(formUniv, group.college) === '학사' }]"
+                        :title="`${group.college} 학사 ${group.bachelor_group_quota}명 (클릭 시 학사 전형으로 학부 담기)`"
+                        @click.stop="handleCollegeBacClick(group)"
+                      >
+                        학사 <strong class="num">{{ group.bachelor_group_quota }}</strong>명
+                      </span>
+                      <span
+                        v-if="group.college_applicants && group.college_applicants.length > 0"
+                        class="college-bac-apps-chip"
+                        :title="getCollegeApplicantTooltip(group)"
+                      >
+                        지원 {{ group.college_applicants.length }}명 ({{ group.college_applicants.map(a => a.student_name).join(', ') }})
+                      </span>
+                    </template>
                   </div>
-                  <div v-if="group.general_group_quota > 0 || group.bachelor_group_quota > 0 || (group.trackGroupNotes && group.trackGroupNotes.length > 0)" class="college-header-right">
-                    <span v-if="group.general_group_quota > 0" class="group-quota-badge gen-group" :title="`${group.college} 일반 광역/통합 ${group.general_group_quota}명 선발`">
-                      일반 통합 <strong class="group-quota-num">{{ group.general_group_quota }}명</strong>
-                    </span>
-                    <span v-if="group.bachelor_group_quota > 0" class="group-quota-badge" :title="`${group.college} 학사 통합 ${group.bachelor_group_quota}명 선발`">
-                      <GraduationCap :size="12" />
-                      학사 통합 <strong class="group-quota-num">{{ group.bachelor_group_quota }}명</strong>
-                    </span>
-                    <span
-                      v-for="tgNote in (group.trackGroupNotes || [])"
-                      :key="tgNote"
-                      class="college-tg-note-badge"
-                    >
-                      {{ tgNote }}
-                    </span>
+                  <div
+                    v-if="isKyonggiColGroup(formUniv, group.college, group) || group.general_group_quota > 0 || group.bachelor_group_quota > 0 || (group.trackGroupNotes && group.trackGroupNotes.length > 0)"
+                    class="college-header-right"
+                  >
+                    <template v-if="isKyonggiColGroup(formUniv, group.college, group)">
+                      <span
+                        :class="['pick-status-btn', { active: isMajorApplied(formUniv, group.college) }]"
+                        :title="isMajorApplied(formUniv, group.college) ? '학부 학사 원서 담김 (클릭 시 취소)' : `${group.college} 학사 ${group.bachelor_group_quota}명 담기`"
+                        @click.stop="handleCollegeBacClick(group)"
+                      >
+                        {{ isMajorApplied(formUniv, group.college) ? '✓' : '+' }}
+                      </span>
+                    </template>
+                    <template v-else>
+                      <span v-if="group.general_group_quota > 0" class="group-quota-badge gen-group" :title="`${group.college} 일반 광역/통합 ${group.general_group_quota}명 선발`">
+                        일반 통합 <strong class="group-quota-num">{{ group.general_group_quota }}명</strong>
+                      </span>
+                      <span v-if="group.bachelor_group_quota > 0" class="group-quota-badge" :title="`${group.college} 학사 통합 ${group.bachelor_group_quota}명 선발`">
+                        <GraduationCap :size="12" />
+                        학사 통합 <strong class="group-quota-num">{{ group.bachelor_group_quota }}명</strong>
+                      </span>
+                      <span
+                        v-for="tgNote in (group.trackGroupNotes || [])"
+                        :key="tgNote"
+                        class="college-tg-note-badge"
+                      >
+                        {{ tgNote }}
+                      </span>
+                    </template>
                   </div>
                 </div>
 
@@ -2203,7 +2284,7 @@
                             학사 <strong class="num">{{ d.bac }}</strong>
                           </span>
                           <span
-                            v-else-if="d.is_bachelor_group || (d.bachelor_group_quota > 0)"
+                            v-else-if="!isKyonggiCollegeBacSubMajor(d) && (d.is_bachelor_group || (d.bachelor_group_quota > 0))"
                             :class="['quota-pill', 'bac', 'group-pill', { active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
                             :title="`${d.track_group || d.college || '단과대'} 학사편입 통합 ${d.bachelor_group_quota}명 선발 (클릭 시 학사 전형으로 선택)`"
                             @click.stop="applyWithSpecificType(d, '학사')"
@@ -2306,7 +2387,7 @@
                             학사 <strong class="num">{{ d.bac || 0 }}</strong>명
                           </span>
                           <span
-                            v-else-if="d.is_bachelor_group || (d.bachelor_group_quota > 0)"
+                            v-else-if="!isKyonggiCollegeBacSubMajor(d) && (d.is_bachelor_group || (d.bachelor_group_quota > 0))"
                             :class="['quota-pill', 'bac', 'group-pill', { active: getAppliedMajorType(d.univ, d.major) === '학사' }]"
                             :title="`${d.college || '단과대'} 학사편입 통합 ${d.bachelor_group_quota}명 선발`"
                             @click.stop="applyWithSpecificType(d, '학사')"
@@ -3220,6 +3301,69 @@ function getCombinedApplicants(dept) {
   return [...direct, ...sub]
 }
 
+function isKyonggiColGroup(univ, college, groupObj) {
+  return Boolean(
+    univ &&
+    univ.includes('경기') &&
+    college &&
+    college !== '학과별 개별선발' &&
+    (groupObj?.bachelor_group_quota || 0) > 0 &&
+    !(groupObj?.general_group_quota > 0)
+  )
+}
+
+function isKyonggiCollegeBacSubMajor(d) {
+  return Boolean(
+    d &&
+    d.univ &&
+    d.univ.includes('경기') &&
+    d.college &&
+    d.college !== '학과별 개별선발' &&
+    (d.bachelor_group_quota || 0) > 0 &&
+    !(d.bac > 0) &&
+    !(d.general_group_quota > 0)
+  )
+}
+
+function getCollegeApplicantTooltip(group) {
+  const apps = Array.isArray(group?.college_applicants) ? group.college_applicants : []
+  if (apps.length === 0) return ''
+  return apps
+    .map(a => `${a.student_name}(${a.type || '학사'})`)
+    .join(', ')
+}
+
+function getCollegeBacTarget(group) {
+  const firstDept = group?.majors?.[0]?.dept || '인문'
+  return {
+    id: `college-${formUniv.value}-${group.college}`,
+    univ: formUniv.value,
+    dept: firstDept,
+    major: group.college,
+    gen: 0,
+    bac: group?.bachelor_group_quota || 0,
+    spe: 0,
+    rural: 0,
+    opp: 0,
+    worker: 0,
+    college: group.college,
+    general_group_quota: 0,
+    bachelor_group_quota: 0,
+    is_college_bac_unit: true,
+    is_closed: false
+  }
+}
+
+async function handleCollegeBacClick(group) {
+  if (!group || !group.college) return
+  const target = getCollegeBacTarget(group)
+  if (changingAppTarget.value) {
+    await toggleApplication(target)
+    return
+  }
+  await applyWithSpecificType(target, '학사')
+}
+
 const TRACK_GROUP_TONE_MAP = {
   '인문사회계열': 'tg-tone-indigo',
   '경상호텔관광계열': 'tg-tone-teal',
@@ -4027,6 +4171,8 @@ const groupedFormMajors = computed(() => {
       general_group_quota: 0,
       bachelor_group_quota: 0,
       trackGroupNotes: [],
+      college_applicants: [],
+      college_past_admissions: [],
       majors: filteredFormMajors.value
     }]
   }
@@ -4043,17 +4189,27 @@ const groupedFormMajors = computed(() => {
         general_group_quota: hasTrackGroupUniv ? 0 : (d.general_group_quota || 0),
         bachelor_group_quota: hasTrackGroupUniv ? 0 : (d.bachelor_group_quota || 0),
         trackGroupNotes: [],
+        college_applicants: d.college_applicants || [],
+        college_past_admissions: d.college_past_admissions || [],
         majors: []
       }
       groupMap.set(colName, g)
       groups.push(g)
-    } else if (!hasTrackGroupUniv) {
+    } else {
       const g = groupMap.get(colName)
-      if (!g.general_group_quota && d.general_group_quota) {
-        g.general_group_quota = d.general_group_quota
+      if (!hasTrackGroupUniv) {
+        if (!g.general_group_quota && d.general_group_quota) {
+          g.general_group_quota = d.general_group_quota
+        }
+        if (!g.bachelor_group_quota && d.bachelor_group_quota) {
+          g.bachelor_group_quota = d.bachelor_group_quota
+        }
       }
-      if (!g.bachelor_group_quota && d.bachelor_group_quota) {
-        g.bachelor_group_quota = d.bachelor_group_quota
+      if ((!g.college_applicants || g.college_applicants.length === 0) && d.college_applicants && d.college_applicants.length > 0) {
+        g.college_applicants = d.college_applicants
+      }
+      if ((!g.college_past_admissions || g.college_past_admissions.length === 0) && d.college_past_admissions && d.college_past_admissions.length > 0) {
+        g.college_past_admissions = d.college_past_admissions
       }
     }
     groupMap.get(colName).majors.push(d)
@@ -4167,7 +4323,7 @@ const trackModalOptions = computed(() => {
       badgeClass: 'type-bac',
       desc: '학사학위 소지자 전형'
     })
-  } else if (groupBacQuota > 0 || d.is_bachelor_group) {
+  } else if (!isKyonggiCollegeBacSubMajor(d) && (groupBacQuota > 0 || d.is_bachelor_group)) {
     opts.push({
       type: '학사',
       label: d.track_group ? '학사편입 (계열통합)' : '학사편입 (단과대 통합)',
@@ -4271,6 +4427,29 @@ function openTrackSelectModalFromApp(app) {
   if (!target && deptCache[app.univ]) {
     target = deptCache[app.univ].find(d => d.univ === app.univ && d.major === app.major)
   }
+  if (!target && app.univ && app.univ.includes('경기') && !(app.bac_quota > 0) && (app.bachelor_group_quota > 0) && !(app.general_group_quota > 0)) {
+    const cachedList = (formMajorList.value.length && formMajorList.value[0]?.univ === app.univ)
+      ? formMajorList.value
+      : (deptCache[app.univ] || [])
+    const isCollegeUnit = cachedList.some(d => d.college === app.major) || String(app.major || '').endsWith('학부')
+    if (isCollegeUnit) {
+      target = {
+        univ: app.univ,
+        major: app.major,
+        dept: app.dept || app.department || '',
+        gen: 0,
+        bac: app.bachelor_group_quota ?? 0,
+        rural: 0,
+        spe: 0,
+        worker: 0,
+        college: app.major,
+        general_group_quota: 0,
+        bachelor_group_quota: 0,
+        is_college_bac_unit: true,
+        is_closed: app.is_closed
+      }
+    }
+  }
   if (!target) {
     target = {
       univ: app.univ,
@@ -4356,7 +4535,7 @@ function getAvailableTracks(d) {
     tracks.push({ type: '학사', label: '학사', quotaText: `${d.bac}+계${d.bachelor_group_quota}`, badgeClass: 'type-bac' })
   } else if (d.bac > 0) {
     tracks.push({ type: '학사', label: '학사', quotaText: `${d.bac}명`, badgeClass: 'type-bac' })
-  } else if (d.is_bachelor_group || (d.bachelor_group_quota > 0)) {
+  } else if (!isKyonggiCollegeBacSubMajor(d) && (d.is_bachelor_group || (d.bachelor_group_quota > 0))) {
     tracks.push({
       type: '학사',
       label: '학사',
@@ -5088,7 +5267,7 @@ async function fetchStudentApplications() {
 function resolveDefaultApplyType(deptItem) {
   const studentTrack = studentProfile.value?.track === '일반' ? '일반' : '학사'
   const hasGen = (deptItem?.gen > 0) || (deptItem?.general_group_quota > 0)
-  const hasBac = (deptItem?.bac > 0) || (deptItem?.bachelor_group_quota > 0)
+  const hasBac = (deptItem?.bac > 0) || (!isKyonggiCollegeBacSubMajor(deptItem) && (deptItem?.bachelor_group_quota > 0))
   if (studentTrack === '일반') {
     if (hasGen) return '일반'
     if (hasBac) return '학사'
