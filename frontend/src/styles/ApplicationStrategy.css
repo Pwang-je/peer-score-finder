@@ -5595,6 +5595,17 @@
   border-bottom: 2px solid #cbd5e1 !important;
 }
 
+.tab1-college-group-row.is-kyonggi-col-row td {
+  padding: 9px 12px !important;
+  vertical-align: middle;
+}
+
+.badge-tab1-group-bac.kyonggi-col-bac {
+  white-space: nowrap;
+  padding: 2px 6px;
+  font-size: 11px;
+}
+
 .tab1-college-header-content {
   display: flex;
   align-items: center;
@@ -5609,6 +5620,10 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.tab1-col-left.is-kyonggi {
+  gap: 6px;
 }
 
 .tab1-col-icon {
@@ -6736,11 +6751,8 @@
     gap: 6px;
   }
 
-  .tab1-col-apps-wrap.inline-beside {
-    margin-left: 0;
-    padding-left: 0;
-    border-left: none;
-    width: 100%;
+  .tab1-college-group-row.is-kyonggi-col-row td {
+    padding: 8px 10px !important;
   }
 
   .college-group-header {

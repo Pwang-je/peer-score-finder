@@ -844,9 +844,82 @@
               </tr>
 
               <template v-for="group in section.colleges" :key="group.collegeName">
-                <!-- 🏛️ 단과대학/계열 그룹핑 헤더 행 (단과대 구분이 있는 대학) -->
+                <!-- 🏛️ 경기대학교 단과대(학부) 학사 통합 헤더 행: 9개 컬럼과 수직 정렬 (학사 정원/지원 명단/지원 인원 칸 맞춤) -->
                 <tr
-                  v-if="group.college"
+                  v-if="group.college && isKyonggiColGroup(selectedUniv, group.college, group)"
+                  :class="['tab1-college-group-row', 'is-kyonggi-col-row', section.tgToneClass, { 'has-tg-bar': !!section.trackGroupName }]"
+                >
+                  <td colspan="2">
+                    <div class="tab1-col-left is-kyonggi">
+                      <span class="tab1-col-icon"><Building2 :size="13" :stroke-width="2.2" /></span>
+                      <strong class="tab1-col-name">{{ group.college }}</strong>
+                      <span class="tab1-col-count">{{ group.items.length }}개 학과</span>
+                    </div>
+                  </td>
+                  <td class="text-center highlight-bac">
+                    <span
+                      class="badge-tab1-group-bac kyonggi-col-bac"
+                      :title="`${group.college} 학사 ${group.bachelor_group_quota}명 (학부 단위 선발)`"
+                    >학사 {{ group.bachelor_group_quota }}명</span>
+                  </td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td>
+                    <div v-if="!group.college_applicants || group.college_applicants.length === 0" class="empty-applicant">-</div>
+                    <div v-else class="applicant-tag-list">
+                      <div
+                        v-for="app in group.college_applicants"
+                        :key="app.app_id"
+                        class="student-tag"
+                      >
+                        <span :class="['tag-type', getTagTypeClass(app.type)]">{{ app.type }}</span>
+                        <span class="tag-name">{{ app.student_name }}</span>
+                        <span class="tag-score">
+                          <template v-if="app.eng && app.eng !== '-'">영{{ app.eng }}</template>
+                          <template v-if="app.eng && app.eng !== '-' && app.math && app.math !== '-' && Number(app.math) > 0"> / </template>
+                          <template v-if="app.math && app.math !== '-' && Number(app.math) > 0">수{{ app.math }}</template>
+                          <template v-if="(!app.eng || app.eng === '-') && (!app.math || app.math === '-' || Number(app.math) <= 0)">-</template>
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="text-center">
+                    <div v-if="group.college_applicants && group.college_applicants.length > 0" class="count-summary-cell">
+                      <span class="total-app-badge">총 {{ group.college_applicants.length }}명</span>
+                      <span class="sub-app-detail">
+                        (학사 {{ group.college_applicants.filter(a => a.type === '학사').length }} / 일반 {{ group.college_applicants.filter(a => a.type === '일반').length }})
+                      </span>
+                    </div>
+                    <span v-else class="zero-app-text">0명</span>
+                  </td>
+                  <td>
+                    <div v-if="!group.college_past_admissions || group.college_past_admissions.length === 0" class="empty-applicant">-</div>
+                    <div v-else class="past-tag-container">
+                      <div class="past-tag-grid">
+                        <div
+                          v-for="(past, pIdx) in group.college_past_admissions"
+                          :key="pIdx"
+                          class="past-student-tag"
+                        >
+                          <span class="tag-year">{{ String(past.year).slice(-2) }}'</span>
+                          <span :class="['tag-type', getTagTypeClass(past.type)]">{{ past.type }}</span>
+                          <span class="tag-name">{{ past.student_name }}</span>
+                          <span class="tag-score">
+                            <template v-if="past.eng && past.eng !== '-'">영{{ past.eng }}</template>
+                            <template v-if="past.eng && past.eng !== '-' && past.math && past.math !== '-' && Number(past.math) > 0"> / </template>
+                            <template v-if="past.math && past.math !== '-' && Number(past.math) > 0">수{{ past.math }}</template>
+                            <template v-if="(!past.eng || past.eng === '-') && (!past.math || past.math === '-' || Number(past.math) <= 0)">-</template>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- 🏛️ 단과대학/계열 그룹핑 헤더 행 (단과대 구분이 있는 타 대학) -->
+                <tr
+                  v-else-if="group.college"
                   :class="['tab1-college-group-row', section.tgToneClass, { 'has-tg-bar': !!section.trackGroupName }]"
                 >
                   <td colspan="9">
@@ -862,44 +935,13 @@
                         >
                           {{ tgNote }}
                         </span>
-                        <template v-if="isKyonggiColGroup(selectedUniv, group.college, group)">
-                          <span
-                            class="tab1-group-quota-badge bac"
-                            :title="`${group.college} 학사 ${group.bachelor_group_quota}명 (학부 단위 선발)`"
-                          >
-                            <GraduationCap :size="12" />
-                            학사 <strong>{{ group.bachelor_group_quota }}명</strong>
-                          </span>
-                          <div
-                            v-if="group.college_applicants && group.college_applicants.length > 0"
-                            class="tab1-col-apps-wrap inline-beside"
-                          >
-                            <span class="tab1-col-apps-label">지원 ({{ group.college_applicants.length }}명):</span>
-                            <div class="applicant-tag-list inline">
-                              <div
-                                v-for="app in group.college_applicants"
-                                :key="app.app_id"
-                                class="student-tag"
-                              >
-                                <span :class="['tag-type', getTagTypeClass(app.type)]">{{ app.type }}</span>
-                                <span class="tag-name">{{ app.student_name }}</span>
-                                <span class="tag-score">
-                                  <template v-if="app.eng && app.eng !== '-'">영{{ app.eng }}</template>
-                                  <template v-if="app.eng && app.eng !== '-' && app.math && app.math !== '-' && Number(app.math) > 0"> / </template>
-                                  <template v-if="app.math && app.math !== '-' && Number(app.math) > 0">수{{ app.math }}</template>
-                                  <template v-if="(!app.eng || app.eng === '-') && (!app.math || app.math === '-' || Number(app.math) <= 0)">-</template>
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                        </template>
                       </div>
                       <div
-                        v-if="(group.bachelor_group_quota > 0 && !isKyonggiColGroup(selectedUniv, group.college, group)) || group.general_group_quota > 0 || group.specialized_quota > 0 || group.rural_quota > 0 || (group.college_applicants && group.college_applicants.length > 0 && !isKyonggiColGroup(selectedUniv, group.college, group)) || (group.college_past_admissions && group.college_past_admissions.length > 0)"
+                        v-if="group.bachelor_group_quota > 0 || group.general_group_quota > 0 || group.specialized_quota > 0 || group.rural_quota > 0 || (group.college_applicants && group.college_applicants.length > 0) || (group.college_past_admissions && group.college_past_admissions.length > 0)"
                         class="tab1-col-right"
                       >
                         <span
-                          v-if="group.bachelor_group_quota > 0 && !isKyonggiColGroup(selectedUniv, group.college, group)"
+                          v-if="group.bachelor_group_quota > 0"
                           class="tab1-group-quota-badge bac"
                           :title="`${group.college} 학사 계열통합 ${group.bachelor_group_quota}명 선발`"
                         >
@@ -917,7 +959,7 @@
                         </span>
                         <!-- 단과대 전체 단위로 접수된 지원자 표시 (예: 항공대 공과대학 지원생) -->
                         <div
-                          v-if="group.college_applicants && group.college_applicants.length > 0 && !isKyonggiColGroup(selectedUniv, group.college, group)"
+                          v-if="group.college_applicants && group.college_applicants.length > 0"
                           class="tab1-col-apps-wrap"
                         >
                           <span class="tab1-col-apps-label">단과대 지원:</span>
