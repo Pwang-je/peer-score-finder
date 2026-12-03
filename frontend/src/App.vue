@@ -9,7 +9,7 @@
         성적 합격 예측
       </button>
       <button
-        @click="currentMainView = 'strategy'"
+        @click="openStrategyTab()"
         :class="['mode-nav-btn', { active: currentMainView === 'strategy' }]"
       >
         원서 지원 현황
@@ -29,13 +29,20 @@
     </div>
 
     <!-- 화면 A: 신규 원서 지원 현황 및 전략 관리 컴포넌트 -->
-    <ApplicationStrategy v-if="currentMainView === 'strategy'" />
+    <ApplicationStrategy
+      v-if="currentMainView === 'strategy'"
+      :initial-tab="strategyTargetTab"
+      :initial-student="strategyTargetStudent"
+    />
 
     <!-- 화면 C: 학생 기출 성적 직접 입력 컴포넌트 -->
     <PastExamScoreInput v-else-if="currentMainView === 'past_exam'" />
 
     <!-- 화면 D: 2026 편입 전형 결과 및 합격 현황판 컴포넌트 -->
-    <AdmissionResultsBoard v-else-if="currentMainView === 'results_board'" />
+    <AdmissionResultsBoard
+      v-else-if="currentMainView === 'results_board'"
+      @select-student="openStudentStrategy"
+    />
 
     <!-- 화면 B: 기존 Peer Analyzer 성적 및 지원 가능 대학 분석 대시보드 -->
     <template v-else>
@@ -1033,6 +1040,8 @@ export default {
   data() {
     return {
       currentMainView: 'analysis',
+      strategyTargetTab: 'univ',
+      strategyTargetStudent: '',
       isMethodologyOpen: false,  // 💡 알고리즘 안내 카드 접이식 상태 (기본 접힘)
       isWeightOpen: false,       // 💡 가중치 세부 튜닝 패널 접이식 상태 (기본 접힘)
       // 모달 상태
@@ -1238,6 +1247,20 @@ export default {
     this.fetchAllStudents();
   },
   methods: {
+    openStrategyTab() {
+      this.strategyTargetTab = 'univ';
+      this.strategyTargetStudent = '';
+      this.currentMainView = 'strategy';
+    },
+    openStudentStrategy(studentName) {
+      if (!studentName) return;
+      this.strategyTargetTab = 'student';
+      this.strategyTargetStudent = studentName;
+      this.currentMainView = 'strategy';
+      this.$nextTick(() => {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      });
+    },
     openUploadModal() {
       this.resetUploadStep();
       this.showUploadModal = true;

@@ -3138,7 +3138,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import {
   FileSpreadsheet,
   School,
@@ -3170,7 +3170,18 @@ import {
   ArrowLeftRight
 } from 'lucide-vue-next'
 
-const currentTab = ref('univ')
+const props = defineProps({
+  initialTab: {
+    type: String,
+    default: 'univ'
+  },
+  initialStudent: {
+    type: String,
+    default: ''
+  }
+})
+
+const currentTab = ref(props.initialTab === 'student' ? 'student' : 'univ')
 
 // 지원 전형 선택 모달 상태 (특성화 / 농어촌 / 기회균형 등)
 const showTrackSelectModal = ref(false)
@@ -4887,7 +4898,10 @@ async function fetchAllowedStudents() {
     const data = await res.json()
     if (Array.isArray(data) && data.length > 0) {
       studentList.value = data
-      selectedStudent.value = data[0]
+      const preferred = props.initialStudent && data.includes(props.initialStudent)
+        ? props.initialStudent
+        : data[0]
+      selectedStudent.value = preferred
       await Promise.all([
         fetchStudentApplications(),
         fetchStudentMonthlyScores(),
@@ -4901,6 +4915,18 @@ async function fetchAllowedStudents() {
     console.error('학생 명단 로드 실패:', err)
   }
 }
+
+watch(
+  () => [props.initialTab, props.initialStudent],
+  ([newTab, newStudent]) => {
+    if (newTab === 'student' || newTab === 'univ') {
+      currentTab.value = newTab
+    }
+    if (newStudent && studentList.value.includes(newStudent) && selectedStudent.value !== newStudent) {
+      selectStudent(newStudent)
+    }
+  }
+)
 
 async function selectStudent(name) {
   if (!name) return

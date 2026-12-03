@@ -2470,11 +2470,11 @@ class ApplicationResultUpdate(BaseModel):
 
 @app.get("/api/applications/results-board")
 def get_applications_results_board():
-    """모든 학생의 2026 지원 원서 및 전형 결과(1차, 최종, 예비, 최종등록) 전체 조회"""
+    """모든 학생의 2026 지원 원서 및 전형 결과(1차, 최종, 예비, 최종등록)와 전체 듀이카 재원생 목록 조회"""
     conn = get_db_connection()
     cursor = conn.cursor(pymysql.cursors.DictCursor)
 
-    # 1) 전체 지원 내역 조회 (학생의 최신 계열 정보 서브쿼리로 조인)
+    # 1) 전체 지원 내역 조회
     cursor.execute("""
         SELECT 
             a.id, a.year, a.student_name, a.univ, a.major, a.memo, a.apply_type,
@@ -2482,60 +2482,104 @@ def get_applications_results_board():
             COALESCE(a.final_result, '대기') AS final_result,
             a.waitlist_no,
             COALESCE(a.is_enrolled, 0) AS is_enrolled,
-            a.created_at,
-            COALESCE((
-                SELECT p.department 
-                FROM peer_data p 
-                WHERE p.year = 2026 AND p.student_name = a.student_name AND p.department != '' 
-                ORDER BY p.month DESC LIMIT 1
-            ), '미기재') AS department
+            a.created_at
         FROM student_applications a
         WHERE a.year = 2026
         ORDER BY a.student_name ASC, a.created_at ASC
     """)
     applications = cursor.fetchall()
 
-    # 2) 학생 메모 및 명시적 지원 구분(apply_track) 정보 조인
+    # 2) 2026 peer_data 최신 계열 정보 1회 일괄 조회
+    cursor.execute("""
+        SELECT student_name, department
+        FROM peer_data
+        WHERE year = 2026 AND department != '' AND department IS NOT NULL
+        ORDER BY month DESC
+    """)
+    peer_dept_by_student = {}
+    for p_row in cursor.fetchall():
+        s_name = p_row.get('student_name')
+        if s_name and s_name not in peer_dept_by_student:
+            peer_dept_by_student[s_name] = str(p_row.get('department') or '')
+
+    # peer_data에 계열이 없는 학생을 위한 기출 응시 과목 보조 조회
+    cursor.execute("""
+        SELECT student_name, subject_type, math_score
+        FROM student_past_exam_scores
+    """)
+    past_exam_dept_hint = {}
+    for ex_row in cursor.fetchall():
+        s_name = ex_row.get('student_name')
+        if not s_name:
+            continue
+        st = str(ex_row.get('subject_type') or '')
+        m_sc = ex_row.get('math_score')
+        has_math = ('수' in st) or (m_sc is not None and str(m_sc).strip() not in ['', 'None', 'nan', 'null', '-', '0'])
+        if has_math:
+            past_exam_dept_hint[s_name] = '자연'
+        elif s_name not in past_exam_dept_hint and st:
+            past_exam_dept_hint[s_name] = '인문'
+
+    # 3) 학생 메모 및 명시적 지원 구분(apply_track) 정보 조인
     cursor.execute("SELECT student_name, pref_major_1, pref_major_2, COALESCE(apply_track, '') AS apply_track FROM student_notes")
     notes_rows = cursor.fetchall()
     notes_map = {r['student_name']: r for r in notes_rows}
 
-    # 학생별 원서 전형 목록 및 peer_data 계열 수집
+    # 학생별 원서 전형 목록 수집
     app_types_by_student = {}
-    peer_dept_by_student = {}
     for app_item in applications:
         s_name = app_item['student_name']
         app_types_by_student.setdefault(s_name, []).append(app_item.get('apply_type') or '')
-        if s_name not in peer_dept_by_student:
-            peer_dept_by_student[s_name] = str(app_item.get('department') or '')
+
+    # 듀이카 전체 재원생(ALLOWED_STUDENTS) + 원서 지원 이력 학생 통합 목록
+    all_student_names = sorted(set(ALLOWED_STUDENTS) | set(app_types_by_student.keys()))
 
     effective_track_by_student = {}
-    for s_name in app_types_by_student:
+    dept_by_student = {}
+    for s_name in all_student_names:
         s_note = notes_map.get(s_name, {})
         explicit_track = (s_note.get('apply_track') or '').strip()
+        raw_dept = peer_dept_by_student.get(s_name, '')
         eff_track, _ = _infer_effective_track(
             explicit_track,
-            app_types_by_student[s_name],
-            peer_dept_by_student.get(s_name, '')
+            app_types_by_student.get(s_name, []),
+            raw_dept
         )
         effective_track_by_student[s_name] = eff_track
+
+        if '자연' in raw_dept:
+            suffix = '자연'
+        elif '인문' in raw_dept:
+            suffix = '인문'
+        else:
+            suffix = past_exam_dept_hint.get(s_name, '')
+        dept_by_student[s_name] = f"{eff_track}{suffix}"
 
     # boolean 변환 및 학생별 유효 구분(학사/일반) 동기화
     for app_item in applications:
         app_item['is_enrolled'] = bool(app_item['is_enrolled'])
         s_name = app_item['student_name']
         s_note = notes_map.get(s_name, {})
+        eff_track = effective_track_by_student.get(s_name, '학사')
         app_item['pref_major_1'] = s_note.get('pref_major_1', '')
         app_item['pref_major_2'] = s_note.get('pref_major_2', '')
-        eff_track = effective_track_by_student.get(s_name, '학사')
-        raw_dept = str(app_item.get('department') or '')
-        suffix = '자연' if '자연' in raw_dept else ('인문' if '인문' in raw_dept else '')
-        app_item['department'] = f"{eff_track}{suffix}"
+        app_item['department'] = dept_by_student.get(s_name, eff_track)
         app_item['student_track'] = eff_track
         if not (app_item.get('apply_type') or '').strip():
             app_item['apply_type'] = eff_track
 
-    # 3) 실시간 카운트 집계
+    students = [
+        {
+            "student_name": s_name,
+            "department": dept_by_student.get(s_name, '학사'),
+            "student_track": effective_track_by_student.get(s_name, '학사'),
+            "pref_major_1": notes_map.get(s_name, {}).get('pref_major_1', ''),
+            "pref_major_2": notes_map.get(s_name, {}).get('pref_major_2', ''),
+        }
+        for s_name in all_student_names
+    ]
+
+    # 4) 실시간 카운트 집계
     total_apps = len(applications)
     stage1_pass_cnt = sum(1 for a in applications if a['stage1_result'] == '합격')
     final_initial_cnt = sum(1 for a in applications if a['final_result'] == '최초합')
@@ -2544,7 +2588,7 @@ def get_applications_results_board():
     final_fail_cnt = sum(1 for a in applications if a['final_result'] == '불합격')
     enrolled_cnt = sum(1 for a in applications if a['is_enrolled'])
 
-    # 고유 학생 수
+    # 지원 학생 수 및 전체 듀이카 학생 수
     unique_students = len(set(a['student_name'] for a in applications))
 
     cursor.close()
@@ -2554,6 +2598,7 @@ def get_applications_results_board():
         "stats": {
             "total_applications": total_apps,
             "unique_students": unique_students,
+            "total_students": len(students),
             "stage1_pass": stage1_pass_cnt,
             "final_initial": final_initial_cnt,
             "final_reserve": final_reserve_cnt,
@@ -2561,6 +2606,7 @@ def get_applications_results_board():
             "final_fail": final_fail_cnt,
             "enrolled": enrolled_cnt
         },
+        "students": students,
         "applications": applications
     }
 

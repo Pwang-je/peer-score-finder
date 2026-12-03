@@ -46,7 +46,7 @@
         <div class="stat-info">
           <span class="stat-label">총 지원 건수</span>
           <span class="stat-val">{{ stats.total_applications }}<span class="stat-val-unit">건</span></span>
-          <span class="stat-sub">{{ stats.unique_students }}명 지원 중</span>
+          <span class="stat-sub">전체 {{ totalStudentCount }}명 중 {{ stats.unique_students }}명 지원</span>
         </div>
       </div>
 
@@ -174,12 +174,19 @@
             <tr
               v-for="row in matrixStudentRows"
               :key="row.student_name"
-              :class="['matrix-row', { 'row-has-enrolled': row.hasEnrolled }]"
+              :class="['matrix-row', { 'row-has-enrolled': row.hasEnrolled, 'row-no-apps': !row.hasApps }]"
             >
-              <!-- 1) 고정 열: 학생명 (딱 맞는 너비) -->
+              <!-- 1) 고정 열: 학생명 (클릭 시 해당 학생의 학생별 지원 현황 페이지로 이동) -->
               <td class="matrix-sticky-col cell-student-name">
                 <div class="matrix-student-info">
-                  <span class="student-name-text">{{ row.student_name }}</span>
+                  <button
+                    type="button"
+                    class="student-name-link"
+                    :title="`${row.student_name} 학생별 지원 현황 페이지로 이동`"
+                    @click.stop="$emit('select-student', row.student_name)"
+                  >
+                    {{ row.student_name }}
+                  </button>
                   <span v-if="row.enrolledUniv" class="enrolled-indicator" :title="`${row.enrolledUniv} 등록`">🏆</span>
                 </div>
               </td>
@@ -196,7 +203,7 @@
               <!-- 3) 고정 열: 계열 (딱 맞는 너비) -->
               <td class="matrix-sticky-dept" style="text-align: center;">
                 <span
-                  :class="['dept-badge', row.department && row.department.includes('자연') ? 'natural' : 'human']"
+                  :class="['dept-badge', row.department && row.department.includes('자연') ? 'natural' : (row.department && row.department.includes('인문') ? 'human' : 'unknown')]"
                 >
                   {{ row.department && row.department.includes('자연') ? '자연' : (row.department && row.department.includes('인문') ? '인문' : '-') }}
                 </span>
@@ -303,14 +310,21 @@
             </div>
             <div>
               <div style="display: flex; align-items: center; gap: 8px;">
-                <span class="student-name-big">{{ group.student_name }}</span>
+                <button
+                  type="button"
+                  class="student-name-big-link"
+                  :title="`${group.student_name} 학생별 지원 현황 페이지로 이동`"
+                  @click.stop="$emit('select-student', group.student_name)"
+                >
+                  {{ group.student_name }}
+                </button>
                 <span
                   :class="['type-badge', getStudentTrack(group) === '학사' ? 'bac' : 'gen']"
                 >
                   {{ getStudentTrack(group) }}
                 </span>
                 <span
-                  :class="['dept-badge', group.department && group.department.includes('자연') ? 'natural' : 'human']"
+                  :class="['dept-badge', group.department && group.department.includes('자연') ? 'natural' : (group.department && group.department.includes('인문') ? 'human' : 'unknown')]"
                 >
                   {{ group.department && group.department.includes('자연') ? '자연' : (group.department && group.department.includes('인문') ? '인문' : '미기재') }}
                 </span>
@@ -626,6 +640,7 @@ const API_BASE_URL = (typeof window !== 'undefined' && (window.location.hostname
 
 export default {
   name: 'AdmissionResultsBoard',
+  emits: ['select-student'],
   components: {
     Table,
     Users,
@@ -653,6 +668,7 @@ export default {
       stats: {
         total_applications: 0,
         unique_students: 0,
+        total_students: 0,
         stage1_pass: 0,
         final_initial: 0,
         final_reserve: 0,
@@ -660,6 +676,7 @@ export default {
         final_fail: 0,
         enrolled: 0
       },
+      students: [],
       applications: [],
       expandedStudents: {},
       univMajorsCache: {},
@@ -790,12 +807,23 @@ export default {
       return Object.values(map);
     },
 
+    totalStudentCount() {
+      if (this.students && this.students.length > 0) return this.students.length;
+      if (this.stats && this.stats.total_students > 0) return this.stats.total_students;
+      return this.stats.unique_students || 0;
+    },
+
     // 🌟 [매트릭스 빠른 표] 가로 열: 학생들이 실제 지원한 대학 목록 (선호 순위 순 정렬)
     matrixUnivHeaders() {
       const set = new Set();
       this.filteredApplications.forEach(a => {
         if (a.univ) set.add(a.univ);
       });
+      if (set.size === 0 && this.applications.length > 0) {
+        this.applications.forEach(a => {
+          if (a.univ) set.add(a.univ);
+        });
+      }
       const univs = Array.from(set);
 
       // 주요 대학 서열 목록 (서성한 중경외시 건동홍 국숭세단 광명상가 인가경 여대 한성항공)
@@ -825,28 +853,67 @@ export default {
       });
     },
 
-    // 🌟 [매트릭스 빠른 표] 세로 행: 학생별 행 데이터 (학생명, 계열, 대학별 지원 내역 매핑)
+    // 🌟 [매트릭스 빠른 표] 세로 행: 듀이카 전체 학생 기준 행 데이터 (지원 학과가 없어도 모두 표시)
     matrixStudentRows() {
-      const map = {};
+      const filteredAppMap = {};
       this.filteredApplications.forEach(app => {
-        if (!map[app.student_name]) {
-          map[app.student_name] = {
+        if (!filteredAppMap[app.student_name]) filteredAppMap[app.student_name] = [];
+        filteredAppMap[app.student_name].push(app);
+      });
+
+      const kw = this.searchKeyword.trim().toLowerCase();
+      const hasResultFilter = this.filterStage1 !== 'ALL' || this.filterFinal !== 'ALL';
+
+      const baseStudents = new Map();
+      (this.students || []).forEach(s => {
+        if (s && s.student_name) baseStudents.set(s.student_name, s);
+      });
+      (this.applications || []).forEach(app => {
+        if (app && app.student_name && !baseStudents.has(app.student_name)) {
+          baseStudents.set(app.student_name, {
             student_name: app.student_name,
             department: app.department,
-            student_track: app.student_track,
-            appsByUniv: {},
-            hasEnrolled: false,
-            enrolledUniv: ''
-          };
-        }
-        map[app.student_name].appsByUniv[app.univ] = app;
-        if (app.is_enrolled) {
-          map[app.student_name].hasEnrolled = true;
-          map[app.student_name].enrolledUniv = app.univ;
+            student_track: app.student_track
+          });
         }
       });
 
-      return Object.values(map).sort((a, b) => a.student_name.localeCompare(b.student_name, 'ko'));
+      const rows = [];
+      baseStudents.forEach((studentInfo, sName) => {
+        const matchingApps = filteredAppMap[sName] || [];
+
+        if (hasResultFilter && matchingApps.length === 0) return;
+
+        if (this.filterTrack !== 'ALL' && this.getStudentTrack(studentInfo) !== this.filterTrack) return;
+        if (this.filterDept !== 'ALL') {
+          if (!studentInfo.department || !studentInfo.department.includes(this.filterDept)) return;
+        }
+
+        if (kw) {
+          const nameMatched = sName.toLowerCase().includes(kw);
+          if (!nameMatched && matchingApps.length === 0) return;
+        }
+
+        const row = {
+          student_name: sName,
+          department: studentInfo.department,
+          student_track: studentInfo.student_track,
+          appsByUniv: {},
+          hasApps: matchingApps.length > 0,
+          hasEnrolled: false,
+          enrolledUniv: ''
+        };
+        matchingApps.forEach(app => {
+          row.appsByUniv[app.univ] = app;
+          if (app.is_enrolled) {
+            row.hasEnrolled = true;
+            row.enrolledUniv = app.univ;
+          }
+        });
+        rows.push(row);
+      });
+
+      return rows.sort((a, b) => a.student_name.localeCompare(b.student_name, 'ko'));
     }
   },
   mounted() {
@@ -894,6 +961,13 @@ export default {
         a.student_track = first;
         a.department = `${first}${suffix}`;
       });
+      const stEntry = (this.students || []).find(s => s.student_name === studentName);
+      if (stEntry) {
+        const rawDept = String(stEntry.department || '');
+        const suffix = rawDept.includes('자연') ? '자연' : (rawDept.includes('인문') ? '인문' : '');
+        stEntry.student_track = first;
+        stEntry.department = `${first}${suffix}`;
+      }
     },
 
     showToast(msg) {
@@ -1141,6 +1215,7 @@ export default {
         const res = await axios.get(`${API_BASE_URL}/api/applications/results-board`);
         if (res.data) {
           this.stats = res.data.stats || this.stats;
+          this.students = res.data.students || [];
           this.applications = res.data.applications || [];
         }
       } catch (err) {
