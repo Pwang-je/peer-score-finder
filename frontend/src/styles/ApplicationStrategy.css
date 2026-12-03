@@ -1924,6 +1924,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-shrink: 0;
   padding: 8px 12px;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
@@ -2026,6 +2027,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-shrink: 0;
   padding: 7px 10px;
   border: 1px solid transparent;
   border-radius: 6px;
@@ -6510,3 +6512,466 @@
   width: auto;
   min-width: 218px;
 }
+
+/* ========================================================
+   📱 최종 모바일/태블릿 캐스케이드 오버라이드 (후순위/고특이도 스타일 보정)
+   ======================================================== */
+@media (max-width: 768px) {
+  .strategy-container {
+    overflow-x: clip;
+  }
+
+  .wakeup-banner,
+  .header-left h2,
+  .sub-desc,
+  .elig-text,
+  .panel-title,
+  .guide-hint {
+    word-break: keep-all;
+  }
+
+  .quota-section-header {
+    padding: 12px;
+    gap: 6px;
+  }
+
+  .quota-header-left {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .quota-header-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+    line-height: 1.35;
+    word-break: keep-all;
+  }
+
+  .quota-count-badge,
+  .label-badge,
+  .count-tag {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .quota-header-sub {
+    word-break: keep-all;
+    line-height: 1.4;
+  }
+
+  .quota-table th {
+    white-space: nowrap;
+  }
+
+  .closed-depts-toggle-header,
+  .closed-form-toggle-btn {
+    padding: 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .closed-depts-toggle-header .toggle-left,
+  .closed-form-toggle-btn .btn-left {
+    flex: 1;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .closed-depts-toggle-header .title,
+  .closed-form-toggle-btn .title {
+    word-break: keep-all;
+    line-height: 1.35;
+  }
+
+  .closed-depts-toggle-header .badge,
+  .closed-form-toggle-btn .closed-count-badge {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .closed-depts-toggle-header .toggle-right,
+  .closed-form-toggle-btn .btn-right {
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+
+  .btn-upload-quota {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  /* Tab 2 학생 네비게이션 및 배지 래핑 */
+  .student-nav-group {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .student-select {
+    flex: 1;
+    min-width: 140px;
+  }
+
+  .student-bar-right-badges {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: stretch;
+    gap: 6px;
+  }
+
+  .track-switch-feedback-pill {
+    width: 100%;
+    text-align: center;
+    box-sizing: border-box;
+  }
+
+  /* 전체 대학 학과 통합 검색 결과 행 */
+  .global-search-bar-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .global-dept-filters {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    box-sizing: border-box;
+  }
+
+  .global-dept-filters .dept-filter-btn {
+    padding: 8px 4px;
+    min-height: 36px;
+    white-space: nowrap;
+  }
+
+  .global-result-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .result-left {
+    width: 100%;
+    margin-right: 0;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .result-major-title {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    word-break: keep-all;
+  }
+
+  .result-right {
+    width: 100% !important;
+    min-width: 0 !important;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    border-top: 1px dashed #f1f5f9;
+    padding-top: 7px;
+  }
+
+  /* 좌측 패널 단과대 / 계열 섹션 & 학과 담기 행 */
+  .panel-header-left {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .college-group-header {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .college-header-right {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .track-group-section.has-tg-rail {
+    padding-left: 9px;
+  }
+
+  .major-left {
+    width: 100%;
+    flex-wrap: wrap;
+    margin-right: 0;
+    gap: 5px;
+  }
+
+  .major-title {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    word-break: keep-all;
+  }
+
+  .major-right,
+  .major-right.extra-cols {
+    width: 100% !important;
+    min-width: 0;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    border-top: 1px dashed #f1f5f9;
+    padding-top: 7px;
+  }
+
+  .quota-slot-blank,
+  .quota-tag-group.extra-cols .quota-slot-blank {
+    display: none !important;
+  }
+
+  .quota-pill,
+  .quota-tag-group.extra-cols .quota-pill {
+    width: auto !important;
+    min-width: 46px !important;
+    max-width: none !important;
+    padding: 4px 8px !important;
+  }
+
+  .quota-pill.has-dual {
+    padding: 3px 8px !important;
+  }
+
+  .past-mini,
+  .major-right.extra-cols .past-mini {
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    padding: 3px 7px;
+  }
+
+  .pick-status-btn,
+  .major-right.extra-cols .pick-status-btn {
+    width: auto !important;
+    min-width: 38px !important;
+    max-width: none !important;
+    min-height: 32px;
+    padding: 4px 12px;
+  }
+
+  /* 플라이아웃 전형 선택 팝오버 (모바일 viewport 안전 배치) */
+  .quick-track-popover {
+    right: 0;
+    top: auto;
+    bottom: calc(100% + 6px);
+    transform: none;
+    white-space: normal;
+    max-width: calc(100vw - 44px);
+    padding: 6px 8px;
+  }
+
+  .popover-track-list {
+    flex-wrap: wrap;
+  }
+
+  .quick-track-popover .popover-arrow {
+    display: none;
+  }
+
+  /* 기출성적 박스 및 입력 폼 */
+  .past-exam-box-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .past-exam-title-group {
+    flex-wrap: wrap;
+  }
+
+  .exam-form-header-line {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .subject-toggle-group {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .exam-form-footer-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .btn-submit-exam {
+    width: 100%;
+    padding: 9px 12px;
+    min-height: 38px;
+  }
+
+  /* 현행 미모집/개편 과거 학과 리스트 */
+  .closed-list-header {
+    display: none;
+  }
+
+  .closed-item-main {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .closed-item-main .major-left {
+    width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+
+  .closed-item-main .major-left .major-title {
+    white-space: normal;
+    word-break: keep-all;
+  }
+
+  .closed-item-main .major-mid-past {
+    width: 100%;
+    padding-left: 0;
+  }
+
+  .closed-item-main .major-right {
+    width: 100%;
+    min-width: 0;
+    justify-content: flex-end;
+    border-top: 1px dashed #f1f5f9;
+    padding-top: 7px;
+  }
+
+  /* 우측 패널: 상향/하향 원서 매트릭스 (모바일 1열 스택 + 방향 뱃지) */
+  .app-cards-top-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .matrix-column-headers {
+    gap: 6px;
+  }
+
+  .matrix-row-item.split-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .split-slot:not(.has-card) {
+    display: none;
+  }
+
+  .split-slot.up-slot.has-card .card-top-row::before {
+    content: '↑ 상향';
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 10.5px;
+    font-weight: 700;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    flex-shrink: 0;
+  }
+
+  .split-slot.down-slot.has-card .card-top-row::before {
+    content: '↓ 하향';
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 10.5px;
+    font-weight: 700;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    flex-shrink: 0;
+  }
+
+  .card-top-row {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .card-major-row {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .card-univ-title {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    word-break: keep-all;
+  }
+
+  .app-card.unified-card {
+    padding: 10px 36px;
+  }
+
+  .app-card.unified-card .card-top-row {
+    justify-content: center;
+  }
+
+  .btn-card-shift,
+  .btn-card-delete {
+    width: 28px;
+    height: 28px;
+  }
+
+  /* 실행 취소 스낵바 & 배치표/지원표 모달 */
+  .undo-toast-snackbar {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    justify-content: space-between;
+    font-size: 12.5px;
+  }
+
+  .print-slip-sheet {
+    padding: 14px 12px;
+  }
+
+  .slip-modal-header,
+  .slip-modal-toolbar,
+  .slip-modal-footer {
+    padding: 10px 12px;
+  }
+
+  .slip-modal-body {
+    padding: 12px;
+  }
+
+  .slip-sheet-title {
+    font-size: 17px;
+    word-break: keep-all;
+  }
+
+  .th-univ,
+  .td-univ {
+    width: auto;
+    white-space: normal;
+    word-break: keep-all;
+  }
+
+  .footer-right-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pm-excel-defaults-row {
+    grid-template-columns: 1fr;
+  }
+}
+

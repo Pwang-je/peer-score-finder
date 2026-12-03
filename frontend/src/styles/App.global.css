@@ -209,3 +209,11 @@ textarea:focus {
     scroll-behavior: auto !important;
   }
 }
+
+@media (max-width: 768px) {
+  html, body {
+    overflow-x: clip;
+    max-width: 100%;
+  }
+}
+

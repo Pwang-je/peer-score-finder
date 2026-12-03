@@ -309,7 +309,7 @@
               <User :size="16" :stroke-width="2" />
             </div>
             <div>
-              <div style="display: flex; align-items: center; gap: 8px;">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                 <button
                   type="button"
                   class="student-name-big-link"

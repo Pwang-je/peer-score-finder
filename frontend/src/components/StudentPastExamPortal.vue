@@ -151,7 +151,7 @@
           <!-- 안내 문구 (아무것도 입력/선택 안했을 때) -->
           <div v-else class="identity-status pending">
             <User :size="15" :stroke-width="2" />
-            <span>이름을 직접 입력하거나 오른쪽 명단에서 본인 이름을 먼저 선택해 주세요.</span>
+            <span>이름을 직접 입력하거나 명단에서 본인 이름을 먼저 선택해 주세요.</span>
           </div>
         </div>
       </header>

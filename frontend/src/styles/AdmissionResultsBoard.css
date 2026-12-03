@@ -1429,3 +1429,199 @@ th.matrix-sticky-dept {
   font-weight: 600;
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
 }
+
+/* ========================================================
+   📱 모바일 & 태블릿 대응 (768px 이하)
+   ======================================================== */
+@media (max-width: 768px) {
+  .results-board-container {
+    padding: 0 10px;
+    margin-bottom: 24px;
+  }
+
+  .board-header-card {
+    padding: 14px 12px;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .board-title {
+    font-size: 17px;
+    flex-wrap: wrap;
+    gap: 6px;
+    word-break: keep-all;
+  }
+
+  .board-subtitle {
+    font-size: 12px;
+    line-height: 1.45;
+    word-break: keep-all;
+  }
+
+  .board-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .view-mode-toggle {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .view-toggle-btn {
+    flex: 1;
+    justify-content: center;
+    white-space: nowrap;
+    font-size: 12px;
+    padding: 8px 6px;
+    min-height: 38px;
+  }
+
+  .btn-refresh {
+    min-height: 38px;
+    padding: 8px 12px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .stat-card {
+    padding: 12px 14px;
+  }
+
+  .stat-label {
+    font-size: 11.5px;
+  }
+
+  .stat-val {
+    font-size: 20px;
+  }
+
+  .filter-toolbar {
+    padding: 12px;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .search-box {
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .filter-group {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .filter-select {
+    width: 100%;
+    min-width: 0;
+    padding: 8px;
+    font-size: 12.5px;
+    box-sizing: border-box;
+  }
+
+  .results-table-wrap {
+    max-height: 68vh;
+  }
+
+  /* 모바일에서는 좌측 학생명 열만 sticky 고정하고 구분/계열은 함께 스크롤 */
+  .matrix-sticky-col {
+    width: 70px;
+    min-width: 70px;
+    max-width: 70px;
+    left: 0;
+    border-right: 2px solid #cbd5e1;
+    padding: 8px 4px;
+  }
+
+  .matrix-sticky-type,
+  .matrix-sticky-dept {
+    position: static;
+    left: auto;
+    z-index: 1;
+    width: 48px;
+    min-width: 48px;
+    max-width: 48px;
+    border-right: 1px solid #e2e8f0;
+    padding: 6px 4px;
+  }
+
+  th.matrix-sticky-type,
+  th.matrix-sticky-dept {
+    position: sticky;
+    top: 0;
+    left: auto;
+    z-index: 15;
+  }
+
+  .matrix-cell,
+  .matrix-univ-th {
+    min-width: 108px;
+    max-width: 140px;
+    padding: 6px 5px;
+  }
+
+  /* 학생별 묶어보기 뷰 */
+  .student-card-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 12px 14px;
+  }
+
+  .student-status-summary {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .student-card-body {
+    padding: 10px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .compact-table {
+    min-width: 580px;
+  }
+
+  /* 학과 변경 팝오버 & 토스트 */
+  .major-popover {
+    width: min(340px, calc(100vw - 20px));
+    max-height: 75vh;
+  }
+
+  .major-popover-search-row {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .major-popover-search-box {
+    min-width: 100%;
+  }
+
+  .major-popover-dept-pills {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .board-toast {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    text-align: center;
+  }
+}
+

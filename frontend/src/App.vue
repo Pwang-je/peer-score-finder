@@ -1245,6 +1245,24 @@ export default {
   },
   mounted() {
     this.fetchAllStudents();
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const view = params.get('view');
+      const tab = params.get('tab');
+      const student = params.get('student');
+      if (tab === 'student' || tab === 'univ') {
+        this.strategyTargetTab = tab;
+      }
+      if (student) {
+        this.strategyTargetStudent = student;
+      }
+      if (view === 'strategy_student') {
+        this.strategyTargetTab = 'student';
+        this.currentMainView = 'strategy';
+      } else if (['analysis', 'strategy', 'past_exam', 'results_board'].includes(view)) {
+        this.currentMainView = view;
+      }
+    }
   },
   methods: {
     openStrategyTab() {

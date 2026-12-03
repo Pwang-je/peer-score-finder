@@ -925,17 +925,6 @@
   margin: 0;
 }
 
-@media (max-width: 768px) {
-  .section-header {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .student-select-card {
-    width: 100%;
-    flex-direction: column;
-    align-items: flex-start;
-  }
-}
 
 /* ========================================================
    엑셀 일괄 다운로드/업로드 버튼 & 모달 스타일 (Emil Design Eng)
@@ -1294,3 +1283,208 @@
   box-shadow: none;
   transform: none;
 }
+
+/* ========================================================
+   📱 모바일 & 태블릿 대응 (768px 이하)
+   ======================================================== */
+@media (max-width: 768px) {
+  .past-exam-input-container {
+    padding: 0 10px;
+    margin-bottom: 24px;
+  }
+
+  .section-header {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 14px 12px;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .header-left .section-title {
+    font-size: 17px;
+    flex-wrap: wrap;
+    word-break: keep-all;
+  }
+
+  .header-left .section-subtitle {
+    font-size: 12px;
+    line-height: 1.45;
+    word-break: keep-all;
+  }
+
+  .student-select-card {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .student-picker {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .picker-control {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .student-dropdown,
+  .search-input-wrapper,
+  .student-search-input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .student-summary-pill {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    box-sizing: border-box;
+    border-radius: 10px;
+    padding: 8px 12px;
+  }
+
+  .excel-header-actions {
+    width: 100%;
+    margin-left: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .btn-excel-template,
+  .btn-excel-upload {
+    width: 100%;
+    justify-content: center;
+    box-sizing: border-box;
+    font-size: 12px;
+    padding: 8px 6px;
+    min-height: 38px;
+  }
+
+  .tier-tab-btn {
+    min-width: 102px;
+    padding: 8px 10px;
+  }
+
+  .univ-selector-row {
+    padding: 8px;
+    gap: 6px;
+  }
+
+  .univ-chip-btn {
+    padding: 7px 10px;
+    font-size: 12.5px;
+  }
+
+  .card-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .current-univ-title {
+    font-size: 16px;
+    flex-wrap: wrap;
+    word-break: keep-all;
+  }
+
+  .session-filter-group {
+    flex-wrap: wrap;
+  }
+
+  .toolbar-actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .nav-btn-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .btn-step-univ {
+    width: 100%;
+    text-align: center;
+    min-height: 38px;
+  }
+
+  .btn-save-all {
+    width: 100%;
+    justify-content: center;
+    min-height: 40px;
+  }
+
+  .kbd-hint {
+    display: none;
+  }
+
+  .table-responsive {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .score-input-table th,
+  .score-input-table td {
+    padding: 9px 8px;
+    font-size: 12.5px;
+  }
+
+  .memo-input {
+    min-width: 110px;
+  }
+
+  .card-footer-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .empty-guide-card {
+    padding: 28px 14px;
+  }
+
+  .empty-guide-card p {
+    word-break: keep-all;
+    line-height: 1.5;
+  }
+
+  .modal-backdrop {
+    padding: 10px;
+  }
+
+  .modal-header,
+  .modal-body,
+  .modal-footer {
+    padding: 14px 16px;
+  }
+
+  .modal-footer {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .btn-modal-sub {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .modal-right-btns {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+

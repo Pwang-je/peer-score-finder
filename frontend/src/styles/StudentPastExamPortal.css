@@ -1111,7 +1111,22 @@
   }
 
   .portal-header {
-    padding: 16px;
+    padding: 16px 12px;
+  }
+
+  .portal-title {
+    font-size: 18px;
+    word-break: keep-all;
+  }
+
+  .portal-subtitle {
+    font-size: 12.5px;
+    line-height: 1.5;
+    word-break: keep-all;
+  }
+
+  .identity-card {
+    padding: 12px;
   }
 
   .identity-controls {
@@ -1120,9 +1135,112 @@
     gap: 10px;
   }
 
+  .identity-field {
+    min-width: 0;
+    width: 100%;
+  }
+
   .identity-divider {
     text-align: center;
     padding: 0;
+  }
+
+  .identity-status {
+    word-break: keep-all;
+    line-height: 1.45;
+  }
+
+  .submit-feedback-banner {
+    padding: 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .banner-msg-text {
+    min-width: 0;
+    word-break: keep-all;
+  }
+
+  .banner-right-actions {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-end;
+  }
+
+  .tier-nav-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+  }
+
+  .tier-tab-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 7px 11px;
+  }
+
+  .univ-chip-btn {
+    padding: 6px 10px;
+    font-size: 12.5px;
+  }
+
+  .card-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .toolbar-actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .nav-btn-group {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .btn-step-univ {
+    width: 100%;
+    text-align: center;
+    min-height: 38px;
+  }
+
+  .btn-save-primary {
+    width: 100%;
+    justify-content: center;
+    min-height: 40px;
+  }
+
+  .input-guide-strip {
+    padding: 9px 12px;
+    font-size: 12px;
+    word-break: keep-all;
+  }
+
+  .score-input-table th,
+  .score-input-table td {
+    padding: 8px 6px;
+    font-size: 12px;
+  }
+
+  .td-year {
+    min-width: 70px;
+  }
+
+  .empty-guide-card {
+    padding: 28px 14px;
+  }
+
+  .empty-guide-card p {
+    word-break: keep-all;
+    line-height: 1.5;
   }
 
   .floating-submit-bar {
@@ -1140,4 +1258,21 @@
     flex: 1;
     justify-content: center;
   }
+
+  .confirm-item-row {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .modal-footer {
+    flex-direction: column-reverse;
+    gap: 8px;
+  }
+
+  .btn-modal-cancel,
+  .btn-modal-confirm {
+    width: 100%;
+    justify-content: center;
+  }
 }
+
