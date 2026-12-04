@@ -215,7 +215,8 @@
                 :key="univ"
                 :class="['matrix-cell', {
                   'cell-applied': !!row.appsByUniv[univ],
-                  'cell-empty-add': !row.appsByUniv[univ],
+                  'cell-not-applied': !row.appsByUniv[univ] && isNotApplied(row.student_name, univ),
+                  'cell-empty-add': !row.appsByUniv[univ] && !isNotApplied(row.student_name, univ),
                   'cell-editing': majorEditor.open && majorEditor.studentName === row.student_name && majorEditor.univ === univ,
                   'cell-enrolled': row.appsByUniv[univ] && row.appsByUniv[univ].is_enrolled,
                   'cell-stage1-pass': row.appsByUniv[univ] && getUnifiedStatus(row.appsByUniv[univ]) === '1차합',
@@ -271,19 +272,52 @@
                   </button>
                 </div>
 
-                <!-- 미지원 학교: 클릭하여 원서 빠른 추가 -->
-                <button
-                  v-else
-                  type="button"
-                  class="matrix-add-btn"
-                  :title="`${row.student_name} - ${univ} 원서 추가`"
-                  @click.stop="openMajorEditor($event, { mode: 'add', studentName: row.student_name, univ, studentDepartment: row.department })"
-                >
+                <!-- 지원안함으로 표시된 학교 -->
+                <div v-else-if="isNotApplied(row.student_name, univ)" class="matrix-not-applied-box">
+                  <button
+                    type="button"
+                    class="matrix-not-applied-pill"
+                    :title="`${row.student_name} · ${univ} 지원안함 (클릭하여 해제)`"
+                    @click.stop="toggleNotApplied(row.student_name, univ, false)"
+                  >
+                    <span class="not-applied-label">지원안함</span>
+                    <span class="not-applied-undo-hint">해제</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="matrix-not-applied-add-btn"
+                    :title="`${row.student_name} - ${univ} 원서 추가`"
+                    aria-label="원서 추가"
+                    @click.stop="openMajorEditor($event, { mode: 'add', studentName: row.student_name, univ, studentDepartment: row.department })"
+                  >
+                    <Plus :size="11" :stroke-width="2.4" />
+                  </button>
+                </div>
+
+                <!-- 미입력 학교: + 추가 또는 X 지원안함 선택 -->
+                <div v-else class="matrix-empty-cell">
                   <span class="matrix-empty-dash">-</span>
-                  <span class="matrix-add-hint">
-                    <Plus :size="11" :stroke-width="2.4" /> 추가
-                  </span>
-                </button>
+                  <div class="matrix-empty-actions">
+                    <button
+                      type="button"
+                      class="matrix-quick-add-btn"
+                      :title="`${row.student_name} - ${univ} 원서 추가`"
+                      @click.stop="openMajorEditor($event, { mode: 'add', studentName: row.student_name, univ, studentDepartment: row.department })"
+                    >
+                      <Plus :size="11" :stroke-width="2.4" />
+                      <span>추가</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="matrix-quick-skip-btn"
+                      :title="`${row.student_name} · ${univ} 지원안함 표시`"
+                      aria-label="지원안함"
+                      @click.stop="toggleNotApplied(row.student_name, univ, true)"
+                    >
+                      <X :size="11" :stroke-width="2.5" />
+                    </button>
+                  </div>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -570,14 +604,26 @@
         </button>
       </div>
 
-      <!-- 하단 푸터: 미모집 포함 토글 + 삭제 -->
+      <!-- 하단 푸터: 미모집 포함 토글 + 삭제 / 지원안함 -->
       <div class="major-popover-footer">
         <label class="major-closed-toggle">
           <input type="checkbox" v-model="majorEditor.showClosed" />
           <span>미모집(0명) 포함</span>
         </label>
 
-        <div v-if="majorEditor.mode === 'edit' && majorEditor.app" class="major-popover-delete-wrap">
+        <div v-if="majorEditor.mode === 'add'" class="major-popover-delete-wrap">
+          <button
+            type="button"
+            class="major-skip-btn"
+            :disabled="majorEditor.saving"
+            @click="markNotAppliedFromEditor"
+          >
+            <X :size="12" :stroke-width="2.4" />
+            <span>지원안함</span>
+          </button>
+        </div>
+
+        <div v-else-if="majorEditor.mode === 'edit' && majorEditor.app" class="major-popover-delete-wrap">
           <button
             v-if="!majorEditor.confirmDelete"
             type="button"
@@ -678,6 +724,7 @@ export default {
       },
       students: [],
       applications: [],
+      notAppliedList: [],
       expandedStudents: {},
       univMajorsCache: {},
       applyTypeOptions: ['학사', '일반', '특성화', '농어촌', '기회균형', '재직자'],
@@ -813,12 +860,27 @@ export default {
       return this.stats.unique_students || 0;
     },
 
+    notAppliedKeySet() {
+      const s = new Set();
+      (this.notAppliedList || []).forEach(item => {
+        if (item && item.student_name && item.univ) {
+          s.add(`${item.student_name}|||${item.univ}`);
+        }
+      });
+      return s;
+    },
+
     // 🌟 [매트릭스 빠른 표] 가로 열: 학생들이 실제 지원한 대학 목록 (선호 순위 순 정렬)
     matrixUnivHeaders() {
       const set = new Set();
       this.filteredApplications.forEach(a => {
         if (a.univ) set.add(a.univ);
       });
+      if (this.filterStage1 === 'ALL' && this.filterFinal === 'ALL' && !this.searchKeyword.trim()) {
+        (this.notAppliedList || []).forEach(item => {
+          if (item && item.univ) set.add(item.univ);
+        });
+      }
       if (set.size === 0 && this.applications.length > 0) {
         this.applications.forEach(a => {
           if (a.univ) set.add(a.univ);
@@ -1157,13 +1219,18 @@ export default {
             throw err;
           }
         } else if (this.majorEditor.mode === 'add') {
+          const targetStudent = this.majorEditor.studentName;
+          const targetUniv = this.majorEditor.univ;
           const res = await axios.post(`${API_BASE_URL}/api/applications`, {
-            student_name: this.majorEditor.studentName,
-            univ: this.majorEditor.univ,
+            student_name: targetStudent,
+            univ: targetUniv,
             major: item.major,
             memo: '적정',
             apply_type: selectedType
           });
+          this.notAppliedList = (this.notAppliedList || []).filter(
+            na => !(na.student_name === targetStudent && na.univ === targetUniv)
+          );
           const created = res.data?.application;
           if (created) {
             const idx = this.applications.findIndex(a => a.id === created.id);
@@ -1176,12 +1243,56 @@ export default {
           } else {
             await this.loadData();
           }
-          this.showToast(`${this.majorEditor.studentName} · ${this.majorEditor.univ} ${item.major} 추가됨`);
+          this.showToast(`${targetStudent} · ${targetUniv} ${item.major} 추가됨`);
           this.closeMajorEditor();
         }
       } catch (err) {
         console.error('학과 저장 실패:', err);
         alert('학과 저장에 실패했습니다. 다시 시도해 주세요.');
+      } finally {
+        this.majorEditor.saving = false;
+      }
+    },
+
+    isNotApplied(studentName, univ) {
+      if (!studentName || !univ) return false;
+      return this.notAppliedKeySet.has(`${studentName}|||${univ}`);
+    },
+
+    async toggleNotApplied(studentName, univ, nextState) {
+      if (!studentName || !univ) return;
+      const prevList = [...(this.notAppliedList || [])];
+      if (nextState) {
+        if (!this.isNotApplied(studentName, univ)) {
+          this.notAppliedList = [...prevList, { student_name: studentName, univ }];
+        }
+      } else {
+        this.notAppliedList = prevList.filter(
+          na => !(na.student_name === studentName && na.univ === univ)
+        );
+      }
+      try {
+        await axios.post(`${API_BASE_URL}/api/applications/not-applied`, {
+          student_name: studentName,
+          univ,
+          not_applied: Boolean(nextState)
+        });
+        this.showToast(`${studentName} · ${univ} ${nextState ? '지원안함 표시' : '지원안함 해제'}`);
+      } catch (err) {
+        this.notAppliedList = prevList;
+        console.error('지원안함 저장 실패:', err);
+        alert('지원안함 상태 저장에 실패했습니다. 다시 시도해 주세요.');
+      }
+    },
+
+    async markNotAppliedFromEditor() {
+      const targetStudent = this.majorEditor.studentName;
+      const targetUniv = this.majorEditor.univ;
+      if (!targetStudent || !targetUniv || this.majorEditor.saving) return;
+      this.majorEditor.saving = true;
+      try {
+        await this.toggleNotApplied(targetStudent, targetUniv, true);
+        this.closeMajorEditor();
       } finally {
         this.majorEditor.saving = false;
       }
@@ -1217,6 +1328,7 @@ export default {
           this.stats = res.data.stats || this.stats;
           this.students = res.data.students || [];
           this.applications = res.data.applications || [];
+          this.notAppliedList = res.data.not_applied || [];
         }
       } catch (err) {
         console.error('결과 현황판 로드 오류:', err);

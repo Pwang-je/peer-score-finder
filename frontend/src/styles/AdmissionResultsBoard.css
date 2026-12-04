@@ -926,39 +926,146 @@ th.matrix-sticky-dept {
   opacity: 1;
 }
 
-.matrix-add-btn {
+/* 빈 칸 (+ 추가 / X 지원안함) 및 지원안함 배지 */
+.matrix-cell.cell-not-applied {
+  background: #f8fafc !important;
+}
+
+.matrix-empty-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  width: 100%;
+}
+
+.matrix-empty-actions {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.matrix-empty-cell:hover .matrix-empty-dash,
+.matrix-empty-cell:focus-within .matrix-empty-dash {
+  display: none;
+}
+
+.matrix-empty-cell:hover .matrix-empty-actions,
+.matrix-empty-cell:focus-within .matrix-empty-actions {
+  display: inline-flex;
+}
+
+.matrix-quick-add-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  min-height: 36px;
-  border: 1px dashed transparent;
-  border-radius: 6px;
-  background: transparent;
-  cursor: pointer;
-  transition: all 0.14s ease;
-}
-
-.matrix-add-btn .matrix-add-hint {
-  display: none;
-  align-items: center;
   gap: 2px;
+  height: 24px;
+  padding: 0 7px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #475569;
   font-size: 11px;
   font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.matrix-quick-add-btn:hover {
+  background: #f1f5f9;
+  border-style: solid;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.matrix-quick-skip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #94a3b8;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.matrix-quick-skip-btn:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
   color: #475569;
 }
 
-.matrix-add-btn:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
+.matrix-not-applied-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 36px;
 }
 
-.matrix-add-btn:hover .matrix-empty-dash {
+.matrix-not-applied-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  background: #f1f5f9;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.matrix-not-applied-pill .not-applied-undo-hint {
   display: none;
 }
 
-.matrix-add-btn:hover .matrix-add-hint {
+.matrix-not-applied-pill:hover {
+  background: #e2e8f0;
+  border-color: #94a3b8;
+  color: #334155;
+}
+
+.matrix-not-applied-pill:hover .not-applied-label {
+  display: none;
+}
+
+.matrix-not-applied-pill:hover .not-applied-undo-hint {
+  display: inline;
+}
+
+.matrix-not-applied-add-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 24px;
+  padding: 0;
+  border: 1px dashed #cbd5e1;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.matrix-not-applied-box:hover .matrix-not-applied-add-btn,
+.matrix-not-applied-box:focus-within .matrix-not-applied-add-btn {
   display: inline-flex;
+}
+
+.matrix-not-applied-add-btn:hover {
+  background: #f8fafc;
+  border-style: solid;
+  color: #0f172a;
 }
 
 .grouped-major-btn {
@@ -1369,6 +1476,26 @@ th.matrix-sticky-dept {
   align-items: center;
 }
 
+.major-skip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #475569;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.major-skip-btn:hover:not(:disabled) {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
 .major-delete-btn {
   display: inline-flex;
   align-items: center;
@@ -1624,4 +1751,19 @@ th.matrix-sticky-dept {
     text-align: center;
   }
 }
+
+@media (hover: none), (max-width: 768px) {
+  .matrix-empty-cell .matrix-empty-dash {
+    display: none;
+  }
+
+  .matrix-empty-cell .matrix-empty-actions {
+    display: inline-flex;
+  }
+
+  .matrix-not-applied-box .matrix-not-applied-add-btn {
+    display: inline-flex;
+  }
+}
+
 

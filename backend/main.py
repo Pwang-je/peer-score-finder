@@ -1238,6 +1238,18 @@ def ensure_application_tables():
         except Exception:
             pass
 
+    cursor.execute("""
+                   CREATE TABLE IF NOT EXISTS student_not_applied
+                   (
+                       id INT AUTO_INCREMENT PRIMARY KEY,
+                       year INT NOT NULL DEFAULT 2026,
+                       student_name VARCHAR(50) NOT NULL,
+                       univ VARCHAR(50) NOT NULL,
+                       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                       UNIQUE KEY uq_not_applied (year, student_name, univ)
+                   );
+                   """)
+
     conn.commit()
     cursor.close()
     conn.close()
@@ -2493,6 +2505,10 @@ def add_application(app_data: ApplicationCreate):
             app_data.memo,
             resolved_apply_type
         ))
+        cursor.execute("""
+            DELETE FROM student_not_applied
+            WHERE year = 2026 AND student_name = %s AND univ = %s
+        """, (app_data.student_name, app_data.univ))
         conn.commit()
 
         cursor.execute("""
@@ -2681,6 +2697,15 @@ def get_applications_results_board():
     # 지원 학생 수 및 전체 듀이카 학생 수
     unique_students = len(set(a['student_name'] for a in applications))
 
+    # 5) 미지원(지원안함 X 표시) 셀 목록 조회
+    cursor.execute("""
+        SELECT student_name, univ
+        FROM student_not_applied
+        WHERE year = 2026
+        ORDER BY student_name ASC, univ ASC
+    """)
+    not_applied_rows = cursor.fetchall() or []
+
     cursor.close()
     conn.close()
 
@@ -2697,7 +2722,55 @@ def get_applications_results_board():
             "enrolled": enrolled_cnt
         },
         "students": students,
-        "applications": applications
+        "applications": applications,
+        "not_applied": not_applied_rows
+    }
+
+
+class NotAppliedToggle(BaseModel):
+    student_name: str
+    univ: str
+    not_applied: bool = True
+
+
+@app.post("/api/applications/not-applied")
+def set_application_not_applied(payload: NotAppliedToggle):
+    """전체 빠른 표에서 특정 (학생, 대학) 칸을 '지원안함' 상태로 저장 또는 해제"""
+    student_name = (payload.student_name or "").strip()
+    univ = (payload.univ or "").strip()
+    if not student_name or not univ:
+        raise HTTPException(status_code=400, detail="학생명과 대학명이 필요합니다.")
+
+    conn = get_db_connection()
+    cursor = conn.cursor(pymysql.cursors.DictCursor)
+    try:
+        if payload.not_applied:
+            cursor.execute("""
+                SELECT id FROM student_applications
+                WHERE year = 2026 AND student_name = %s AND univ = %s
+                LIMIT 1
+            """, (student_name, univ))
+            if cursor.fetchone():
+                raise HTTPException(status_code=400, detail="이미 지원 원서가 등록된 대학입니다. 원서 삭제 후 지원안함 표시가 가능합니다.")
+            cursor.execute("""
+                INSERT IGNORE INTO student_not_applied (year, student_name, univ)
+                VALUES (2026, %s, %s)
+            """, (student_name, univ))
+        else:
+            cursor.execute("""
+                DELETE FROM student_not_applied
+                WHERE year = 2026 AND student_name = %s AND univ = %s
+            """, (student_name, univ))
+        conn.commit()
+    finally:
+        cursor.close()
+        conn.close()
+
+    return {
+        "status": "success",
+        "student_name": student_name,
+        "univ": univ,
+        "not_applied": bool(payload.not_applied)
     }
 
 
