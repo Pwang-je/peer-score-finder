@@ -141,6 +141,7 @@
 .filter-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
   padding: 6px 12px;
   font-size: 12px;
@@ -4416,6 +4417,7 @@
     width: 100%;
   }
 
+  .quota-status-filters,
   .dept-filters {
     width: 100%;
     display: flex;
@@ -4424,8 +4426,9 @@
 
   .filter-btn {
     flex: 1;
+    justify-content: center;
     text-align: center;
-    padding: 7px 0;
+    padding: 7px 6px;
     font-size: 12px;
   }
 
@@ -6678,6 +6681,8 @@
   .student-select {
     flex: 1;
     min-width: 140px;
+    text-align: center;
+    text-align-last: center;
   }
 
   .student-bar-right-badges {
@@ -6947,6 +6952,22 @@
     display: none;
   }
 
+  .split-slot.up-slot.has-card .card-main-content {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .split-slot.up-slot.has-card .card-top-row,
+  .split-slot.up-slot.has-card .card-major-row {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .split-slot.up-slot.has-card .card-major-name,
+  .split-slot.up-slot.has-card .card-meta-row {
+    text-align: left;
+  }
+
   .split-slot.up-slot.has-card .card-top-row::before {
     content: '↑ 상향';
     display: inline-flex;
@@ -6961,8 +6982,25 @@
     flex-shrink: 0;
   }
 
+  .split-slot.down-slot.has-card .card-main-content {
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .split-slot.down-slot.has-card .card-top-row,
+  .split-slot.down-slot.has-card .card-major-row {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .split-slot.down-slot.has-card .card-major-name,
+  .split-slot.down-slot.has-card .card-meta-row {
+    text-align: right;
+  }
+
   .split-slot.down-slot.has-card .card-top-row::before {
     content: '↓ 하향';
+    order: 10;
     display: inline-flex;
     align-items: center;
     padding: 1px 6px;
