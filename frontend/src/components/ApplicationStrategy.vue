@@ -1026,6 +1026,11 @@
                     <div class="tab1-major-cell">
                       <span>{{ dept.major }}</span>
                       <span
+                        v-if="getKauIntegratedSubMajors(dept.univ, dept.major)"
+                        class="tab1-sub-tag"
+                        title="단과대학 통합선발 모집단위 (입학 후 전공 선택)"
+                      >단과대 통합</span>
+                      <span
                         v-if="dept.sub_group"
                         class="tab1-sub-tag"
                         :title="`${dept.sub_group} 내 통합 모집 (정원 합산 1회)`"
@@ -1040,6 +1045,12 @@
                         class="tab1-tg-excluded-tag"
                         :title="`${section.trackGroupName}(유형2) 통합선발 미포함 (개별전형만 선발)`"
                       >{{ dept.worker > 0 && !dept.gen && !dept.bac ? '재직자(계열제외)' : '개별선발(계열제외)' }}</span>
+                    </div>
+                    <div
+                      v-if="getKauIntegratedSubMajors(dept.univ, dept.major)"
+                      class="tab1-kau-submajors"
+                    >
+                      {{ getKauIntegratedSubMajors(dept.univ, dept.major) }}
                     </div>
                   </td>
                   <td class="text-center" :class="{ 'highlight-bac': (dept.bac > 0 && dept.bac <= 2) || (!isKyonggiCollegeBacSubMajor(dept) && dept.is_bachelor_group) }">
@@ -1428,7 +1439,12 @@
               <div class="result-left">
                 <span class="result-univ-tag">{{ d.univ }}</span>
                 <span :class="['dept-pill', getDeptPillClass(d.dept)]">{{ d.dept }}</span>
-                <strong class="result-major-title">{{ d.major }}</strong>
+                <strong class="result-major-title" :title="getKauIntegratedSubMajors(d.univ, d.major) || d.major">{{ d.major }}</strong>
+                <span
+                  v-if="getKauIntegratedSubMajors(d.univ, d.major)"
+                  class="sub-group-chip"
+                  :title="`${d.major} 통합 모집: ${getKauIntegratedSubMajors(d.univ, d.major)}`"
+                >단과대 통합</span>
                 <span
                   v-if="d.sub_group"
                   class="sub-group-chip"
@@ -2246,34 +2262,50 @@
                   >
                     <div class="major-left">
                       <span :class="['dept-pill', getDeptPillClass(d.dept)]">{{ d.dept }}</span>
-                      <span class="major-title" :title="d.major">{{ d.major }}</span>
-                      <span
-                        v-if="d.sub_group"
-                        class="sub-group-chip"
-                        :title="`${d.sub_group} 내 통합 모집 (정원 합산 1회)`"
-                      >학부통합</span>
-                      <span
-                        v-if="d.track_group && !d.gen && !d.bac && !d.rural && !d.spe && !d.worker"
-                        class="track-only-chip"
-                        :title="`${d.track_group}(유형2) 통합선발 전용 학과`"
-                      >계열전용</span>
-                      <span
-                        v-if="section.trackGroupName && !d.track_group"
-                        class="tg-excluded-chip"
-                        :title="`${section.trackGroupName}(유형2) 통합선발 미포함 (개별전형만 선발)`"
-                      >{{ d.worker > 0 && !d.gen && !d.bac ? '재직자' : '계열제외' }}</span>
-                      <span
-                        v-if="getCombinedApplicants(d).length > 0"
-                        class="major-applicant-pill"
-                        :title="getMajorApplicantTooltip(d)"
-                      >{{ getCombinedApplicants(d).length }}명</span>
-                      <span
-                        v-if="stealthPlacementMode === 2 && getPlacementRank(d.univ, d.major, d.dept, placementApplyType)"
-                        class="placement-rank-pill"
-                        :title="getPlacementTooltip(getPlacementRank(d.univ, d.major, d.dept, placementApplyType))"
-                      >
-                        {{ getPlacementRank(d.univ, d.major, d.dept, placementApplyType).rank_order }}위
-                      </span>
+                      <div class="major-title-stack">
+                        <div class="major-title-row">
+                          <span class="major-title" :title="d.major">{{ d.major }}</span>
+                          <span
+                            v-if="getKauIntegratedSubMajors(d.univ, d.major)"
+                            class="sub-group-chip"
+                            :title="`${d.major} 통합 모집: ${getKauIntegratedSubMajors(d.univ, d.major)}`"
+                          >단과대 통합</span>
+                          <span
+                            v-if="d.sub_group"
+                            class="sub-group-chip"
+                            :title="`${d.sub_group} 내 통합 모집 (정원 합산 1회)`"
+                          >학부통합</span>
+                          <span
+                            v-if="d.track_group && !d.gen && !d.bac && !d.rural && !d.spe && !d.worker"
+                            class="track-only-chip"
+                            :title="`${d.track_group}(유형2) 통합선발 전용 학과`"
+                          >계열전용</span>
+                          <span
+                            v-if="section.trackGroupName && !d.track_group"
+                            class="tg-excluded-chip"
+                            :title="`${section.trackGroupName}(유형2) 통합선발 미포함 (개별전형만 선발)`"
+                          >{{ d.worker > 0 && !d.gen && !d.bac ? '재직자' : '계열제외' }}</span>
+                          <span
+                            v-if="getCombinedApplicants(d).length > 0"
+                            class="major-applicant-pill"
+                            :title="getMajorApplicantTooltip(d)"
+                          >{{ getCombinedApplicants(d).length }}명</span>
+                          <span
+                            v-if="stealthPlacementMode === 2 && getPlacementRank(d.univ, d.major, d.dept, placementApplyType)"
+                            class="placement-rank-pill"
+                            :title="getPlacementTooltip(getPlacementRank(d.univ, d.major, d.dept, placementApplyType))"
+                          >
+                            {{ getPlacementRank(d.univ, d.major, d.dept, placementApplyType).rank_order }}위
+                          </span>
+                        </div>
+                        <div
+                          v-if="getKauIntegratedSubMajors(d.univ, d.major)"
+                          class="kau-submajors-subline"
+                          :title="getKauIntegratedSubMajors(d.univ, d.major)"
+                        >
+                          {{ getKauIntegratedSubMajors(d.univ, d.major) }}
+                        </div>
+                      </div>
                     </div>
 
                     <div :class="['major-right', { 'extra-cols': currentUnivHasExtraQuotas }]">
@@ -3334,6 +3366,17 @@ const selectedUniv = ref('가천대학교')
 const deptFilter = ref('ALL')
 const departmentRows = ref([])
 
+const KAU_INTEGRATED_SUBMAJORS = {
+  '공과대학': '우주공학전공 · 항공공학전공 · 기계공학전공 · 항공MRO전공 · 우주항공 신소재전공 · 반도체 신소재전공',
+  'AI융합대학': '인공지능전공 · 컴퓨터공학전공 · 반도체시스템전공 · 전자 및 항공전자전공 · AI융합 ICT전공',
+  '항공·경영대학': '항공교통전공 · 물류전공 · 경영전공 · 항공경영전공'
+}
+
+function getKauIntegratedSubMajors(univ, major) {
+  if (!univ || !univ.includes('항공') || !major) return ''
+  return KAU_INTEGRATED_SUBMAJORS[major] || ''
+}
+
 function getCombinedApplicants(dept) {
   if (!dept) return []
   const direct = Array.isArray(dept.applicants) ? dept.applicants : []
@@ -4177,7 +4220,8 @@ const filteredFormMajors = computed(() => {
     if (d.is_closed) return false
     if (d.college === '계열(유형2) 통합선발') return false
     const matchDept = formDeptFilter.value === 'ALL' || d.dept === formDeptFilter.value
-    const matchKw = !kw || d.major.toLowerCase().includes(kw) || (d.track_group && d.track_group.toLowerCase().includes(kw))
+    const kauSub = getKauIntegratedSubMajors(d.univ, d.major).toLowerCase()
+    const matchKw = !kw || d.major.toLowerCase().includes(kw) || (d.track_group && d.track_group.toLowerCase().includes(kw)) || (kauSub && kauSub.includes(kw))
     return matchDept && matchKw
   })
 

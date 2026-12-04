@@ -1972,11 +1972,55 @@ def search_global_majors(keyword: str = "", dept: str = "ALL"):
     cursor.execute(kyonggi_col_query, tuple(kyonggi_col_params))
     kyonggi_col_rows = cursor.fetchall()
 
+    # 한국항공대학교 단과대 통합모집 세부전공 키워드 매칭 (예: '기계', '컴퓨터', '경영' 검색 시 해당 단과대 통합 모집단위 포함)
+    kau_submajor_map = {
+        "공과대학": ["우주공학전공", "항공공학전공", "기계공학전공", "항공MRO전공", "우주항공 신소재전공", "반도체 신소재전공"],
+        "AI융합대학": ["인공지능전공", "컴퓨터공학전공", "반도체시스템전공", "전자 및 항공전자전공", "AI융합 ICT전공"],
+        "항공·경영대학": ["항공교통전공", "물류전공", "경영전공", "항공경영전공"],
+    }
+    kw_lower = kw.lower()
+    matched_kau_colleges = [
+        col_name
+        for col_name, sub_list in kau_submajor_map.items()
+        if any(kw_lower in sm.lower() for sm in sub_list)
+    ]
+    existing_ids = {r["id"] for r in rows}
+    if matched_kau_colleges:
+        placeholders = ", ".join(["%s"] * len(matched_kau_colleges))
+        kau_query = f"""
+            SELECT 
+                id, univ, department AS dept, major, 
+                COALESCE(general_quota, 0) AS gen, 
+                COALESCE(bachelor_quota, 0) AS bac,
+                COALESCE(specialized_quota, 0) AS spe,
+                COALESCE(rural_quota, 0) AS rural,
+                COALESCE(opportunity_quota, 0) AS opp,
+                COALESCE(worker_quota, 0) AS worker,
+                college,
+                COALESCE(track_group, '') AS track_group,
+                COALESCE(sub_group, '') AS sub_group,
+                COALESCE(bachelor_group_quota, 0) AS bachelor_group_quota,
+                COALESCE(general_group_quota, 0) AS general_group_quota,
+                COALESCE(rural_group_quota, 0) AS rural_group_quota,
+                COALESCE(specialized_group_quota, 0) AS specialized_group_quota
+            FROM recruit_quota
+            WHERE year = 2026 AND univ = '한국항공대학교' AND major IN ({placeholders})
+        """
+        kau_params = list(matched_kau_colleges)
+        if dept and dept != "ALL":
+            kau_query += " AND department = %s"
+            kau_params.append(dept)
+        cursor.execute(kau_query, tuple(kau_params))
+        for kr in cursor.fetchall():
+            if kr["id"] not in existing_ids:
+                rows.append(kr)
+                existing_ids.add(kr["id"])
+
     # 과거 합격생 수 집계
     cursor.execute("""
         SELECT univ, major, COUNT(DISTINCT student_name, year) AS pass_cnt
         FROM peer_data
-        WHERE year IN (2024, 2025) AND major LIKE %s
+        WHERE year IN (2024, 2025) AND (major LIKE %s OR univ = '한국항공대학교')
         GROUP BY univ, major
     """, (f"%{kw}%",))
     past_rows = cursor.fetchall()

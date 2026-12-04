@@ -603,5 +603,3 @@ SELECT
 FROM student_past_exam_scores
 WHERE student_past_exam_scores.student_name = '하승민' AND student_past_exam_scores.univ = '명지대';
 
-
-

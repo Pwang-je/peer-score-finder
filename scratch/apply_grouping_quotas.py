@@ -76,27 +76,13 @@ try:
         print("Updated Catholic University quotas and student application.")
 
         # =====================================================================
-        # 2. 한국항공대학교 (Korea Aerospace University)
+        # 2. 한국항공대학교 (Korea Aerospace University) - 단과대 통합모집
         # =====================================================================
         aerospace_data = [
-            # 공과대학 (일반 31, 학사 4 통합선발)
-            {"major": "우주공학전공", "dept": "자연", "college": "공과대학", "gen": 0, "bac": 0, "gen_group": 31, "bac_group": 4, "rural": 0, "spe": 0},
-            {"major": "항공공학전공", "dept": "자연", "college": "공과대학", "gen": 0, "bac": 0, "gen_group": 31, "bac_group": 4, "rural": 0, "spe": 0},
-            {"major": "기계공학전공", "dept": "자연", "college": "공과대학", "gen": 0, "bac": 0, "gen_group": 31, "bac_group": 4, "rural": 0, "spe": 0},
-            {"major": "항공MRO전공", "dept": "자연", "college": "공과대학", "gen": 0, "bac": 0, "gen_group": 31, "bac_group": 4, "rural": 0, "spe": 0},
-            {"major": "우주항공 신소재전공", "dept": "자연", "college": "공과대학", "gen": 0, "bac": 0, "gen_group": 31, "bac_group": 4, "rural": 0, "spe": 0},
-            {"major": "반도체 신소재전공", "dept": "자연", "college": "공과대학", "gen": 0, "bac": 0, "gen_group": 31, "bac_group": 4, "rural": 0, "spe": 0},
-            # AI융합대학 (일반 22, 학사 5 통합선발, 재외국민 1)
-            {"major": "인공지능전공", "dept": "자연", "college": "AI융합대학", "gen": 0, "bac": 0, "gen_group": 22, "bac_group": 5, "rural": 0, "spe": 0},
-            {"major": "컴퓨터공학전공", "dept": "자연", "college": "AI융합대학", "gen": 0, "bac": 0, "gen_group": 22, "bac_group": 5, "rural": 0, "spe": 0},
-            {"major": "반도체시스템전공", "dept": "자연", "college": "AI융합대학", "gen": 0, "bac": 0, "gen_group": 22, "bac_group": 5, "rural": 0, "spe": 0},
-            {"major": "전자 및 항공전자전공", "dept": "자연", "college": "AI융합대학", "gen": 0, "bac": 0, "gen_group": 22, "bac_group": 5, "rural": 0, "spe": 0},
-            {"major": "AI융합 ICT전공", "dept": "자연", "college": "AI융합대학", "gen": 0, "bac": 0, "gen_group": 22, "bac_group": 5, "rural": 0, "spe": 0},
-            # 항공·경영대학 (일반 13, 학사 5 통합선발)
-            {"major": "항공교통전공", "dept": "인문", "college": "항공·경영대학", "gen": 0, "bac": 0, "gen_group": 13, "bac_group": 5, "rural": 0, "spe": 0},
-            {"major": "물류전공", "dept": "인문", "college": "항공·경영대학", "gen": 0, "bac": 0, "gen_group": 13, "bac_group": 5, "rural": 0, "spe": 0},
-            {"major": "경영전공", "dept": "인문", "college": "항공·경영대학", "gen": 0, "bac": 0, "gen_group": 13, "bac_group": 5, "rural": 0, "spe": 0},
-            {"major": "항공경영전공", "dept": "인문", "college": "항공·경영대학", "gen": 0, "bac": 0, "gen_group": 13, "bac_group": 5, "rural": 0, "spe": 0},
+            # 단과대 통합 모집단위 (일반/학사/특별전형 통합 선발)
+            {"major": "공과대학", "dept": "자연", "college": None, "gen": 31, "bac": 4, "gen_group": 0, "bac_group": 0, "rural": 0, "spe": 0},
+            {"major": "AI융합대학", "dept": "자연", "college": None, "gen": 22, "bac": 5, "gen_group": 0, "bac_group": 0, "rural": 0, "spe": 1},
+            {"major": "항공·경영대학", "dept": "인문", "college": None, "gen": 13, "bac": 5, "gen_group": 0, "bac_group": 0, "rural": 1, "spe": 0},
             # 단독 모집단위
             {"major": "스마트드론공학과", "dept": "자연", "college": None, "gen": 5, "bac": 1, "gen_group": 0, "bac_group": 0, "rural": 0, "spe": 0},
             {"major": "AI자율주행시스템공학과", "dept": "자연", "college": None, "gen": 1, "bac": 1, "gen_group": 0, "bac_group": 0, "rural": 0, "spe": 0},

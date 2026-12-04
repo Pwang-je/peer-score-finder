@@ -773,9 +773,16 @@ export default {
       }
       const kw = (this.majorEditor.search || '').trim().toLowerCase();
       if (kw) {
+        const isKau = (this.majorEditor.univ || '').includes('항공');
+        const kauSubMap = isKau ? {
+          '공과대학': '우주공학전공 항공공학전공 기계공학전공 항공mro전공 우주항공 신소재전공 반도체 신소재전공',
+          'AI융합대학': '인공지능전공 컴퓨터공학전공 반도체시스템전공 전자 및 항공전자전공 ai융합 ict전공',
+          '항공·경영대학': '항공교통전공 물류전공 경영전공 항공경영전공'
+        } : {};
         list = list.filter(m =>
           (m.major && m.major.toLowerCase().includes(kw)) ||
-          (m.college && m.college.toLowerCase().includes(kw))
+          (m.college && m.college.toLowerCase().includes(kw)) ||
+          (isKau && kauSubMap[m.major] && kauSubMap[m.major].includes(kw))
         );
       }
       return list;
