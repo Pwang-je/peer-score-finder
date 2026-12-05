@@ -375,9 +375,13 @@ def check_student_is_natural(student_name: str, conn=None) -> bool:
             WHERE year = 2026 AND student_name = %s
         """, (student_name,))
         p_rows = cursor.fetchall()
+        has_explicit_humanities = False
         for r in p_rows:
-            if '자연' in str(r.get('department') or ''):
+            dept_val = str(r.get('department') or '')
+            if '자연' in dept_val:
                 return True
+            if '인문' in dept_val:
+                has_explicit_humanities = True
             m_val = r.get('math_total')
             if m_val is not None and str(m_val).strip() not in ['', 'None', 'nan', 'null', '-', '0']:
                 try:
@@ -405,12 +409,17 @@ def check_student_is_natural(student_name: str, conn=None) -> bool:
                 except ValueError:
                     pass
 
-        # 3) 지원 원서 학과의 모집요강 계열 확인
+        # peer_data에 인문계열이 명시되어 있고 수학 성적/기출 응시 이력이 없다면,
+        # 영어전형·교차지원 자연계 학과 지원만으로 자연계열로 오판하지 않는다.
+        if has_explicit_humanities:
+            return False
+
+        # 3) 지원 원서 학과의 모집요강 계열 확인 (peer_data에 계열 정보가 없을 때 보조 판정)
         cursor.execute("""
             SELECT q.department
             FROM student_applications a
-            INNER JOIN recruit_quota q ON a.univ = q.univ AND a.major = q.major
-            WHERE a.student_name = %s
+            INNER JOIN recruit_quota q ON a.year = q.year AND a.univ = q.univ AND a.major = q.major
+            WHERE a.year = 2026 AND a.student_name = %s
         """, (student_name,))
         app_rows = cursor.fetchall()
         for r in app_rows:
@@ -502,10 +511,13 @@ def get_student_score(student_name: str, month: int):
                 "is_natural": is_natural
             }
         else:
+            is_natural = has_math_history or is_dept_natural
+            if not is_natural:
+                is_natural = check_student_is_natural(student_name, conn)
             return {
                 "status": "empty",
                 "message": f"{student_name} 학생은 {month}월 데이터가 없습니다.",
-                "is_natural": has_math_history or is_dept_natural
+                "is_natural": is_natural
             }
     except Exception as e:
         print("get-student-score 에러:", e)
