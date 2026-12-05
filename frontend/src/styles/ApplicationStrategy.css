@@ -353,6 +353,12 @@
   padding: 1px 6px;
   border-radius: 12px;
 }
+.mobile-majors-toggle-hint {
+  display: none;
+}
+.mobile-tier-badge-row {
+  display: none;
+}
 .label-right-cols {
   display: flex;
   align-items: center;
@@ -4416,9 +4422,11 @@
 
   .tab-btn {
     flex: 1;
+    justify-content: center;
     text-align: center;
     padding: 9px 8px;
     font-size: 13px;
+    white-space: nowrap;
   }
 
   /* 탭 1: 빠른 대학 선택 */
@@ -6963,7 +6971,43 @@
     padding-top: 7px;
   }
 
-  /* 우측 패널: 상향/하향 원서 매트릭스 (모바일 1열 스택 + 방향 뱃지) */
+  /* 모바일 전용: 선발 학과 아코디언 헤더 & 초기 접힘 */
+  .form-major-section-label {
+    cursor: pointer;
+    user-select: none;
+    min-height: 40px;
+    padding: 9px 12px;
+    transition: background-color 150ms ease, border-color 150ms ease;
+  }
+
+  .form-major-section-label:active {
+    background: #f1f5f9;
+  }
+
+  .mobile-majors-toggle-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #475569;
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+
+  .mobile-majors-toggle-hint .arrow {
+    font-size: 10px;
+    color: #64748b;
+  }
+
+  .major-filter-row.mobile-majors-collapsed,
+  .stealth-placement-panel.mobile-majors-collapsed,
+  .quick-major-list.mobile-majors-collapsed {
+    display: none;
+  }
+
+  /* 우측 패널: 상향/하향 원서 매트릭스 (모바일 1열 스택 + 상향 왼쪽/하향 오른쪽 뱃지 + 학교/학과 가운데 정렬) */
   .app-cards-top-bar {
     flex-wrap: wrap;
     gap: 8px;
@@ -6982,65 +7026,78 @@
     display: none;
   }
 
-  .split-slot.up-slot.has-card .card-main-content {
-    align-items: flex-start;
-    text-align: left;
+  .app-card.split-card .card-drag-handle {
+    display: none;
   }
 
-  .split-slot.up-slot.has-card .card-top-row,
-  .split-slot.up-slot.has-card .card-major-row {
+  .app-card.split-card .card-idx {
+    width: 28px;
+  }
+
+  .split-slot.up-slot.has-card .card-main-content,
+  .split-slot.down-slot.has-card .card-main-content {
+    align-items: center;
+    text-align: center;
+    gap: 4px;
+  }
+
+  .mobile-tier-badge-row {
+    display: flex;
     width: 100%;
+    align-items: center;
+  }
+
+  .mobile-tier-badge-row.up {
     justify-content: flex-start;
   }
 
-  .split-slot.up-slot.has-card .card-major-name,
-  .split-slot.up-slot.has-card .card-meta-row {
-    text-align: left;
-  }
-
-  .split-slot.up-slot.has-card .card-top-row::before {
-    content: '↑ 상향';
-    display: inline-flex;
-    align-items: center;
-    padding: 1px 6px;
-    border-radius: 4px;
-    font-size: 10.5px;
-    font-weight: 700;
-    background: #eff6ff;
-    color: #1d4ed8;
-    border: 1px solid #bfdbfe;
-    flex-shrink: 0;
-  }
-
-  .split-slot.down-slot.has-card .card-main-content {
-    align-items: flex-end;
-    text-align: right;
-  }
-
-  .split-slot.down-slot.has-card .card-top-row,
-  .split-slot.down-slot.has-card .card-major-row {
-    width: 100%;
+  .mobile-tier-badge-row.down {
     justify-content: flex-end;
   }
 
-  .split-slot.down-slot.has-card .card-major-name,
-  .split-slot.down-slot.has-card .card-meta-row {
-    text-align: right;
-  }
-
-  .split-slot.down-slot.has-card .card-top-row::before {
-    content: '↓ 하향';
-    order: 10;
+  .mobile-tier-badge {
     display: inline-flex;
     align-items: center;
     padding: 1px 6px;
     border-radius: 4px;
     font-size: 10.5px;
     font-weight: 700;
+    line-height: 1.35;
+    flex-shrink: 0;
+  }
+
+  .mobile-tier-badge.up {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+  }
+
+  .mobile-tier-badge.down {
     background: #f1f5f9;
     color: #475569;
     border: 1px solid #cbd5e1;
-    flex-shrink: 0;
+  }
+
+  .split-slot.up-slot.has-card .card-top-row,
+  .split-slot.up-slot.has-card .card-major-row,
+  .split-slot.down-slot.has-card .card-top-row,
+  .split-slot.down-slot.has-card .card-major-row {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .split-slot.up-slot.has-card .card-major-name,
+  .split-slot.up-slot.has-card .card-meta-row,
+  .split-slot.down-slot.has-card .card-major-name,
+  .split-slot.down-slot.has-card .card-meta-row {
+    text-align: center;
+  }
+
+  .split-slot.up-slot.has-card .card-meta-row,
+  .split-slot.down-slot.has-card .card-meta-row {
+    display: flex;
+    justify-content: center;
+    width: 100%;
   }
 
   .card-top-row {

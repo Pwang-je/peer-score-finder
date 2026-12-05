@@ -1912,7 +1912,7 @@
             <button @click="cancelChangeMajor" class="btn-cancel-change">변경 취소 ✕</button>
           </div>
 
-          <div class="major-filter-row">
+          <div :class="['major-filter-row', { 'mobile-majors-collapsed': !isMobileMajorsOpen }]">
             <div class="major-search-wrap">
               <span class="search-input-icon"><Search :size="14" :stroke-width="2" /></span>
               <input
@@ -1932,11 +1932,18 @@
             </div>
           </div>
 
-          <div class="form-major-section-label">
+          <div
+            :class="['form-major-section-label', { 'is-mobile-open': isMobileMajorsOpen }]"
+            @click="toggleMobileMajors"
+          >
             <div class="label-left">
               <span class="label-icon"><ClipboardList :size="14" :stroke-width="2.2" /></span>
               <span class="label-text">2026 선발 학과 (클릭 시 원서 담기)</span>
               <span class="label-badge">{{ filteredFormMajors.length }}개</span>
+            </div>
+            <div class="mobile-majors-toggle-hint" aria-hidden="true">
+              <span>{{ isMobileMajorsOpen ? '접기' : '펼치기' }}</span>
+              <span class="arrow">{{ isMobileMajorsOpen ? '▲' : '▼' }}</span>
             </div>
             <div v-if="currentUnivHasExtraQuotas" class="label-right-cols extra-cols">
               <span
@@ -1967,7 +1974,7 @@
           </div>
 
           <!-- 🔐 2단계(선생님 혼자 보기) 전용 배치참고표 요약 및 정렬 바 (0/1단계에선 DOM에 아예 존재하지 않음) -->
-          <div v-if="stealthPlacementMode === 2" class="stealth-placement-panel">
+          <div v-if="stealthPlacementMode === 2" :class="['stealth-placement-panel', { 'mobile-majors-collapsed': !isMobileMajorsOpen }]">
             <div class="sp-panel-head">
               <div class="sp-title-wrap">
                 <strong class="sp-title">{{ formUniv }} 배치참고표 ({{ placementApplyType }})</strong>
@@ -2043,7 +2050,7 @@
             </div>
           </div>
 
-          <div class="quick-major-list">
+          <div :class="['quick-major-list', { 'mobile-majors-collapsed': !isMobileMajorsOpen }]">
             <div
               v-for="section in groupedFormSections"
               :key="section.key"
@@ -2986,6 +2993,9 @@
                       <span class="card-idx">{{ idx + 1 }}</span>
 
                       <div class="card-main-content" @click="jumpToFormUniv(app.univ)" title="클릭 시 좌측에서 해당 대학 열기">
+                        <div class="mobile-tier-badge-row up" aria-hidden="true">
+                          <span class="mobile-tier-badge up">↑ 상향</span>
+                        </div>
                         <div class="card-top-row">
                           <span class="card-univ-title">{{ app.univ }}</span>
                           <button
@@ -3089,6 +3099,9 @@
                       <span class="card-idx">{{ idx + 1 }}</span>
 
                       <div class="card-main-content" @click="jumpToFormUniv(app.univ)" title="클릭 시 좌측에서 해당 대학 열기">
+                        <div class="mobile-tier-badge-row down" aria-hidden="true">
+                          <span class="mobile-tier-badge down">↓ 하향</span>
+                        </div>
                         <div class="card-top-row">
                           <span class="card-univ-title">{{ app.univ }}</span>
                           <button
@@ -3975,8 +3988,17 @@ async function confirmTrackSwitch() {
 
 const changingAppTarget = ref(null)
 
+const isMobileMajorsOpen = ref(false)
+
+function toggleMobileMajors() {
+  if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+    isMobileMajorsOpen.value = !isMobileMajorsOpen.value
+  }
+}
+
 function startChangeMajor(app) {
   changingAppTarget.value = app
+  isMobileMajorsOpen.value = true
   selectFormUniv(app.univ)
   nextTick(() => {
     if (majorSearchInput.value) {
