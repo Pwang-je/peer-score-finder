@@ -10,19 +10,24 @@ DB_CONFIG = {
     'ssl': {'ca': None}  # TiDB SSL 필수 옵션
 }
 
-try:
-    # 1. TiDB 서버 접속
+def init_database():
     conn = pymysql.connect(**DB_CONFIG)
-    cursor = conn.cursor()
-    print(" TiDB Cloud 접속 성공!")
+    try:
+        cursor = conn.cursor()
+        print(" TiDB Cloud 접속 성공!")
 
-    # 2. peer_data 데이터베이스 생성
-    cursor.execute("CREATE DATABASE IF NOT EXISTS peer_data CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;")
-    print(" peer_data 데이터베이스 생성 완료!")
+        # peer_data 데이터베이스 생성
+        cursor.execute("CREATE DATABASE IF NOT EXISTS peer_data CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;")
+        print(" peer_data 데이터베이스 생성 완료!")
 
-    conn.commit()
-    cursor.close()
-    conn.close()
+        conn.commit()
+        cursor.close()
+    finally:
+        conn.close()
 
-except Exception as e:
-    print(" 접속 실패 에러:", e)
+
+if __name__ == "__main__":
+    try:
+        init_database()
+    except Exception as e:
+        print(" 접속 실패 에러:", e)

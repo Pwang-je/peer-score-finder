@@ -2,10 +2,12 @@ from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 import io
+import queue
+import threading
+import time
 import pandas as pd
 import pymysql
 import re
-from tidb_db import DB_CONFIG
 import numpy as np
 from sklearn.neighbors import NearestNeighbors
 from pydantic import BaseModel
@@ -30,16 +32,118 @@ DB_CONFIG = {
     'password': 'BDs2xnssZHYNtQS2',
     'db': 'peer_data',
     'charset': 'utf8mb4',
-    'ssl': {'ca': None}
+    'ssl': {'ca': None},
+    'connect_timeout': 10,
+    'read_timeout': 30,
+    'write_timeout': 30,
 }
 
-# DB 연결 헬퍼 함수 정의ㄹ
+
+class _PooledConnection:
+    """Thread-safe wrapper returning PyMySQL connection to pool on close()."""
+
+    def __init__(self, pool, raw_conn):
+        self._pool = pool
+        self._conn = raw_conn
+        self._returned = False
+        self.last_used = time.monotonic()
+
+    def cursor(self, *args, **kwargs):
+        return self._conn.cursor(*args, **kwargs)
+
+    def commit(self):
+        return self._conn.commit()
+
+    def rollback(self):
+        return self._conn.rollback()
+
+    def ping(self, reconnect=True):
+        return self._conn.ping(reconnect=reconnect)
+
+    def close(self):
+        if self._returned:
+            return
+        self._returned = True
+        self._pool._checkin(self._conn)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        if exc_type is not None:
+            try:
+                self._conn.rollback()
+            except Exception:
+                pass
+        self.close()
+
+    def __getattr__(self, name):
+        return getattr(self._conn, name)
+
+
+class _TiDBConnectionPool:
+    def __init__(self, max_size: int = 12, idle_ping_seconds: float = 20.0):
+        self._max_size = max_size
+        self._idle_ping_seconds = idle_ping_seconds
+        self._pool: queue.LifoQueue = queue.LifoQueue(maxsize=max_size)
+        self._lock = threading.Lock()
+        self._created = 0
+
+    def _new_raw_connection(self):
+        return pymysql.connect(**DB_CONFIG)
+
+    def checkout(self) -> _PooledConnection:
+        while True:
+            try:
+                raw_conn, returned_at = self._pool.get_nowait()
+            except queue.Empty:
+                break
+
+            try:
+                if not getattr(raw_conn, "open", False):
+                    raise pymysql.err.OperationalError("closed")
+                if time.monotonic() - returned_at >= self._idle_ping_seconds:
+                    raw_conn.ping(reconnect=True)
+                return _PooledConnection(self, raw_conn)
+            except Exception:
+                try:
+                    raw_conn.close()
+                except Exception:
+                    pass
+                with self._lock:
+                    if self._created > 0:
+                        self._created -= 1
+
+        raw_conn = self._new_raw_connection()
+        with self._lock:
+            self._created += 1
+        return _PooledConnection(self, raw_conn)
+
+    def _checkin(self, raw_conn):
+        try:
+            if not getattr(raw_conn, "open", False):
+                raise RuntimeError("closed")
+            try:
+                raw_conn.rollback()
+            except Exception:
+                pass
+            self._pool.put_nowait((raw_conn, time.monotonic()))
+        except Exception:
+            try:
+                raw_conn.close()
+            except Exception:
+                pass
+            with self._lock:
+                if self._created > 0:
+                    self._created -= 1
+
+
+DB_POOL = _TiDBConnectionPool(max_size=12, idle_ping_seconds=20.0)
+
+
+# DB 연결 헬퍼 함수 (커넥션 풀에서 재사용)
 def get_db_connection():
-    conn = pymysql.connect(**DB_CONFIG)
-    # 딕셔너리 형태로 컬럼명을 받기 위해 cursorclass 기본 설정
-    with conn.cursor() as cursor:
-        cursor.execute("USE peer_data")
-    return conn
+    return DB_POOL.checkout()
 
 ALLOWED_STUDENTS = [
     "강승현", "고시후", "권도윤", "김가연_1", "김도현", "김민결", "김민재",
@@ -55,6 +159,18 @@ ALLOWED_STUDENTS = [
 ]
 
 INVALID_VALUES = ['미기재', '', ' ', '-', 'nan', 'NaN', 'None', 'null', 'NULL']
+
+
+def _query_to_df(query: str, params=None) -> pd.DataFrame:
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(query, params)
+            rows = cursor.fetchall()
+            cols = [desc[0] for desc in (cursor.description or [])]
+        return pd.DataFrame(rows, columns=cols)
+    finally:
+        conn.close()
 
 
 def normalize_df(df: pd.DataFrame) -> pd.DataFrame:
@@ -86,25 +202,23 @@ def normalize_df(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def get_db_data(month: int, is_natural: bool = False):
-    conn = pymysql.connect(**DB_CONFIG)
     if is_natural:
-        query = f"""
+        query = """
             SELECT year, student_name, total_score, grammar, vocabulary, logic, reading, math_total, univ, major, department 
             FROM peer_data 
-            WHERE month = {month} AND year < 2026 
-              AND department LIKE '%자연%'
+            WHERE month = %s AND year < 2026 
+              AND department LIKE '%%자연%%'
               AND univ != '' AND univ IS NOT NULL
         """
     else:
-        query = f"""
+        query = """
             SELECT year, student_name, total_score, grammar, vocabulary, logic, reading, math_total, univ, major, department 
             FROM peer_data 
-            WHERE month = {month} AND year < 2026 
-              AND (department LIKE '%인문%' OR (department NOT LIKE '%자연%' AND department != ''))
+            WHERE month = %s AND year < 2026 
+              AND (department LIKE '%%인문%%' OR (department NOT LIKE '%%자연%%' AND department != ''))
               AND univ != '' AND univ IS NOT NULL
         """
-    df = pd.read_sql(query, conn)
-    conn.close()
+    df = _query_to_df(query, (month,))
 
     # 문자열 컬럼만 공백 채우기
     str_cols = ['student_name', 'univ', 'major', 'department']
@@ -122,7 +236,6 @@ def get_db_data(month: int, is_natural: bool = False):
 
 
 def get_all_months_data(is_natural: bool = False):
-    conn = pymysql.connect(**DB_CONFIG)
     if is_natural:
         query = """
             SELECT student_name, month, total_score, math_total
@@ -139,20 +252,17 @@ def get_all_months_data(is_natural: bool = False):
               AND (department LIKE '%인문%' OR (department NOT LIKE '%자연%' AND department != ''))
               AND univ != '' AND univ IS NOT NULL
         """
-    df = pd.read_sql(query, conn)
-    conn.close()
+    df = _query_to_df(query)
     return df.fillna("")
 
 
 def get_my_all_months_data(student_name: str):
-    conn = pymysql.connect(**DB_CONFIG)
     query = """
         SELECT month, total_score, math_total
         FROM peer_data
         WHERE year = 2026 AND student_name = %s
     """
-    df = pd.read_sql(query, conn, params=[student_name])
-    conn.close()
+    df = _query_to_df(query, (student_name,))
     return df.fillna("")
 
 
@@ -264,25 +374,6 @@ async def commit_excel(
 
             df['student_name'] = df.apply(make_unique_name, axis=1)
 
-    conn = pymysql.connect(**DB_CONFIG)
-    cursor = conn.cursor()
-
-    sql = """
-          INSERT INTO peer_data (year, month, student_name, total_score, grammar, vocabulary, logic, reading,
-                                 math_total, univ, major, department)
-          VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) 
-          ON DUPLICATE KEY UPDATE
-              total_score = CASE WHEN VALUES(total_score) > 0 THEN VALUES(total_score) ELSE total_score END,
-              grammar = CASE WHEN VALUES(grammar) > 0 THEN VALUES(grammar) ELSE grammar END,
-              vocabulary = CASE WHEN VALUES(vocabulary) > 0 THEN VALUES(vocabulary) ELSE vocabulary END,
-              logic = CASE WHEN VALUES(logic) > 0 THEN VALUES(logic) ELSE logic END,
-              reading = CASE WHEN VALUES(reading) > 0 THEN VALUES(reading) ELSE reading END,
-              math_total = CASE WHEN VALUES(math_total) IS NOT NULL AND VALUES(math_total) > 0 THEN VALUES(math_total) ELSE math_total END,
-              univ = CASE WHEN VALUES(univ) != '' THEN VALUES(univ) ELSE univ END,
-              major = CASE WHEN VALUES(major) != '' THEN VALUES(major) ELSE major END,
-              department = CASE WHEN VALUES(department) != '' THEN VALUES(department) ELSE department END
-          """
-
     rows_to_insert = []
     for _, row in df.iterrows():
         s_name = str(row.get('student_name', '')).strip()
@@ -314,14 +405,37 @@ async def commit_excel(
         ))
 
     if not rows_to_insert:
-        conn.close()
         return {"status": "error", "message": "업로드할 유효한 데이터가 없습니다."}
 
-    cursor.executemany(sql, rows_to_insert)
-    conn.commit()
-    inserted_count = cursor.rowcount
-    cursor.close()
-    conn.close()
+    sql = """
+          INSERT INTO peer_data (year, month, student_name, total_score, grammar, vocabulary, logic, reading,
+                                 math_total, univ, major, department)
+          VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) 
+          ON DUPLICATE KEY UPDATE
+              total_score = CASE WHEN VALUES(total_score) > 0 THEN VALUES(total_score) ELSE total_score END,
+              grammar = CASE WHEN VALUES(grammar) > 0 THEN VALUES(grammar) ELSE grammar END,
+              vocabulary = CASE WHEN VALUES(vocabulary) > 0 THEN VALUES(vocabulary) ELSE vocabulary END,
+              logic = CASE WHEN VALUES(logic) > 0 THEN VALUES(logic) ELSE logic END,
+              reading = CASE WHEN VALUES(reading) > 0 THEN VALUES(reading) ELSE reading END,
+              math_total = CASE WHEN VALUES(math_total) IS NOT NULL AND VALUES(math_total) > 0 THEN VALUES(math_total) ELSE math_total END,
+              univ = CASE WHEN VALUES(univ) != '' THEN VALUES(univ) ELSE univ END,
+              major = CASE WHEN VALUES(major) != '' THEN VALUES(major) ELSE major END,
+              department = CASE WHEN VALUES(department) != '' THEN VALUES(department) ELSE department END
+          """
+
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.executemany(sql, rows_to_insert)
+        conn.commit()
+    finally:
+        cursor.close()
+        conn.close()
+
+    global PAST_FULL_RECORDS_CACHE, PAST_ADMISSIONS_CACHE
+    PAST_FULL_RECORDS_CACHE = None
+    PAST_ADMISSIONS_CACHE = None
+    DEPT_CACHE.clear()
 
     return {
         "status": "success",
@@ -337,12 +451,12 @@ async def upload_scores(file: UploadFile = File(...)):
 
 @app.get("/all-students-2026")
 def get_all_students_2026():
-    conn = pymysql.connect(**DB_CONFIG)
+    if ALLOWED_STUDENTS:
+        return sorted(list(set(ALLOWED_STUDENTS)))
+
+    conn = get_db_connection()
     try:
         cursor = conn.cursor()
-        if ALLOWED_STUDENTS:
-            return sorted(list(set(ALLOWED_STUDENTS)))
-
         query = """
             SELECT DISTINCT student_name
             FROM peer_data
@@ -364,7 +478,7 @@ def get_all_students_2026():
 def check_student_is_natural(student_name: str, conn=None) -> bool:
     close_conn = False
     if conn is None:
-        conn = pymysql.connect(**DB_CONFIG)
+        conn = get_db_connection()
         close_conn = True
     try:
         cursor = conn.cursor(pymysql.cursors.DictCursor)
@@ -439,7 +553,7 @@ def check_student_is_natural(student_name: str, conn=None) -> bool:
 
 @app.get("/get-student-score")
 def get_student_score(student_name: str, month: int):
-    conn = pymysql.connect(**DB_CONFIG)
+    conn = get_db_connection()
     try:
         cursor = conn.cursor(pymysql.cursors.DictCursor)
 
@@ -529,7 +643,7 @@ def get_student_score(student_name: str, month: int):
 # 2026 재원생 1월~10월 월별 성적 및 요약 조회 API
 @app.get("/api/student-monthly-scores")
 def get_student_monthly_scores(student_name: str):
-    conn = pymysql.connect(**DB_CONFIG)
+    conn = get_db_connection()
     try:
         cursor = conn.cursor(pymysql.cursors.DictCursor)
         query = """
@@ -652,7 +766,7 @@ def get_cached_past_full_records():
     if PAST_FULL_RECORDS_CACHE is not None:
         return PAST_FULL_RECORDS_CACHE
 
-    conn = pymysql.connect(**DB_CONFIG)
+    conn = get_db_connection()
     try:
         cursor = conn.cursor(pymysql.cursors.DictCursor)
         cursor.execute("""
@@ -741,7 +855,7 @@ def predict_university(
     my_all_records = {}
 
     if is_existing_student:
-        conn = pymysql.connect(**DB_CONFIG)
+        conn = get_db_connection()
         try:
             cursor = conn.cursor(pymysql.cursors.DictCursor)
             cursor.execute("""
@@ -1143,138 +1257,183 @@ class ApplicationCreate(BaseModel):
     apply_type: Optional[str] = None
 
 
-# 0. student_applications 테이블 자동 보장 함수
-# 0. student_applications 및 univ_eligibility 테이블 자동 보장 함수
+# 0. student_applications 테이블 자동 보장 함수 (1회 INFORMATION_SCHEMA 점검 후 누락분만 실행)
+_SCHEMA_VERIFIED = False
+_SCHEMA_LOCK = threading.Lock()
+
+
 def ensure_application_tables():
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute("""
-                   CREATE TABLE IF NOT EXISTS student_applications
-                   (
-                       id INT AUTO_INCREMENT PRIMARY KEY,
-                       year INT NOT NULL DEFAULT 2026,
-                       student_name VARCHAR(50) NOT NULL,
-                       univ VARCHAR(50) NOT NULL,
-                       major VARCHAR(50) NOT NULL,
-                       memo VARCHAR(50) DEFAULT '적정',
-                       stage1_result VARCHAR(20) DEFAULT '대기',
-                       final_result VARCHAR(20) DEFAULT '대기',
-                       waitlist_no INT DEFAULT NULL,
-                       is_enrolled TINYINT(1) DEFAULT 0,
-                       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-                       UNIQUE KEY uq_student_univ (year, student_name, univ)
-                   );
-                   """)
-    cursor.execute("""
-                   CREATE TABLE IF NOT EXISTS univ_eligibility
-                   (
-                       univ VARCHAR(50) PRIMARY KEY,
-                       eligibility_text TEXT,
-                       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-                   );
-                   """)
-    cursor.execute("""
-                   CREATE TABLE IF NOT EXISTS student_notes
-                   (
-                       student_name VARCHAR(50) PRIMARY KEY,
-                       memo TEXT,
-                       pref_major_1 VARCHAR(100) DEFAULT '',
-                       pref_major_2 VARCHAR(100) DEFAULT '',
-                       dislike_major VARCHAR(100) DEFAULT '',
-                       toeic_score VARCHAR(50) DEFAULT '',
-                       gpa_score VARCHAR(50) DEFAULT '',
-                       apply_track VARCHAR(20) DEFAULT '',
-                       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-                   );
-                   """)
-    cursor.execute("""
-                   CREATE TABLE IF NOT EXISTS student_past_exam_scores
-                   (
-                       id INT AUTO_INCREMENT PRIMARY KEY,
-                       student_name VARCHAR(50) NOT NULL,
-                       univ VARCHAR(50) NOT NULL,
-                       exam_year INT NOT NULL,
-                       subject_type VARCHAR(20) DEFAULT '영어',
-                       my_score FLOAT NOT NULL,
-                       avg_score FLOAT NULL,
-                       score_gap FLOAT NULL,
-                       eng_score FLOAT NULL,
-                       math_score FLOAT NULL,
-                       percentile VARCHAR(30) DEFAULT '',
-                       is_unofficial BOOLEAN DEFAULT TRUE,
-                       memo VARCHAR(100) DEFAULT '',
-                       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-                       UNIQUE KEY uq_student_univ_year_subj (student_name, univ, exam_year, subject_type)
-                   );
-                   """)
-    # 기존 테이블이 이미 있을 경우 대비 컬럼 추가
-    cols_to_add = [
-        ("pref_major_1", "VARCHAR(100) DEFAULT ''"),
-        ("pref_major_2", "VARCHAR(100) DEFAULT ''"),
-        ("dislike_major", "VARCHAR(100) DEFAULT ''"),
-        ("toeic_score", "VARCHAR(50) DEFAULT ''"),
-        ("gpa_score", "VARCHAR(50) DEFAULT ''"),
-        ("apply_track", "VARCHAR(20) DEFAULT ''"),
-    ]
-    for col_name, col_type in cols_to_add:
+    global _SCHEMA_VERIFIED
+    if _SCHEMA_VERIFIED:
+        return
+    with _SCHEMA_LOCK:
+        if _SCHEMA_VERIFIED:
+            return
+        conn = get_db_connection()
+        cursor = conn.cursor()
         try:
-            cursor.execute(f"ALTER TABLE student_notes ADD COLUMN {col_name} {col_type};")
+            cursor.execute("""
+                SELECT table_name, column_name
+                FROM information_schema.columns
+                WHERE table_schema = 'peer_data'
+                  AND table_name IN (
+                      'student_applications',
+                      'univ_eligibility',
+                      'student_notes',
+                      'student_past_exam_scores',
+                      'recruit_quota',
+                      'student_not_applied'
+                  );
+            """)
+            existing_cols = {}
+            for tbl, col in (cursor.fetchall() or []):
+                existing_cols.setdefault(str(tbl).lower(), set()).add(str(col).lower())
+
+            if "student_applications" not in existing_cols:
+                cursor.execute("""
+                               CREATE TABLE IF NOT EXISTS student_applications
+                               (
+                                   id INT AUTO_INCREMENT PRIMARY KEY,
+                                   year INT NOT NULL DEFAULT 2026,
+                                   student_name VARCHAR(50) NOT NULL,
+                                   univ VARCHAR(50) NOT NULL,
+                                   major VARCHAR(50) NOT NULL,
+                                   memo VARCHAR(50) DEFAULT '적정',
+                                   stage1_result VARCHAR(20) DEFAULT '대기',
+                                   final_result VARCHAR(20) DEFAULT '대기',
+                                   waitlist_no INT DEFAULT NULL,
+                                   is_enrolled TINYINT(1) DEFAULT 0,
+                                   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                                   UNIQUE KEY uq_student_univ (year, student_name, univ)
+                               );
+                               """)
+            if "univ_eligibility" not in existing_cols:
+                cursor.execute("""
+                               CREATE TABLE IF NOT EXISTS univ_eligibility
+                               (
+                                   univ VARCHAR(50) PRIMARY KEY,
+                                   eligibility_text TEXT,
+                                   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+                               );
+                               """)
+            if "student_notes" not in existing_cols:
+                cursor.execute("""
+                               CREATE TABLE IF NOT EXISTS student_notes
+                               (
+                                   student_name VARCHAR(50) PRIMARY KEY,
+                                   memo TEXT,
+                                   pref_major_1 VARCHAR(100) DEFAULT '',
+                                   pref_major_2 VARCHAR(100) DEFAULT '',
+                                   dislike_major VARCHAR(100) DEFAULT '',
+                                   toeic_score VARCHAR(50) DEFAULT '',
+                                   gpa_score VARCHAR(50) DEFAULT '',
+                                   apply_track VARCHAR(20) DEFAULT '',
+                                   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+                               );
+                               """)
+            else:
+                cols_to_add = [
+                    ("pref_major_1", "VARCHAR(100) DEFAULT ''"),
+                    ("pref_major_2", "VARCHAR(100) DEFAULT ''"),
+                    ("dislike_major", "VARCHAR(100) DEFAULT ''"),
+                    ("toeic_score", "VARCHAR(50) DEFAULT ''"),
+                    ("gpa_score", "VARCHAR(50) DEFAULT ''"),
+                    ("apply_track", "VARCHAR(20) DEFAULT ''"),
+                ]
+                sn_cols = existing_cols["student_notes"]
+                for col_name, col_type in cols_to_add:
+                    if col_name.lower() not in sn_cols:
+                        try:
+                            cursor.execute(f"ALTER TABLE student_notes ADD COLUMN {col_name} {col_type};")
+                            conn.commit()
+                        except Exception:
+                            pass
+
+            if "student_past_exam_scores" not in existing_cols:
+                cursor.execute("""
+                               CREATE TABLE IF NOT EXISTS student_past_exam_scores
+                               (
+                                   id INT AUTO_INCREMENT PRIMARY KEY,
+                                   student_name VARCHAR(50) NOT NULL,
+                                   univ VARCHAR(50) NOT NULL,
+                                   exam_year INT NOT NULL,
+                                   subject_type VARCHAR(20) DEFAULT '영어',
+                                   my_score FLOAT NOT NULL,
+                                   avg_score FLOAT NULL,
+                                   score_gap FLOAT NULL,
+                                   eng_score FLOAT NULL,
+                                   math_score FLOAT NULL,
+                                   percentile VARCHAR(30) DEFAULT '',
+                                   is_unofficial BOOLEAN DEFAULT TRUE,
+                                   memo VARCHAR(100) DEFAULT '',
+                                   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                                   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                                   UNIQUE KEY uq_student_univ_year_subj (student_name, univ, exam_year, subject_type)
+                               );
+                               """)
+            else:
+                past_cols = [
+                    ("subject_type", "VARCHAR(20) DEFAULT '영어'"),
+                    ("eng_score", "FLOAT NULL"),
+                    ("math_score", "FLOAT NULL"),
+                ]
+                sp_cols = existing_cols["student_past_exam_scores"]
+                for col_name, col_type in past_cols:
+                    if col_name.lower() not in sp_cols:
+                        try:
+                            cursor.execute(f"ALTER TABLE student_past_exam_scores ADD COLUMN {col_name} {col_type};")
+                            conn.commit()
+                        except Exception:
+                            pass
+
+            if "recruit_quota" in existing_cols:
+                quota_cols = [
+                    ("track_group", "VARCHAR(50) DEFAULT NULL"),
+                    ("sub_group", "VARCHAR(50) DEFAULT NULL"),
+                    ("rural_group_quota", "INT DEFAULT 0"),
+                    ("specialized_group_quota", "INT DEFAULT 0"),
+                    ("worker_quota", "INT DEFAULT 0"),
+                ]
+                rq_cols = existing_cols["recruit_quota"]
+                for col_name, col_type in quota_cols:
+                    if col_name.lower() not in rq_cols:
+                        try:
+                            cursor.execute(f"ALTER TABLE recruit_quota ADD COLUMN {col_name} {col_type};")
+                            conn.commit()
+                        except Exception:
+                            pass
+
+            if "student_not_applied" not in existing_cols:
+                cursor.execute("""
+                               CREATE TABLE IF NOT EXISTS student_not_applied
+                               (
+                                   id INT AUTO_INCREMENT PRIMARY KEY,
+                                   year INT NOT NULL DEFAULT 2026,
+                                   student_name VARCHAR(50) NOT NULL,
+                                   univ VARCHAR(50) NOT NULL,
+                                   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                                   UNIQUE KEY uq_not_applied (year, student_name, univ)
+                               );
+                               """)
+
             conn.commit()
-        except Exception:
-            pass
-
-    past_cols = [
-        ("subject_type", "VARCHAR(20) DEFAULT '영어'"),
-        ("eng_score", "FLOAT NULL"),
-        ("math_score", "FLOAT NULL"),
-    ]
-    for col_name, col_type in past_cols:
-        try:
-            cursor.execute(f"ALTER TABLE student_past_exam_scores ADD COLUMN {col_name} {col_type};")
-            conn.commit()
-        except Exception:
-            pass
-
-    quota_cols = [
-        ("track_group", "VARCHAR(50) DEFAULT NULL"),
-        ("sub_group", "VARCHAR(50) DEFAULT NULL"),
-        ("rural_group_quota", "INT DEFAULT 0"),
-        ("specialized_group_quota", "INT DEFAULT 0"),
-        ("worker_quota", "INT DEFAULT 0"),
-    ]
-    for col_name, col_type in quota_cols:
-        try:
-            cursor.execute(f"ALTER TABLE recruit_quota ADD COLUMN {col_name} {col_type};")
-            conn.commit()
-        except Exception:
-            pass
-
-    cursor.execute("""
-                   CREATE TABLE IF NOT EXISTS student_not_applied
-                   (
-                       id INT AUTO_INCREMENT PRIMARY KEY,
-                       year INT NOT NULL DEFAULT 2026,
-                       student_name VARCHAR(50) NOT NULL,
-                       univ VARCHAR(50) NOT NULL,
-                       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                       UNIQUE KEY uq_not_applied (year, student_name, univ)
-                   );
-                   """)
-
-    conn.commit()
-    cursor.close()
-    conn.close()
+            _SCHEMA_VERIFIED = True
+        finally:
+            cursor.close()
+            conn.close()
 
 
-# 서버 시작 시 테이블 점검
-try:
-    ensure_application_tables()
-except Exception as e:
-    print(f"테이블 점검 알림: {e}")
-
-# 대학별 모집요강/합격자 조회 서버 메모리 캐시
+# 대학별 모집요강/합격자/대학목록 서버 메모리 캐시
 DEPT_CACHE = {}
+UNIV_LIST_CACHE = None
+UNIV_STATUS_CACHE = None
+
+
+def _invalidate_quota_caches():
+    global UNIV_LIST_CACHE, UNIV_STATUS_CACHE
+    DEPT_CACHE.clear()
+    UNIV_LIST_CACHE = None
+    UNIV_STATUS_CACHE = None
 
 
 def _infer_effective_track(explicit_track: Optional[str], app_types: list, peer_dept: str = ""):
@@ -1354,18 +1513,30 @@ def _resolve_student_track(cursor, student_name: str, explicit_track: Optional[s
 # 1. 모집요강 등록 대학 목록
 @app.get("/api/quota/univ-list")
 def get_quota_univ_list():
+    global UNIV_LIST_CACHE
+    if UNIV_LIST_CACHE is not None:
+        return UNIV_LIST_CACHE
+
     conn = get_db_connection()
     cursor = conn.cursor()
-    cursor.execute("SELECT DISTINCT univ FROM recruit_quota WHERE year = 2026 ORDER BY univ ASC;")
-    rows = cursor.fetchall()
-    cursor.close()
-    conn.close()
-    return [r[0] if isinstance(r, tuple) else r["univ"] for r in rows]
+    try:
+        cursor.execute("SELECT DISTINCT univ FROM recruit_quota WHERE year = 2026 ORDER BY univ ASC;")
+        rows = cursor.fetchall()
+        result = [r[0] if isinstance(r, tuple) else r["univ"] for r in rows]
+        UNIV_LIST_CACHE = result
+        return result
+    finally:
+        cursor.close()
+        conn.close()
 
 
 # 1-1. 최신 모집요강 발표/등록 현황 상세 API (새로 발표된 7개교 및 추후 등록 대학 자동 식별)
 @app.get("/api/quota/univ-status")
 def get_quota_univ_status():
+    global UNIV_STATUS_CACHE
+    if UNIV_STATUS_CACHE is not None:
+        return UNIV_STATUS_CACHE
+
     conn = get_db_connection()
     cursor = conn.cursor()
     try:
@@ -1415,12 +1586,14 @@ def get_quota_univ_status():
             "has_eligibility": univ_name in elig_univs
         })
 
-    return {
+    payload = {
         "status": "success",
         "new_univ_list": new_univ_names,
         "new_univ_count": len(new_univ_names),
         "all_univ_status": result
     }
+    UNIV_STATUS_CACHE = payload
+    return payload
 
 
 def extract_major_variants(s: str) -> set:
@@ -2288,7 +2461,7 @@ async def upload_quota_excel(file: UploadFile = File(...)):
         cursor.close()
 
         # 메모리 캐시 즉각 완전 초기화
-        DEPT_CACHE.clear()
+        _invalidate_quota_caches()
     except Exception as e:
         conn.rollback()
         raise HTTPException(status_code=500, detail=f"DB 적재 오류: {str(e)}")
@@ -2635,135 +2808,135 @@ def get_applications_results_board():
     """모든 학생의 2026 지원 원서 및 전형 결과(1차, 최종, 예비, 최종등록)와 전체 듀이카 재원생 목록 조회"""
     conn = get_db_connection()
     cursor = conn.cursor(pymysql.cursors.DictCursor)
+    try:
+        # 1) 전체 지원 내역 조회
+        cursor.execute("""
+            SELECT 
+                a.id, a.year, a.student_name, a.univ, a.major, a.memo, a.apply_type,
+                COALESCE(a.stage1_result, '대기') AS stage1_result,
+                COALESCE(a.final_result, '대기') AS final_result,
+                a.waitlist_no,
+                COALESCE(a.is_enrolled, 0) AS is_enrolled,
+                a.created_at
+            FROM student_applications a
+            WHERE a.year = 2026
+            ORDER BY a.student_name ASC, a.created_at ASC
+        """)
+        applications = cursor.fetchall()
 
-    # 1) 전체 지원 내역 조회
-    cursor.execute("""
-        SELECT 
-            a.id, a.year, a.student_name, a.univ, a.major, a.memo, a.apply_type,
-            COALESCE(a.stage1_result, '대기') AS stage1_result,
-            COALESCE(a.final_result, '대기') AS final_result,
-            a.waitlist_no,
-            COALESCE(a.is_enrolled, 0) AS is_enrolled,
-            a.created_at
-        FROM student_applications a
-        WHERE a.year = 2026
-        ORDER BY a.student_name ASC, a.created_at ASC
-    """)
-    applications = cursor.fetchall()
+        # 2) 2026 peer_data 최신 계열 정보 1회 일괄 조회
+        cursor.execute("""
+            SELECT student_name, department
+            FROM peer_data
+            WHERE year = 2026 AND department != '' AND department IS NOT NULL
+            ORDER BY month DESC
+        """)
+        peer_dept_by_student = {}
+        for p_row in cursor.fetchall():
+            s_name = p_row.get('student_name')
+            if s_name and s_name not in peer_dept_by_student:
+                peer_dept_by_student[s_name] = str(p_row.get('department') or '')
 
-    # 2) 2026 peer_data 최신 계열 정보 1회 일괄 조회
-    cursor.execute("""
-        SELECT student_name, department
-        FROM peer_data
-        WHERE year = 2026 AND department != '' AND department IS NOT NULL
-        ORDER BY month DESC
-    """)
-    peer_dept_by_student = {}
-    for p_row in cursor.fetchall():
-        s_name = p_row.get('student_name')
-        if s_name and s_name not in peer_dept_by_student:
-            peer_dept_by_student[s_name] = str(p_row.get('department') or '')
+        # peer_data에 계열이 없는 학생을 위한 기출 응시 과목 보조 조회
+        cursor.execute("""
+            SELECT student_name, subject_type, math_score
+            FROM student_past_exam_scores
+        """)
+        past_exam_dept_hint = {}
+        for ex_row in cursor.fetchall():
+            s_name = ex_row.get('student_name')
+            if not s_name:
+                continue
+            st = str(ex_row.get('subject_type') or '')
+            m_sc = ex_row.get('math_score')
+            has_math = ('수' in st) or (m_sc is not None and str(m_sc).strip() not in ['', 'None', 'nan', 'null', '-', '0'])
+            if has_math:
+                past_exam_dept_hint[s_name] = '자연'
+            elif s_name not in past_exam_dept_hint and st:
+                past_exam_dept_hint[s_name] = '인문'
 
-    # peer_data에 계열이 없는 학생을 위한 기출 응시 과목 보조 조회
-    cursor.execute("""
-        SELECT student_name, subject_type, math_score
-        FROM student_past_exam_scores
-    """)
-    past_exam_dept_hint = {}
-    for ex_row in cursor.fetchall():
-        s_name = ex_row.get('student_name')
-        if not s_name:
-            continue
-        st = str(ex_row.get('subject_type') or '')
-        m_sc = ex_row.get('math_score')
-        has_math = ('수' in st) or (m_sc is not None and str(m_sc).strip() not in ['', 'None', 'nan', 'null', '-', '0'])
-        if has_math:
-            past_exam_dept_hint[s_name] = '자연'
-        elif s_name not in past_exam_dept_hint and st:
-            past_exam_dept_hint[s_name] = '인문'
+        # 3) 학생 메모 및 명시적 지원 구분(apply_track) 정보 조인
+        cursor.execute("SELECT student_name, pref_major_1, pref_major_2, COALESCE(apply_track, '') AS apply_track FROM student_notes")
+        notes_rows = cursor.fetchall()
+        notes_map = {r['student_name']: r for r in notes_rows}
 
-    # 3) 학생 메모 및 명시적 지원 구분(apply_track) 정보 조인
-    cursor.execute("SELECT student_name, pref_major_1, pref_major_2, COALESCE(apply_track, '') AS apply_track FROM student_notes")
-    notes_rows = cursor.fetchall()
-    notes_map = {r['student_name']: r for r in notes_rows}
+        # 학생별 원서 전형 목록 수집
+        app_types_by_student = {}
+        for app_item in applications:
+            s_name = app_item['student_name']
+            app_types_by_student.setdefault(s_name, []).append(app_item.get('apply_type') or '')
 
-    # 학생별 원서 전형 목록 수집
-    app_types_by_student = {}
-    for app_item in applications:
-        s_name = app_item['student_name']
-        app_types_by_student.setdefault(s_name, []).append(app_item.get('apply_type') or '')
+        # 듀이카 전체 재원생(ALLOWED_STUDENTS) + 원서 지원 이력 학생 통합 목록
+        all_student_names = sorted(set(ALLOWED_STUDENTS) | set(app_types_by_student.keys()))
 
-    # 듀이카 전체 재원생(ALLOWED_STUDENTS) + 원서 지원 이력 학생 통합 목록
-    all_student_names = sorted(set(ALLOWED_STUDENTS) | set(app_types_by_student.keys()))
+        effective_track_by_student = {}
+        dept_by_student = {}
+        for s_name in all_student_names:
+            s_note = notes_map.get(s_name, {})
+            explicit_track = (s_note.get('apply_track') or '').strip()
+            raw_dept = peer_dept_by_student.get(s_name, '')
+            eff_track, _ = _infer_effective_track(
+                explicit_track,
+                app_types_by_student.get(s_name, []),
+                raw_dept
+            )
+            effective_track_by_student[s_name] = eff_track
 
-    effective_track_by_student = {}
-    dept_by_student = {}
-    for s_name in all_student_names:
-        s_note = notes_map.get(s_name, {})
-        explicit_track = (s_note.get('apply_track') or '').strip()
-        raw_dept = peer_dept_by_student.get(s_name, '')
-        eff_track, _ = _infer_effective_track(
-            explicit_track,
-            app_types_by_student.get(s_name, []),
-            raw_dept
-        )
-        effective_track_by_student[s_name] = eff_track
+            if '자연' in raw_dept:
+                suffix = '자연'
+            elif '인문' in raw_dept:
+                suffix = '인문'
+            else:
+                suffix = past_exam_dept_hint.get(s_name, '')
+            dept_by_student[s_name] = f"{eff_track}{suffix}"
 
-        if '자연' in raw_dept:
-            suffix = '자연'
-        elif '인문' in raw_dept:
-            suffix = '인문'
-        else:
-            suffix = past_exam_dept_hint.get(s_name, '')
-        dept_by_student[s_name] = f"{eff_track}{suffix}"
+        # boolean 변환 및 학생별 유효 구분(학사/일반) 동기화
+        for app_item in applications:
+            app_item['is_enrolled'] = bool(app_item['is_enrolled'])
+            s_name = app_item['student_name']
+            s_note = notes_map.get(s_name, {})
+            eff_track = effective_track_by_student.get(s_name, '학사')
+            app_item['pref_major_1'] = s_note.get('pref_major_1', '')
+            app_item['pref_major_2'] = s_note.get('pref_major_2', '')
+            app_item['department'] = dept_by_student.get(s_name, eff_track)
+            app_item['student_track'] = eff_track
+            if not (app_item.get('apply_type') or '').strip():
+                app_item['apply_type'] = eff_track
 
-    # boolean 변환 및 학생별 유효 구분(학사/일반) 동기화
-    for app_item in applications:
-        app_item['is_enrolled'] = bool(app_item['is_enrolled'])
-        s_name = app_item['student_name']
-        s_note = notes_map.get(s_name, {})
-        eff_track = effective_track_by_student.get(s_name, '학사')
-        app_item['pref_major_1'] = s_note.get('pref_major_1', '')
-        app_item['pref_major_2'] = s_note.get('pref_major_2', '')
-        app_item['department'] = dept_by_student.get(s_name, eff_track)
-        app_item['student_track'] = eff_track
-        if not (app_item.get('apply_type') or '').strip():
-            app_item['apply_type'] = eff_track
+        students = [
+            {
+                "student_name": s_name,
+                "department": dept_by_student.get(s_name, '학사'),
+                "student_track": effective_track_by_student.get(s_name, '학사'),
+                "pref_major_1": notes_map.get(s_name, {}).get('pref_major_1', ''),
+                "pref_major_2": notes_map.get(s_name, {}).get('pref_major_2', ''),
+            }
+            for s_name in all_student_names
+        ]
 
-    students = [
-        {
-            "student_name": s_name,
-            "department": dept_by_student.get(s_name, '학사'),
-            "student_track": effective_track_by_student.get(s_name, '학사'),
-            "pref_major_1": notes_map.get(s_name, {}).get('pref_major_1', ''),
-            "pref_major_2": notes_map.get(s_name, {}).get('pref_major_2', ''),
-        }
-        for s_name in all_student_names
-    ]
+        # 4) 실시간 카운트 집계
+        total_apps = len(applications)
+        stage1_pass_cnt = sum(1 for a in applications if a['stage1_result'] == '합격')
+        final_initial_cnt = sum(1 for a in applications if a['final_result'] == '최초합')
+        final_reserve_cnt = sum(1 for a in applications if a['final_result'] == '예비')
+        final_added_cnt = sum(1 for a in applications if a['final_result'] == '추가합')
+        final_fail_cnt = sum(1 for a in applications if a['final_result'] == '불합격')
+        enrolled_cnt = sum(1 for a in applications if a['is_enrolled'])
 
-    # 4) 실시간 카운트 집계
-    total_apps = len(applications)
-    stage1_pass_cnt = sum(1 for a in applications if a['stage1_result'] == '합격')
-    final_initial_cnt = sum(1 for a in applications if a['final_result'] == '최초합')
-    final_reserve_cnt = sum(1 for a in applications if a['final_result'] == '예비')
-    final_added_cnt = sum(1 for a in applications if a['final_result'] == '추가합')
-    final_fail_cnt = sum(1 for a in applications if a['final_result'] == '불합격')
-    enrolled_cnt = sum(1 for a in applications if a['is_enrolled'])
+        # 지원 학생 수 및 전체 듀이카 학생 수
+        unique_students = len(set(a['student_name'] for a in applications))
 
-    # 지원 학생 수 및 전체 듀이카 학생 수
-    unique_students = len(set(a['student_name'] for a in applications))
-
-    # 5) 미지원(지원안함 X 표시) 셀 목록 조회
-    cursor.execute("""
-        SELECT student_name, univ
-        FROM student_not_applied
-        WHERE year = 2026
-        ORDER BY student_name ASC, univ ASC
-    """)
-    not_applied_rows = cursor.fetchall() or []
-
-    cursor.close()
-    conn.close()
+        # 5) 미지원(지원안함 X 표시) 셀 목록 조회
+        cursor.execute("""
+            SELECT student_name, univ
+            FROM student_not_applied
+            WHERE year = 2026
+            ORDER BY student_name ASC, univ ASC
+        """)
+        not_applied_rows = cursor.fetchall() or []
+    finally:
+        cursor.close()
+        conn.close()
 
     return {
         "stats": {
@@ -2974,6 +3147,8 @@ def save_univ_eligibility(data: EligibilityUpdate):
     finally:
         cursor.close()
         conn.close()
+    global UNIV_STATUS_CACHE
+    UNIV_STATUS_CACHE = None
     return {"status": "success", "univ": data.univ, "eligibility_text": data.eligibility_text}
 
 
@@ -4039,7 +4214,7 @@ def get_cached_past_admissions():
     if PAST_ADMISSIONS_CACHE is not None:
         return PAST_ADMISSIONS_CACHE
 
-    conn = pymysql.connect(**DB_CONFIG)
+    conn = get_db_connection()
     try:
         cursor = conn.cursor(pymysql.cursors.DictCursor)
         cursor.execute("""
@@ -4112,7 +4287,7 @@ def get_cached_past_admissions():
 
 @app.get("/api/similar-senior-destinations")
 def get_similar_senior_destinations(student_name: str):
-    conn = pymysql.connect(**DB_CONFIG)
+    conn = get_db_connection()
     try:
         cursor = conn.cursor(pymysql.cursors.DictCursor)
 
@@ -4347,34 +4522,46 @@ def get_similar_senior_destinations(student_name: str):
 # =====================================================================
 # 🔐 관리자 전용 타학원 배치참고표 (학교·계열·일반/학사별 학과 순위) API
 # =====================================================================
+_PLACEMENT_TABLE_ENSURED = False
+_PLACEMENT_LOCK = threading.Lock()
+PLACEMENT_RANKS_CACHE = {}
+
+
 def ensure_placement_reference_table(cursor):
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS placement_reference_ranks (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            univ VARCHAR(100) NOT NULL,
-            dept VARCHAR(50) NOT NULL,
-            apply_type VARCHAR(20) NOT NULL DEFAULT '일반',
-            major VARCHAR(150) NOT NULL,
-            tier_group VARCHAR(100) DEFAULT '',
-            rank_order INT NOT NULL,
-            score_band VARCHAR(100) DEFAULT '',
-            note VARCHAR(255) DEFAULT '',
-            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-            UNIQUE KEY uniq_place_rank_v2 (univ, dept, apply_type, major)
-        ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-    """)
-    cursor.execute("SHOW COLUMNS FROM placement_reference_ranks LIKE 'apply_type';")
-    if not cursor.fetchone():
-        cursor.execute(
-            "ALTER TABLE placement_reference_ranks ADD COLUMN apply_type VARCHAR(20) NOT NULL DEFAULT '일반' AFTER dept;"
-        )
-        try:
-            cursor.execute("ALTER TABLE placement_reference_ranks DROP INDEX uniq_place_rank;")
-        except Exception:
-            pass
-        cursor.execute(
-            "ALTER TABLE placement_reference_ranks ADD UNIQUE KEY uniq_place_rank_v2 (univ, dept, apply_type, major);"
-        )
+    global _PLACEMENT_TABLE_ENSURED
+    if _PLACEMENT_TABLE_ENSURED:
+        return
+    with _PLACEMENT_LOCK:
+        if _PLACEMENT_TABLE_ENSURED:
+            return
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS placement_reference_ranks (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                univ VARCHAR(100) NOT NULL,
+                dept VARCHAR(50) NOT NULL,
+                apply_type VARCHAR(20) NOT NULL DEFAULT '일반',
+                major VARCHAR(150) NOT NULL,
+                tier_group VARCHAR(100) DEFAULT '',
+                rank_order INT NOT NULL,
+                score_band VARCHAR(100) DEFAULT '',
+                note VARCHAR(255) DEFAULT '',
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                UNIQUE KEY uniq_place_rank_v2 (univ, dept, apply_type, major)
+            ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+        """)
+        cursor.execute("SHOW COLUMNS FROM placement_reference_ranks LIKE 'apply_type';")
+        if not cursor.fetchone():
+            cursor.execute(
+                "ALTER TABLE placement_reference_ranks ADD COLUMN apply_type VARCHAR(20) NOT NULL DEFAULT '일반' AFTER dept;"
+            )
+            try:
+                cursor.execute("ALTER TABLE placement_reference_ranks DROP INDEX uniq_place_rank;")
+            except Exception:
+                pass
+            cursor.execute(
+                "ALTER TABLE placement_reference_ranks ADD UNIQUE KEY uniq_place_rank_v2 (univ, dept, apply_type, major);"
+            )
+        _PLACEMENT_TABLE_ENSURED = True
 
 
 def _normalize_placement_dept(raw: str) -> str:
@@ -4491,6 +4678,14 @@ def get_placement_ranks(
     dept: Optional[str] = None,
     apply_type: Optional[str] = None
 ):
+    cache_key = (
+        univ.strip() if univ else None,
+        _normalize_placement_dept(dept) if dept else None,
+        _normalize_placement_apply_type(apply_type) if apply_type else None,
+    )
+    if cache_key in PLACEMENT_RANKS_CACHE:
+        return PLACEMENT_RANKS_CACHE[cache_key]
+
     conn = get_db_connection()
     cursor = conn.cursor(pymysql.cursors.DictCursor)
     try:
@@ -4501,15 +4696,15 @@ def get_placement_ranks(
             WHERE 1=1
         """
         params = []
-        if univ:
+        if cache_key[0]:
             sql += " AND univ = %s"
-            params.append(univ.strip())
-        if dept:
+            params.append(cache_key[0])
+        if cache_key[1]:
             sql += " AND dept = %s"
-            params.append(_normalize_placement_dept(dept))
-        if apply_type:
+            params.append(cache_key[1])
+        if cache_key[2]:
             sql += " AND apply_type = %s"
-            params.append(_normalize_placement_apply_type(apply_type))
+            params.append(cache_key[2])
         sql += " ORDER BY univ ASC, dept ASC, apply_type ASC, rank_order ASC, id ASC;"
         cursor.execute(sql, tuple(params))
         rows = cursor.fetchall()
@@ -4527,7 +4722,9 @@ def get_placement_ranks(
                 "note": r.get("note") or "",
                 "updated_at": str(r["updated_at"]) if r.get("updated_at") else None
             })
-        return {"status": "success", "items": items}
+        res_payload = {"status": "success", "items": items}
+        PLACEMENT_RANKS_CACHE[cache_key] = res_payload
+        return res_payload
     finally:
         cursor.close()
         conn.close()
@@ -4578,6 +4775,7 @@ def save_placement_ranks_batch(data: PlacementRankBatchRequest):
             """, rows_to_save)
 
         conn.commit()
+        PLACEMENT_RANKS_CACHE.clear()
         return {
             "status": "success",
             "message": f"배치참고표 {len(rows_to_save)}건이 저장되었습니다.",
@@ -4800,6 +4998,7 @@ async def upload_placement_ranks_excel(
         """, rows_to_insert)
 
         conn.commit()
+        PLACEMENT_RANKS_CACHE.clear()
         return {
             "status": "success",
             "message": f"엑셀에서 배치참고표 {len(rows_to_insert)}건(일반/학사 분리)이 DB에 저장되었습니다.",
@@ -4818,12 +5017,29 @@ def delete_placement_rank_item(item_id: int):
         ensure_placement_reference_table(cursor)
         cursor.execute("DELETE FROM placement_reference_ranks WHERE id = %s;", (item_id,))
         conn.commit()
+        PLACEMENT_RANKS_CACHE.clear()
         return {"status": "success"}
     finally:
         cursor.close()
         conn.close()
 
 
+def _background_warmup():
+    try:
+        ensure_application_tables()
+    except Exception as e:
+        print(f"테이블 점검 알림: {e}")
+    try:
+        get_quota_univ_list()
+        get_quota_univ_status()
+        get_placement_ranks()
+    except Exception as e:
+        print(f"백그라운드 워밍업 알림: {e}")
+
+
+@app.on_event("startup")
+def on_startup_warmup():
+    threading.Thread(target=_background_warmup, daemon=True).start()
 
 
 @app.get("/health")
