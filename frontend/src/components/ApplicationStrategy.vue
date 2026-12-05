@@ -2993,55 +2993,52 @@
                       <span class="card-idx">{{ idx + 1 }}</span>
 
                       <div class="card-main-content" @click="jumpToFormUniv(app.univ)" title="클릭 시 좌측에서 해당 대학 열기">
-                        <span class="mobile-tier-badge up" aria-hidden="true">상향</span>
-                        <div class="card-tier-body">
-                          <div class="card-top-row">
-                            <span class="card-univ-title">{{ app.univ }}</span>
-                            <button
-                              type="button"
-                              :class="['tag-type-badge', getTypeBadgeClass(app.apply_type || studentProfile.track || '학사')]"
-                              @click.stop="openTrackSelectModalFromApp(app)"
-                              title="클릭 시 지원 전형 변경 (학사/일반/농어촌/특성화/기회균형)"
-                            >
-                              {{ app.apply_type || studentProfile.track || '학사' }}
-                            </button>
+                        <div class="card-top-row">
+                          <span class="card-univ-title">{{ app.univ }}</span>
+                          <button
+                            type="button"
+                            :class="['tag-type-badge', getTypeBadgeClass(app.apply_type || studentProfile.track || '학사')]"
+                            @click.stop="openTrackSelectModalFromApp(app)"
+                            title="클릭 시 지원 전형 변경 (학사/일반/농어촌/특성화/기회균형)"
+                          >
+                            {{ app.apply_type || studentProfile.track || '학사' }}
+                          </button>
 
-                            <!-- 전형 결과 뱃지 -->
-                            <span v-if="app.is_enrolled" class="status-tag enrolled">최종등록</span>
-                            <span v-else-if="app.final_result === '최초합'" class="status-tag pass-first">최초합</span>
-                            <span v-else-if="app.final_result === '추가합'" class="status-tag pass-add">추가합</span>
-                            <span v-else-if="app.final_result === '예비'" class="status-tag waitlist">예비 {{ app.waitlist_no ? app.waitlist_no + '번' : '대기' }}</span>
-                            <span v-else-if="app.stage1_result === '합격'" class="status-tag pass-stage1">1차합격</span>
-                            <span v-else-if="app.stage1_result === '불합격' || app.final_result === '불합격'" class="status-tag fail">불합격</span>
-                            <span v-else-if="app.is_closed" class="status-tag closed">26년 미선발</span>
-                            <span v-else-if="isAppTrackMismatch(app)" class="status-tag track-mismatch">{{ (app.apply_type || studentProfile.track || '학사') }} 미선발</span>
-                            <span v-else-if="!app.is_quota_released" class="status-tag pending">요강 대기</span>
-                          </div>
+                          <!-- 전형 결과 뱃지 -->
+                          <span v-if="app.is_enrolled" class="status-tag enrolled">최종등록</span>
+                          <span v-else-if="app.final_result === '최초합'" class="status-tag pass-first">최초합</span>
+                          <span v-else-if="app.final_result === '추가합'" class="status-tag pass-add">추가합</span>
+                          <span v-else-if="app.final_result === '예비'" class="status-tag waitlist">예비 {{ app.waitlist_no ? app.waitlist_no + '번' : '대기' }}</span>
+                          <span v-else-if="app.stage1_result === '합격'" class="status-tag pass-stage1">1차합격</span>
+                          <span v-else-if="app.stage1_result === '불합격' || app.final_result === '불합격'" class="status-tag fail">불합격</span>
+                          <span v-else-if="app.is_closed" class="status-tag closed">26년 미선발</span>
+                          <span v-else-if="isAppTrackMismatch(app)" class="status-tag track-mismatch">{{ (app.apply_type || studentProfile.track || '학사') }} 미선발</span>
+                          <span v-else-if="!app.is_quota_released" class="status-tag pending">요강 대기</span>
+                        </div>
 
-                          <div class="card-major-row">
-                            <span class="card-major-name" :class="{ 'is-closed': app.is_closed }">{{ formatMajorDisplay(app.major) }}</span>
-                            <span
-                              v-if="stealthPlacementMode === 2 && getPlacementRank(app.univ, app.major, '', app.apply_type || studentProfile.track || '학사')"
-                              class="placement-rank-pill mini"
-                              :title="getPlacementTooltip(getPlacementRank(app.univ, app.major, '', app.apply_type || studentProfile.track || '학사'))"
-                            >
-                              {{ getPlacementRank(app.univ, app.major, '', app.apply_type || studentProfile.track || '학사').rank_order }}위
-                            </span>
-                            <button
-                              v-if="app.is_closed || isAppTrackMismatch(app)"
-                              @click.stop="startChangeMajor(app)"
-                              class="btn-change-major-pill"
-                              title="선발 중인 다른 학과로 즉시 변경"
-                            >
-                              학과 변경 ➔
-                            </button>
-                          </div>
+                        <div class="card-major-row">
+                          <span class="card-major-name" :class="{ 'is-closed': app.is_closed }">{{ formatMajorDisplay(app.major) }}</span>
+                          <span
+                            v-if="stealthPlacementMode === 2 && getPlacementRank(app.univ, app.major, '', app.apply_type || studentProfile.track || '학사')"
+                            class="placement-rank-pill mini"
+                            :title="getPlacementTooltip(getPlacementRank(app.univ, app.major, '', app.apply_type || studentProfile.track || '학사'))"
+                          >
+                            {{ getPlacementRank(app.univ, app.major, '', app.apply_type || studentProfile.track || '학사').rank_order }}위
+                          </span>
+                          <button
+                            v-if="app.is_closed || isAppTrackMismatch(app)"
+                            @click.stop="startChangeMajor(app)"
+                            class="btn-change-major-pill"
+                            title="선발 중인 다른 학과로 즉시 변경"
+                          >
+                            학과 변경 ➔
+                          </button>
+                        </div>
 
-                          <div v-if="app.is_closed || !app.is_quota_released || isAppTrackMismatch(app)" class="card-meta-row">
-                            <span v-if="app.is_closed" class="meta-warn">2026 선발인원 없음 (0명)</span>
-                            <span v-else-if="isAppTrackMismatch(app)" class="meta-warn-amber">2026 {{ app.apply_type || studentProfile.track || '학사' }} 정원 0명</span>
-                            <span v-else-if="!app.is_quota_released" class="meta-pending">2026 요강 발표 대기중</span>
-                          </div>
+                        <div v-if="app.is_closed || !app.is_quota_released || isAppTrackMismatch(app)" class="card-meta-row">
+                          <span v-if="app.is_closed" class="meta-warn">2026 선발인원 없음 (0명)</span>
+                          <span v-else-if="isAppTrackMismatch(app)" class="meta-warn-amber">2026 {{ app.apply_type || studentProfile.track || '학사' }} 정원 0명</span>
+                          <span v-else-if="!app.is_quota_released" class="meta-pending">2026 요강 발표 대기중</span>
                         </div>
                       </div>
 
@@ -3099,56 +3096,53 @@
                       <span class="card-idx">{{ idx + 1 }}</span>
 
                       <div class="card-main-content" @click="jumpToFormUniv(app.univ)" title="클릭 시 좌측에서 해당 대학 열기">
-                        <div class="card-tier-body">
-                          <div class="card-top-row">
-                            <span class="card-univ-title">{{ app.univ }}</span>
-                            <button
-                              type="button"
-                              :class="['tag-type-badge', getTypeBadgeClass(app.apply_type || studentProfile.track || '학사')]"
-                              @click.stop="openTrackSelectModalFromApp(app)"
-                              title="클릭 시 지원 전형 변경 (학사/일반/농어촌/특성화/기회균형)"
-                            >
-                              {{ app.apply_type || studentProfile.track || '학사' }}
-                            </button>
+                        <div class="card-top-row">
+                          <span class="card-univ-title">{{ app.univ }}</span>
+                          <button
+                            type="button"
+                            :class="['tag-type-badge', getTypeBadgeClass(app.apply_type || studentProfile.track || '학사')]"
+                            @click.stop="openTrackSelectModalFromApp(app)"
+                            title="클릭 시 지원 전형 변경 (학사/일반/농어촌/특성화/기회균형)"
+                          >
+                            {{ app.apply_type || studentProfile.track || '학사' }}
+                          </button>
 
-                            <!-- 전형 결과 뱃지 -->
-                            <span v-if="app.is_enrolled" class="status-tag enrolled">최종등록</span>
-                            <span v-else-if="app.final_result === '최초합'" class="status-tag pass-first">최초합</span>
-                            <span v-else-if="app.final_result === '추가합'" class="status-tag pass-add">추가합</span>
-                            <span v-else-if="app.final_result === '예비'" class="status-tag waitlist">예비 {{ app.waitlist_no ? app.waitlist_no + '번' : '대기' }}</span>
-                            <span v-else-if="app.stage1_result === '합격'" class="status-tag pass-stage1">1차합격</span>
-                            <span v-else-if="app.stage1_result === '불합격' || app.final_result === '불합격'" class="status-tag fail">불합격</span>
-                            <span v-else-if="app.is_closed" class="status-tag closed">26년 미선발</span>
-                            <span v-else-if="isAppTrackMismatch(app)" class="status-tag track-mismatch">{{ (app.apply_type || studentProfile.track || '학사') }} 미선발</span>
-                            <span v-else-if="!app.is_quota_released" class="status-tag pending">요강 대기</span>
-                          </div>
-
-                          <div class="card-major-row">
-                            <span class="card-major-name" :class="{ 'is-closed': app.is_closed }">{{ formatMajorDisplay(app.major) }}</span>
-                            <span
-                              v-if="stealthPlacementMode === 2 && getPlacementRank(app.univ, app.major, '', app.apply_type || studentProfile.track || '학사')"
-                              class="placement-rank-pill mini"
-                              :title="getPlacementTooltip(getPlacementRank(app.univ, app.major, '', app.apply_type || studentProfile.track || '학사'))"
-                            >
-                              {{ getPlacementRank(app.univ, app.major, '', app.apply_type || studentProfile.track || '학사').rank_order }}위
-                            </span>
-                            <button
-                              v-if="app.is_closed || isAppTrackMismatch(app)"
-                              @click.stop="startChangeMajor(app)"
-                              class="btn-change-major-pill"
-                              title="선발 중인 다른 학과로 즉시 변경"
-                            >
-                              학과 변경 ➔
-                            </button>
-                          </div>
-
-                          <div v-if="app.is_closed || !app.is_quota_released || isAppTrackMismatch(app)" class="card-meta-row">
-                            <span v-if="app.is_closed" class="meta-warn">2026 선발인원 없음 (0명)</span>
-                            <span v-else-if="isAppTrackMismatch(app)" class="meta-warn-amber">2026 {{ app.apply_type || studentProfile.track || '학사' }} 정원 0명</span>
-                            <span v-else-if="!app.is_quota_released" class="meta-pending">2026 요강 발표 대기중</span>
-                          </div>
+                          <!-- 전형 결과 뱃지 -->
+                          <span v-if="app.is_enrolled" class="status-tag enrolled">최종등록</span>
+                          <span v-else-if="app.final_result === '최초합'" class="status-tag pass-first">최초합</span>
+                          <span v-else-if="app.final_result === '추가합'" class="status-tag pass-add">추가합</span>
+                          <span v-else-if="app.final_result === '예비'" class="status-tag waitlist">예비 {{ app.waitlist_no ? app.waitlist_no + '번' : '대기' }}</span>
+                          <span v-else-if="app.stage1_result === '합격'" class="status-tag pass-stage1">1차합격</span>
+                          <span v-else-if="app.stage1_result === '불합격' || app.final_result === '불합격'" class="status-tag fail">불합격</span>
+                          <span v-else-if="app.is_closed" class="status-tag closed">26년 미선발</span>
+                          <span v-else-if="isAppTrackMismatch(app)" class="status-tag track-mismatch">{{ (app.apply_type || studentProfile.track || '학사') }} 미선발</span>
+                          <span v-else-if="!app.is_quota_released" class="status-tag pending">요강 대기</span>
                         </div>
-                        <span class="mobile-tier-badge down" aria-hidden="true">하향</span>
+
+                        <div class="card-major-row">
+                          <span class="card-major-name" :class="{ 'is-closed': app.is_closed }">{{ formatMajorDisplay(app.major) }}</span>
+                          <span
+                            v-if="stealthPlacementMode === 2 && getPlacementRank(app.univ, app.major, '', app.apply_type || studentProfile.track || '학사')"
+                            class="placement-rank-pill mini"
+                            :title="getPlacementTooltip(getPlacementRank(app.univ, app.major, '', app.apply_type || studentProfile.track || '학사'))"
+                          >
+                            {{ getPlacementRank(app.univ, app.major, '', app.apply_type || studentProfile.track || '학사').rank_order }}위
+                          </span>
+                          <button
+                            v-if="app.is_closed || isAppTrackMismatch(app)"
+                            @click.stop="startChangeMajor(app)"
+                            class="btn-change-major-pill"
+                            title="선발 중인 다른 학과로 즉시 변경"
+                          >
+                            학과 변경 ➔
+                          </button>
+                        </div>
+
+                        <div v-if="app.is_closed || !app.is_quota_released || isAppTrackMismatch(app)" class="card-meta-row">
+                          <span v-if="app.is_closed" class="meta-warn">2026 선발인원 없음 (0명)</span>
+                          <span v-else-if="isAppTrackMismatch(app)" class="meta-warn-amber">2026 {{ app.apply_type || studentProfile.track || '학사' }} 정원 0명</span>
+                          <span v-else-if="!app.is_quota_released" class="meta-pending">2026 요강 발표 대기중</span>
+                        </div>
                       </div>
 
                       <div class="card-side-actions">

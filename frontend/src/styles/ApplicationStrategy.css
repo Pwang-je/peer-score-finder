@@ -356,12 +356,6 @@
 .mobile-majors-toggle-hint {
   display: none;
 }
-.mobile-tier-badge {
-  display: none;
-}
-.card-tier-body {
-  display: contents;
-}
 .label-right-cols {
   display: flex;
   align-items: center;
@@ -7018,29 +7012,40 @@
     display: none;
   }
 
-  /* 우측 패널: 상향/하향 원서 매트릭스 (모바일 1열 계단형: 상향 좌중간 / 일반 정중앙 / 하향 우중간) */
+  /* 우측 패널: 상향/하향 원서 매트릭스 (모바일에서도 데스크톱과 동일한 좌(상향)/우(하향) 2열 + 컴팩트 높이) */
   .app-cards-top-bar {
     flex-wrap: wrap;
     gap: 8px;
   }
 
   .matrix-column-headers {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 6px;
+  }
+
+  .matrix-header-col {
+    padding: 5px 8px;
+  }
+
+  .matrix-rows-list {
+    gap: 4px;
   }
 
   .matrix-row-item.split-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 6px;
   }
 
-  .split-slot:not(.has-card) {
-    display: none;
+  .split-slot,
+  .empty-tier-slot {
+    min-height: 40px;
   }
 
   .app-card.split-card {
     position: relative;
-    min-height: 62px;
-    padding: 9px 32px 9px 22px;
+    min-height: 40px;
+    padding: 5px 22px 5px 15px;
+    gap: 2px;
   }
 
   .app-card.split-card .card-drag-handle {
@@ -7049,151 +7054,133 @@
 
   .app-card.split-card .card-idx {
     position: absolute;
-    left: 6px;
-    top: 8px;
-    width: 14px;
-    font-size: 10px;
-    line-height: 1.2;
+    left: 3px;
+    top: 5px;
+    width: 11px;
+    font-size: 9px;
+    line-height: 1.1;
     text-align: center;
   }
 
   .app-card.split-card .card-side-actions {
     position: absolute;
-    right: 4px;
+    right: 2px;
     top: 50%;
     transform: translateY(-50%);
     margin-left: 0;
+    gap: 1px;
   }
 
   .app-card.split-card .btn-card-shift,
   .app-card.split-card .btn-card-delete {
-    width: 24px;
-    height: 24px;
+    width: 19px;
+    height: 18px;
   }
 
-  .split-slot.up-slot.has-card .card-main-content {
-    flex-direction: row;
-    align-items: flex-start;
-    justify-content: flex-start;
-    gap: 6px;
-    width: 100%;
-  }
-
-  .split-slot.down-slot.has-card .card-main-content {
-    flex-direction: row;
-    align-items: flex-start;
-    justify-content: flex-end;
-    gap: 6px;
-    width: 100%;
-  }
-
-  .mobile-tier-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 2px 6px;
-    border-radius: 4px;
-    font-size: 10.5px;
-    font-weight: 700;
-    line-height: 1.3;
-    flex-shrink: 0;
-    margin-top: 1px;
-  }
-
-  .mobile-tier-badge.up {
-    background: #eff6ff;
-    color: #1d4ed8;
-    border: 1px solid #bfdbfe;
-  }
-
-  .mobile-tier-badge.down {
-    background: #f1f5f9;
-    color: #475569;
-    border: 1px solid #cbd5e1;
-  }
-
-  .split-slot.up-slot.has-card .card-tier-body,
-  .split-slot.down-slot.has-card .card-tier-body {
-    display: flex;
-    flex-direction: column;
+  .app-card.split-card .card-main-content {
     align-items: center;
     text-align: center;
-    gap: 3px;
-    width: 156px;
-    flex: 0 1 156px;
-    max-width: calc(100% - 42px);
-    min-width: 0;
+    gap: 1.5px;
   }
 
-  .split-slot.up-slot.has-card .card-tier-body {
-    margin-right: auto;
-  }
-
-  .split-slot.down-slot.has-card .card-tier-body {
-    margin-left: auto;
-  }
-
-  .split-slot.up-slot.has-card .card-top-row,
-  .split-slot.up-slot.has-card .card-major-row,
-  .split-slot.down-slot.has-card .card-top-row,
-  .split-slot.down-slot.has-card .card-major-row {
+  .app-card.split-card .card-top-row,
+  .app-card.split-card .card-major-row,
+  .app-card.split-card .card-meta-row {
     width: 100%;
     justify-content: center;
-  }
-
-  .split-slot.up-slot.has-card .card-major-name,
-  .split-slot.up-slot.has-card .card-meta-row,
-  .split-slot.down-slot.has-card .card-major-name,
-  .split-slot.down-slot.has-card .card-meta-row {
     text-align: center;
-  }
-
-  .split-slot.up-slot.has-card .card-meta-row,
-  .split-slot.down-slot.has-card .card-meta-row {
-    display: flex;
-    justify-content: center;
-    width: 100%;
-  }
-
-  .card-top-row {
     flex-wrap: wrap;
-    gap: 4px;
+    gap: 2px 3px;
   }
 
-  .card-major-row {
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-
-  .card-univ-title {
+  .app-card.split-card .card-univ-title {
+    font-size: 11px;
+    line-height: 1.2;
     white-space: normal;
     overflow: visible;
     text-overflow: clip;
     word-break: keep-all;
   }
 
+  .app-card.split-card .card-major-name {
+    font-size: 11.5px;
+    line-height: 1.25;
+    text-align: center;
+  }
+
+  .app-card.split-card .tag-type-badge,
+  .app-card.split-card .status-tag {
+    font-size: 9.5px;
+    padding: 1px 4px;
+    line-height: 1.2;
+  }
+
+  .app-card.split-card .btn-change-major-pill {
+    font-size: 9.5px;
+    padding: 1px 5px;
+  }
+
+  .app-card.split-card .card-meta-row {
+    font-size: 9.5px;
+    line-height: 1.15;
+  }
+
   .app-card.unified-card {
-    padding: 9px 34px;
+    padding: 6px 28px;
+    min-height: 38px;
+  }
+
+  .app-card.unified-card .card-main-content {
+    gap: 1.5px;
   }
 
   .app-card.unified-card .card-idx {
     left: 6px;
-    top: 8px;
-    transform: none;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 9.5px;
+    padding: 1px 3px;
   }
 
   .app-card.unified-card .card-side-actions {
-    right: 6px;
+    right: 5px;
+  }
+
+  .app-card.unified-card .btn-card-delete {
+    width: 22px;
+    height: 22px;
   }
 
   .app-card.unified-card .card-top-row {
     justify-content: center;
+    flex-wrap: wrap;
+    gap: 3px 4px;
   }
 
-  .btn-card-shift,
-  .btn-card-delete {
-    width: 26px;
-    height: 26px;
+  .app-card.unified-card .card-univ-title {
+    font-size: 11.5px;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    word-break: keep-all;
+  }
+
+  .app-card.unified-card .card-major-row {
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 3px 4px;
+  }
+
+  .app-card.unified-card .card-major-name {
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
+  .app-card.unified-card .tag-type-badge,
+  .app-card.unified-card .status-tag {
+    font-size: 10px;
+    padding: 1px 5px;
+    line-height: 1.2;
   }
 
   /* 실행 취소 스낵바 & 배치표/지원표 모달 */
