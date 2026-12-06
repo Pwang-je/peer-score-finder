@@ -752,15 +752,15 @@
         <table class="quota-table">
           <thead>
             <tr>
-              <th style="width: 65px;" class="text-center">계열</th>
+              <th style="width: 65px; white-space: nowrap;" class="text-center">계열</th>
               <th style="width: 205px;">모집단위 (학과명)</th>
-              <th style="width: 65px;" class="text-center">학사 정원</th>
-              <th style="width: 65px;" class="text-center">일반 정원</th>
-              <th style="width: 65px;" class="text-center">농어촌</th>
-              <th style="width: 65px;" class="text-center">특성화</th>
+              <th style="width: 72px; white-space: nowrap;" class="text-center">학사 정원</th>
+              <th style="width: 72px; white-space: nowrap;" class="text-center">일반 정원</th>
+              <th style="width: 65px; white-space: nowrap;" class="text-center">농어촌</th>
+              <th style="width: 65px; white-space: nowrap;" class="text-center">특성화</th>
               <th style="min-width: 220px;">지원 명단 (모의고사 성적)</th>
-              <th style="width: 150px;" class="text-center">지원 인원</th>
-              <th style="min-width: 440px;">지난 합격생 이력</th>
+              <th style="min-width: 170px; white-space: nowrap;" class="text-center">지원 인원</th>
+              <th style="min-width: 440px;" class="text-center">지난 합격생 이력</th>
             </tr>
           </thead>
           <tbody>
@@ -810,7 +810,7 @@
                     </div>
                   </div>
                 </td>
-                <td class="text-center">
+                <td class="text-center" style="white-space: nowrap;">
                   <div v-if="getCombinedApplicants(section.trackGroupRow).length > 0" class="count-summary-cell">
                     <span class="total-app-badge">총 {{ getCombinedApplicants(section.trackGroupRow).length }}명</span>
                     <span class="sub-app-detail">
@@ -819,7 +819,7 @@
                   </div>
                   <span v-else class="zero-app-text">0명</span>
                 </td>
-                <td>
+                <td class="text-center">
                   <div v-if="!section.trackGroupRow.past_admissions || section.trackGroupRow.past_admissions.length === 0" class="empty-applicant">-</div>
                   <div v-else class="past-tag-container">
                     <div class="past-tag-grid">
@@ -884,7 +884,7 @@
                       </div>
                     </div>
                   </td>
-                  <td class="text-center">
+                  <td class="text-center" style="white-space: nowrap;">
                     <div v-if="group.college_applicants && group.college_applicants.length > 0" class="count-summary-cell">
                       <span class="total-app-badge">총 {{ group.college_applicants.length }}명</span>
                       <span class="sub-app-detail">
@@ -893,7 +893,7 @@
                     </div>
                     <span v-else class="zero-app-text">0명</span>
                   </td>
-                  <td>
+                  <td class="text-center">
                     <div v-if="!group.college_past_admissions || group.college_past_admissions.length === 0" class="empty-applicant">-</div>
                     <div v-else class="past-tag-container">
                       <div class="past-tag-grid">
@@ -1146,7 +1146,7 @@
                     </div>
                   </div>
                 </td>
-                <td class="text-center">
+                <td class="text-center" style="white-space: nowrap;">
                   <div v-if="getCombinedApplicants(dept).length > 0" class="count-summary-cell">
                     <span class="total-app-badge">총 {{ getCombinedApplicants(dept).length }}명</span>
                     <span class="sub-app-detail">
@@ -1155,7 +1155,7 @@
                   </div>
                   <span v-else class="zero-app-text">0명</span>
                 </td>
-                <td>
+                <td class="text-center">
                   <div v-if="!dept.past_admissions || dept.past_admissions.length === 0" class="empty-applicant">
                     -
                   </div>
@@ -1222,7 +1222,7 @@
                   <th style="width: 65px;" class="text-center">계열</th>
                   <th style="width: 220px;">과거 모집단위 (학과명)</th>
                   <th style="width: 90px;" class="text-center">모집 상태</th>
-                  <th style="min-width: 440px;">지난 합격생 이력 (합격년도 / 전형 / 성적)</th>
+                  <th style="min-width: 440px;" class="text-center">지난 합격생 이력 (합격년도 / 전형 / 성적)</th>
                 </tr>
               </thead>
               <tbody>
@@ -1235,7 +1235,7 @@
                     <span class="closed-status-pill">현행 미선발</span>
                   </td>
                   <td class="text-center text-muted">선발 없음</td>
-                  <td>
+                  <td class="text-center">
                     <div v-if="!dept.past_admissions || dept.past_admissions.length === 0" class="empty-applicant">-</div>
                     <div v-else class="past-tag-container">
                       <div class="past-tag-grid">
