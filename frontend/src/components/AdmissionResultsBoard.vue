@@ -130,7 +130,7 @@
                 <tr
                   v-for="row in filteredToeicRows"
                   :key="row.student_name"
-                  :class="['counsel-row', { 'is-focused': searchKeyword.trim() === row.student_name }]"
+                  :class="['counsel-row', { 'is-focused': focusedStudentName === row.student_name }]"
                 >
                   <td>
                     <div class="counsel-student-cell">
@@ -146,8 +146,8 @@
                         <button
                           type="button"
                           class="counsel-filter-icon-btn"
-                          :class="{ active: searchKeyword.trim() === row.student_name }"
-                          :title="searchKeyword.trim() === row.student_name ? '표 필터 해제' : `${row.student_name} 아래 표에서 모아보기`"
+                          :class="{ active: focusedStudentName === row.student_name }"
+                          :title="focusedStudentName === row.student_name ? '표 필터 해제' : `${row.student_name} 아래 표에서 모아보기`"
                           @click="toggleStudentFilter(row.student_name)"
                         >
                           표
@@ -262,8 +262,8 @@
                   <button
                     type="button"
                     class="counsel-filter-icon-btn"
-                    :class="{ active: searchKeyword.trim() === st.student_name }"
-                    :title="searchKeyword.trim() === st.student_name ? '표 필터 해제' : `${st.student_name} 아래 표에서 모아보기`"
+                    :class="{ active: focusedStudentName === st.student_name }"
+                    :title="focusedStudentName === st.student_name ? '표 필터 해제' : `${st.student_name} 아래 표에서 모아보기`"
                     @click.stop="toggleStudentFilter(st.student_name)"
                   >
                     표
@@ -362,13 +362,22 @@
 
     <!-- 3. 검색 및 필터 툴바 -->
     <div class="filter-toolbar">
-      <div class="search-box">
-        <Search :size="16" :stroke-width="2" color="#64748b" />
-        <input
-          v-model="searchKeyword"
-          type="text"
-          placeholder="학생 이름, 지원 대학, 학과명 검색..."
-        />
+      <div class="search-left-group">
+        <div class="search-box">
+          <Search :size="16" :stroke-width="2" color="#64748b" />
+          <input
+            v-model="searchKeyword"
+            type="text"
+            placeholder="학생 이름, 지원 대학, 학과명 검색..."
+            @input="focusedStudentName = ''"
+          />
+        </div>
+        <div v-if="focusedStudentName" class="focused-student-chip">
+          <span>학생 고정: <strong>{{ focusedStudentName }}</strong></span>
+          <button type="button" @click="focusedStudentName = ''" title="학생 고정 해제">
+            <X :size="12" :stroke-width="2.4" />
+          </button>
+        </div>
       </div>
 
       <div class="filter-group">
@@ -996,6 +1005,7 @@ export default {
       loading: false,
       viewMode: 'table', // 'table' (기본값) | 'grouped'
       searchKeyword: '',
+      focusedStudentName: '',
       filterTrack: 'ALL',
       filterDept: 'ALL',
       filterStage1: 'ALL',
@@ -1074,6 +1084,10 @@ export default {
     },
     filteredApplications() {
       let list = this.applications;
+
+      if (this.focusedStudentName) {
+        list = list.filter(a => a.student_name === this.focusedStudentName);
+      }
 
       // 1) 검색어 필터 (학생명, 대학, 학과)
       if (this.searchKeyword.trim()) {
@@ -1457,7 +1471,7 @@ export default {
       this.filteredApplications.forEach(a => {
         if (a.univ) set.add(a.univ);
       });
-      if (this.filterStage1 === 'ALL' && this.filterFinal === 'ALL' && !this.searchKeyword.trim()) {
+      if (this.filterStage1 === 'ALL' && this.filterFinal === 'ALL' && !this.searchKeyword.trim() && !this.focusedStudentName) {
         (this.notAppliedList || []).forEach(item => {
           if (item && item.univ) set.add(item.univ);
         });
@@ -1504,6 +1518,8 @@ export default {
 
       const rows = [];
       baseStudents.forEach((studentInfo, sName) => {
+        if (this.focusedStudentName && sName !== this.focusedStudentName) return;
+
         const matchingApps = filteredAppMap[sName] || [];
 
         if (hasResultFilter && matchingApps.length === 0) return;
@@ -1884,10 +1900,11 @@ export default {
 
     toggleStudentFilter(name) {
       if (!name) return;
-      if (this.searchKeyword.trim() === name) {
-        this.searchKeyword = '';
+      if (this.focusedStudentName === name) {
+        this.focusedStudentName = '';
       } else {
-        this.searchKeyword = name;
+        this.focusedStudentName = name;
+        this.searchKeyword = '';
       }
     },
 

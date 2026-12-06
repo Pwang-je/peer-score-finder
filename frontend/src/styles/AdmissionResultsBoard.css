@@ -773,6 +773,13 @@
   border: 1px solid #e2e8f0;
 }
 
+.search-left-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .search-box {
   display: flex;
   align-items: center;
@@ -791,6 +798,43 @@
   font-size: 13.5px;
   width: 100%;
   color: #1e293b;
+}
+
+.focused-student-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.focused-student-chip strong {
+  color: #0f172a;
+  font-weight: 800;
+}
+
+.focused-student-chip button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: #e2e8f0;
+  color: #475569;
+  cursor: pointer;
+}
+
+.focused-student-chip button:hover {
+  background: #cbd5e1;
+  color: #0f172a;
 }
 
 .filter-group {
