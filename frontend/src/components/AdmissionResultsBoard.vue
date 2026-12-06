@@ -44,16 +44,37 @@
     <div class="counsel-summary-section">
       <div class="counsel-section-bar">
         <div class="counsel-section-title-wrap">
-          <span class="counsel-section-title">토익 · 특성화 지원 현황 요약</span>
-          <span class="counsel-section-chip">토익 기록 {{ toeicCounts.total }}명 (지원 {{ toeicCounts.applied }}명)</span>
-          <span class="counsel-section-chip">특성화 대상 {{ specializedStudents.length }}명 · 모집 {{ specializedUnivList.length }}개교</span>
+          <span class="counsel-section-title">토익 · 특성화 지원 현황</span>
+          <div class="counsel-focus-tabs">
+            <button
+              type="button"
+              :class="['counsel-focus-tab', { active: summaryFocusTab === 'ALL' }]"
+              @click="summaryFocusTab = 'ALL'; summaryCollapsed = false"
+            >
+              함께 보기
+            </button>
+            <button
+              type="button"
+              :class="['counsel-focus-tab', { active: summaryFocusTab === 'TOEIC' }]"
+              @click="summaryFocusTab = 'TOEIC'; summaryCollapsed = false"
+            >
+              토익 · 공인영어 ({{ toeicCounts.total }}명)
+            </button>
+            <button
+              type="button"
+              :class="['counsel-focus-tab', { active: summaryFocusTab === 'SPEC' }]"
+              @click="summaryFocusTab = 'SPEC'; summaryCollapsed = false"
+            >
+              특성화 전형 ({{ specializedStudents.length }}명 · {{ specializedUnivList.length }}개교)
+            </button>
+          </div>
         </div>
         <button
           type="button"
           class="counsel-collapse-btn"
           @click="summaryCollapsed = !summaryCollapsed"
         >
-          <span>{{ summaryCollapsed ? '요약 펼치기' : '요약 접기' }}</span>
+          <span>{{ summaryCollapsed ? '펼치기' : '접기' }}</span>
           <ChevronDown
             :size="14"
             :stroke-width="2"
@@ -62,13 +83,16 @@
         </button>
       </div>
 
-      <div v-if="!summaryCollapsed" class="counsel-summary-grid">
-        <!-- 좌측: 토익 · 공인영어 현황 -->
-        <div class="counsel-panel">
+      <div v-if="!summaryCollapsed" class="counsel-stack-wrap">
+        <!-- 카드 1: 토익 · 공인영어 현황 -->
+        <div
+          v-if="summaryFocusTab === 'ALL' || summaryFocusTab === 'TOEIC'"
+          class="counsel-card"
+        >
           <div class="counsel-panel-header">
             <div class="counsel-panel-title-group">
               <h3 class="counsel-panel-title">토익 · 공인영어 현황</h3>
-              <span class="counsel-count-pill">총 {{ toeicCounts.total }}명</span>
+              <span class="counsel-count-pill">{{ toeicCounts.total }}명</span>
             </div>
 
             <div class="counsel-panel-controls">
@@ -78,14 +102,21 @@
                   :class="['counsel-pill-btn', { active: toeicFilter === 'ALL' }]"
                   @click="toeicFilter = 'ALL'"
                 >
-                  전체 ({{ toeicCounts.total }})
+                  전체 {{ toeicCounts.total }}
                 </button>
                 <button
                   type="button"
-                  :class="['counsel-pill-btn', { active: toeicFilter === 'APPLIED' }]"
-                  @click="toeicFilter = 'APPLIED'"
+                  :class="['counsel-pill-btn', { active: toeicFilter === 'PRIMARY' }]"
+                  @click="toeicFilter = 'PRIMARY'"
                 >
-                  지원 {{ toeicCounts.applied }}
+                  토익전형·필수 {{ toeicCounts.primary }}
+                </button>
+                <button
+                  type="button"
+                  :class="['counsel-pill-btn', { active: toeicFilter === 'SECONDARY' }]"
+                  @click="toeicFilter = 'SECONDARY'"
+                >
+                  일부반영·최저 {{ toeicCounts.secondary }}
                 </button>
                 <button
                   type="button"
@@ -102,30 +133,24 @@
                 @click="toeicSort = toeicSort === 'SCORE' ? 'STATUS' : 'SCORE'"
                 title="정렬 기준 전환"
               >
-                {{ toeicSort === 'SCORE' ? '점수순' : '지원여부순' }}
+                정렬: {{ toeicSort === 'SCORE' ? '점수순' : '지원여부순' }}
               </button>
             </div>
           </div>
 
-          <div class="counsel-panel-sublegend">
-            <span>전형 반영:</span>
-            <span class="legend-dot primary">공인영어 필수·전형 {{ toeicCounts.primary }}명</span>
-            <span class="legend-dot secondary">일부반영·자연최저 {{ toeicCounts.secondary }}명</span>
-            <span class="legend-dot none">미지원 {{ toeicCounts.none }}명</span>
-          </div>
-
-          <div class="counsel-table-wrap">
-            <table class="counsel-mini-table">
+          <div :class="['counsel-table-wrap', { 'is-expanded': summaryFocusTab === 'TOEIC' }]">
+            <table class="counsel-clean-table">
               <thead>
                 <tr>
-                  <th style="width: 112px;">학생</th>
-                  <th style="width: 105px;">어학 점수</th>
-                  <th>토익지원 학과 지원 여부</th>
+                  <th style="width: 190px;">학생</th>
+                  <th style="width: 150px;">어학 점수 · 메모</th>
+                  <th style="width: 120px;">지원 여부</th>
+                  <th>토익 반영 대학 · 학과 내역</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-if="filteredToeicRows.length === 0">
-                  <td colspan="3" class="counsel-empty-cell">해당 조건의 학생이 없습니다.</td>
+                  <td colspan="4" class="counsel-empty-cell">해당 조건의 학생이 없습니다.</td>
                 </tr>
                 <tr
                   v-for="row in filteredToeicRows"
@@ -133,33 +158,29 @@
                   :class="['counsel-row', { 'is-focused': focusedStudentName === row.student_name }]"
                 >
                   <td>
-                    <div class="counsel-student-cell">
-                      <div class="counsel-student-top">
-                        <button
-                          type="button"
-                          class="counsel-student-link"
-                          :title="`${row.student_name} 학생별 지원 현황 페이지로 이동`"
-                          @click="$emit('select-student', row.student_name)"
-                        >
-                          {{ row.student_name }}
-                        </button>
-                        <button
-                          type="button"
-                          class="counsel-filter-icon-btn"
-                          :class="{ active: focusedStudentName === row.student_name }"
-                          :title="focusedStudentName === row.student_name ? '표 필터 해제' : `${row.student_name} 아래 표에서 모아보기`"
-                          @click="toggleStudentFilter(row.student_name)"
-                        >
-                          표
-                        </button>
-                      </div>
-                      <span class="counsel-track-dept">
-                        {{ row.track }} · {{ row.deptLabel }}
-                      </span>
+                    <div class="counsel-student-inline">
+                      <button
+                        type="button"
+                        class="counsel-student-link"
+                        :title="`${row.student_name} 학생별 지원 현황 페이지로 이동`"
+                        @click="$emit('select-student', row.student_name)"
+                      >
+                        {{ row.student_name }}
+                      </button>
+                      <span class="counsel-track-dept">{{ row.track }} · {{ row.deptLabel }}</span>
+                      <button
+                        type="button"
+                        class="counsel-filter-icon-btn"
+                        :class="{ active: focusedStudentName === row.student_name }"
+                        :title="focusedStudentName === row.student_name ? '표 필터 해제' : `${row.student_name} 아래 표에서 모아보기`"
+                        @click="toggleStudentFilter(row.student_name)"
+                      >
+                        표
+                      </button>
                     </div>
                   </td>
                   <td>
-                    <div class="counsel-score-cell">
+                    <div class="counsel-score-inline">
                       <span :class="['toeic-score-badge', row.scoreTierClass]">
                         {{ row.displayScore }}
                       </span>
@@ -167,33 +188,31 @@
                         v-for="(note, idx) in row.langMemoLines"
                         :key="idx"
                         class="counsel-lang-memo"
-                        :title="note"
                       >
                         {{ note }}
                       </span>
                     </div>
                   </td>
                   <td>
-                    <div class="counsel-toeic-apps-cell">
-                      <span :class="['toeic-status-pill', row.statusType]">
-                        {{ row.statusLabel }}
-                      </span>
-                      <div v-if="row.matchedApps.length > 0" class="counsel-app-chips">
-                        <span
-                          v-for="m in row.matchedApps"
-                          :key="m.id"
-                          :class="['counsel-app-chip', m.tier]"
-                          :title="`${m.univ} ${m.major} (${m.badge})`"
-                        >
-                          <strong>{{ m.shortUniv }}</strong>
-                          <span>{{ m.major }}</span>
-                          <em>{{ m.shortBadge }}</em>
-                        </span>
-                      </div>
-                      <span v-else class="counsel-unapplied-hint">
-                        {{ row.langMemoLines.length > 0 ? '모집요강 표 내 토익전형 원서 미등록' : '토익 반영 학과 지원 없음' }}
+                    <span :class="['toeic-status-pill', row.statusType]">
+                      {{ row.statusLabel }}
+                    </span>
+                  </td>
+                  <td>
+                    <div v-if="row.matchedApps.length > 0" class="counsel-app-list">
+                      <span
+                        v-for="m in row.matchedApps"
+                        :key="m.id"
+                        :class="['counsel-app-item', m.tier]"
+                      >
+                        <strong>{{ m.shortUniv }}</strong>
+                        <span class="app-item-major">{{ m.major }}</span>
+                        <span class="app-item-rule">{{ m.shortBadge }}</span>
                       </span>
                     </div>
+                    <span v-else class="counsel-unapplied-hint">
+                      {{ row.langMemoLines.length > 0 ? '모집요강 표 내 토익전형 원서 미등록' : '해당 없음' }}
+                    </span>
                   </td>
                 </tr>
               </tbody>
@@ -201,8 +220,11 @@
           </div>
         </div>
 
-        <!-- 우측: 특성화 전형 현황 & 모집 학교 목록 -->
-        <div class="counsel-panel">
+        <!-- 카드 2: 특성화 전형 현황 & 모집 학교 목록 -->
+        <div
+          v-if="summaryFocusTab === 'ALL' || summaryFocusTab === 'SPEC'"
+          class="counsel-card"
+        >
           <div class="counsel-panel-header">
             <div class="counsel-panel-title-group">
               <h3 class="counsel-panel-title">특성화 전형 현황 · 모집 학교</h3>
@@ -216,14 +238,14 @@
                   :class="['counsel-pill-btn', { active: specUnivFilter === 'ALL' }]"
                   @click="specUnivFilter = 'ALL'"
                 >
-                  전체 ({{ specializedUnivList.length }})
+                  전체 {{ specializedUnivList.length }}
                 </button>
                 <button
                   type="button"
                   :class="['counsel-pill-btn', { active: specUnivFilter === 'APPLIED' }]"
                   @click="specUnivFilter = 'APPLIED'"
                 >
-                  지원학교만
+                  지원·타전형만
                 </button>
                 <button
                   v-if="activeSpecStudent && activeSpecStudent.specKeywords.length > 0"
@@ -231,7 +253,7 @@
                   :class="['counsel-pill-btn', { active: specUnivFilter === 'MATCH' }]"
                   @click="specUnivFilter = 'MATCH'"
                 >
-                  관심계열
+                  관심계열 학과만
                 </button>
               </div>
             </div>
@@ -268,33 +290,31 @@
                   >
                     표
                   </button>
+                  <span v-if="st.specMemoLine" class="spec-memo-tag">{{ st.specMemoLine }}</span>
+                  <span v-if="st.gpa_score" class="spec-stat-tag">학점 {{ st.gpa_score }}</span>
+                  <span v-if="st.toeic_score" class="spec-stat-tag">토익 {{ st.toeic_score }}</span>
                 </div>
                 <span :class="['spec-summary-badge', st.specApps.length > 0 ? 'applied' : 'pending']">
-                  {{ st.specApps.length > 0 ? `특성화 ${st.specApps.length}곳 지원` : `특성화 미지원 (타전형 ${st.otherApps.length}곳)` }}
+                  {{ st.specApps.length > 0 ? `특성화 ${st.specApps.length}곳 지원` : `특성화 미지원 · 타전형 ${st.otherApps.length}곳` }}
                 </span>
               </div>
-              <div class="spec-student-meta">
-                <span v-if="st.specMemoLine" class="spec-memo-tag">{{ st.specMemoLine }}</span>
-                <span v-if="st.gpa_score" class="spec-stat-tag">학점 {{ st.gpa_score }}</span>
-                <span v-if="st.toeic_score" class="spec-stat-tag">토익 {{ st.toeic_score }}</span>
-              </div>
               <div v-if="st.specApps.length > 0" class="spec-applied-inline">
-                지원 완료:
+                특성화 지원:
                 <strong v-for="(sa, idx) in st.specApps" :key="sa.id">
-                  {{ idx > 0 ? ', ' : '' }}{{ shortenUnivName(sa.univ) }}({{ sa.major }})
+                  {{ idx > 0 ? ', ' : '' }}{{ shortenUnivName(sa.univ) }} · {{ sa.major }}
                 </strong>
               </div>
             </div>
           </div>
 
           <!-- 특성화 모집 대학 및 학생별 지원 여부 체크리스트 -->
-          <div class="counsel-table-wrap spec-catalog-wrap">
-            <table class="counsel-mini-table">
+          <div :class="['counsel-table-wrap spec-catalog-wrap', { 'is-expanded': summaryFocusTab === 'SPEC' }]">
+            <table class="counsel-clean-table">
               <thead>
                 <tr>
-                  <th style="width: 118px;">모집 대학</th>
-                  <th>특성화 모집 학과 · 정원</th>
-                  <th style="width: 155px; text-align: right;">
+                  <th style="width: 170px;">모집 대학</th>
+                  <th>특성화 모집 학과 · 정원 <span class="th-sub-hint">(선택 학생 관련 계열은 굵게 표시)</span></th>
+                  <th style="width: 240px; text-align: right;">
                     {{ activeSpecStudent ? `${activeSpecStudent.student_name} 지원 여부` : '지원 여부' }}
                   </th>
                 </tr>
@@ -309,17 +329,17 @@
                   :class="['counsel-row', { 'is-spec-applied': u.studentStatus === 'SPEC_APPLIED', 'is-spec-other': u.studentStatus === 'OTHER_APPLIED' }]"
                 >
                   <td>
-                    <div class="spec-univ-cell">
+                    <div class="spec-univ-inline">
                       <strong class="spec-univ-name">{{ shortenUnivName(u.univ) }}</strong>
-                      <span class="spec-univ-quota">총 {{ u.totalQuota }}명</span>
+                      <span class="spec-univ-quota">{{ u.totalQuota }}명</span>
                     </div>
                   </td>
                   <td>
-                    <div class="spec-majors-list">
+                    <div class="spec-majors-inline">
                       <span
                         v-for="(item, idx) in u.units"
                         :key="idx"
-                        :class="['spec-major-pill', { 'is-match': item.isMatch }]"
+                        :class="['spec-major-item', { 'is-match': item.isMatch }]"
                         :title="item.detailTitle || item.label"
                       >
                         {{ item.label }} <b>{{ item.quota }}</b>
@@ -327,14 +347,14 @@
                     </div>
                   </td>
                   <td style="text-align: right;">
-                    <div v-if="activeSpecStudent" class="spec-status-cell">
+                    <div v-if="activeSpecStudent" class="spec-status-inline">
                       <template v-if="u.studentStatus === 'SPEC_APPLIED'">
-                        <span class="spec-status-pill applied">특성화 지원</span>
                         <span class="spec-applied-major">{{ u.studentApp.major }}</span>
+                        <span class="spec-status-pill applied">특성화 지원</span>
                       </template>
                       <template v-else-if="u.studentStatus === 'OTHER_APPLIED'">
-                        <span class="spec-status-pill other">타전형({{ u.studentApp.apply_type }})</span>
                         <span class="spec-applied-major">{{ u.studentApp.major }}</span>
+                        <span class="spec-status-pill other">타전형({{ u.studentApp.apply_type }})</span>
                       </template>
                       <template v-else-if="u.studentStatus === 'SKIPPED'">
                         <span class="spec-status-pill skipped">지원안함</span>
@@ -1012,7 +1032,8 @@ export default {
       filterFinal: 'ALL',
       tableGroupByStudent: true, // 빠른 표에서 학생별 구분선 및 음영 그룹핑
       summaryCollapsed: false,
-      toeicFilter: 'ALL', // 'ALL' | 'APPLIED' | 'UNAPPLIED'
+      summaryFocusTab: 'ALL', // 'ALL' | 'TOEIC' | 'SPEC'
+      toeicFilter: 'ALL', // 'ALL' | 'PRIMARY' | 'SECONDARY' | 'UNAPPLIED'
       toeicSort: 'SCORE', // 'SCORE' | 'STATUS'
       selectedSpecStudentName: '',
       specUnivFilter: 'ALL', // 'ALL' | 'APPLIED' | 'MATCH'
@@ -1260,8 +1281,10 @@ export default {
 
     filteredToeicRows() {
       let list = [...this.toeicSummaryRows];
-      if (this.toeicFilter === 'APPLIED') {
-        list = list.filter(r => r.statusType !== 'none');
+      if (this.toeicFilter === 'PRIMARY') {
+        list = list.filter(r => r.statusType === 'primary');
+      } else if (this.toeicFilter === 'SECONDARY') {
+        list = list.filter(r => r.statusType === 'secondary');
       } else if (this.toeicFilter === 'UNAPPLIED') {
         list = list.filter(r => r.statusType === 'none');
       }
