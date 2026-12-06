@@ -102,9 +102,9 @@
   border-color: #94a3b8;
 }
 
-/* 2. 상담 메모 요약 보드 (토익 점수 · 특성화 전형 현황) */
+/* 2. 상담 메모 요약 보드 (토익 · 특성화 독립 카드, 기본 접힘) */
 .counsel-summary-section {
-  margin-bottom: 20px;
+  margin-bottom: 12px;
   background: #ffffff;
   border-radius: 14px;
   border: 1px solid #e2e8f0;
@@ -112,60 +112,106 @@
   overflow: hidden;
 }
 
+.counsel-summary-section.is-spec {
+  margin-bottom: 18px;
+}
+
 .counsel-section-bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px 12px;
   padding: 12px 20px;
   background: #f8fafc;
-  border-bottom: 1px solid #e2e8f0;
+}
+
+.counsel-section-bar.is-clickable {
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.14s ease;
+}
+
+.counsel-section-bar.is-clickable:hover {
+  background: #f1f5f9;
 }
 
 .counsel-section-title-wrap {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 8px 10px;
+}
+
+.counsel-tone-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.counsel-tone-tag.toeic {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.counsel-tone-tag.spec {
+  background: var(--track-spe-bg);
+  color: var(--track-spe-text);
+  border: 1px solid var(--track-spe-border);
 }
 
 .counsel-section-title {
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 800;
   color: #0f172a;
 }
 
-.counsel-focus-tabs {
+.counsel-header-stats {
   display: inline-flex;
-  background: #e2e8f0;
-  padding: 3px;
-  border-radius: 9px;
-  gap: 2px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.counsel-focus-tab {
-  padding: 5px 12px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: #475569;
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.14s ease;
-}
-
-.counsel-focus-tab:hover {
-  color: #0f172a;
-}
-
-.counsel-focus-tab.active {
-  background: #ffffff;
-  color: #0f172a;
+.counsel-mini-stat {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
   font-weight: 700;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.counsel-mini-stat.toeic-primary {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.counsel-mini-stat.toeic-secondary {
+  background: #fff5f5;
+  color: #dc2626;
+  border: 1px solid #fed7d7;
+}
+
+.counsel-mini-stat.neutral {
+  background: #f1f5f9;
+  color: #64748b;
+  border: 1px solid #e2e8f0;
+}
+
+.counsel-mini-stat.spec-univ {
+  background: var(--track-spe-bg);
+  color: var(--track-spe-text);
+  border: 1px solid var(--track-spe-border);
 }
 
 .counsel-collapse-btn {
@@ -184,13 +230,9 @@
 }
 
 .counsel-collapse-btn:hover {
-  background: #f1f5f9;
+  background: #ffffff;
+  border-color: #94a3b8;
   color: #0f172a;
-}
-
-.counsel-stack-wrap {
-  display: flex;
-  flex-direction: column;
 }
 
 .counsel-card {
@@ -198,10 +240,7 @@
   flex-direction: column;
   min-width: 0;
   background: #ffffff;
-}
-
-.counsel-card + .counsel-card {
-  border-top: 8px solid #f1f5f9;
+  border-top: 1px solid #e2e8f0;
 }
 
 .counsel-panel-header {
@@ -210,8 +249,9 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  padding: 14px 20px;
+  padding: 12px 20px;
   border-bottom: 1px solid #e2e8f0;
+  background: #ffffff;
 }
 
 .counsel-panel-title-group {
@@ -439,9 +479,9 @@
 }
 
 .toeic-score-badge.high {
-  background: var(--result-pass-first-bg);
-  color: var(--result-pass-first-text);
-  border: 1px solid var(--result-pass-first-border);
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
 }
 
 .toeic-score-badge.mid {
@@ -476,15 +516,15 @@
 }
 
 .toeic-status-pill.primary {
-  background: var(--result-pass-first-bg);
-  color: var(--result-pass-first-text);
-  border: 1px solid var(--result-pass-first-border);
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
 }
 
 .toeic-status-pill.secondary {
-  background: var(--result-wait-bg);
-  color: var(--result-wait-text);
-  border: 1px solid var(--result-wait-border);
+  background: #fff5f5;
+  color: #dc2626;
+  border: 1px solid #fecaca;
 }
 
 .toeic-status-pill.none {
@@ -496,7 +536,7 @@
 .counsel-app-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 14px;
+  gap: 6px 8px;
   align-items: center;
 }
 
@@ -505,32 +545,50 @@
   align-items: center;
   gap: 5px;
   font-size: 12.5px;
-  color: #334155;
+  padding: 3px 9px;
+  border-radius: 7px;
+  color: #7f1d1d;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
 }
 
 .counsel-app-item strong {
-  color: #0f172a;
+  color: #991b1b;
   font-weight: 700;
   white-space: nowrap;
 }
 
 .counsel-app-item .app-item-major {
-  color: #334155;
+  color: #7f1d1d;
 }
 
 .counsel-app-item .app-item-rule {
   font-size: 11px;
-  font-weight: 600;
-  color: #475569;
-  background: #f1f5f9;
+  font-weight: 700;
+  color: #b91c1c;
+  background: #fee2e2;
   padding: 1px 6px;
   border-radius: 4px;
   white-space: nowrap;
 }
 
-.counsel-app-item.primary .app-item-rule {
-  background: #dcfce7;
-  color: #166534;
+.counsel-app-item.secondary {
+  background: #fff7f7;
+  border: 1px dashed #fca5a5;
+  color: #991b1b;
+}
+
+.counsel-app-item.secondary strong {
+  color: #b91c1c;
+}
+
+.counsel-app-item.secondary .app-item-major {
+  color: #991b1b;
+}
+
+.counsel-app-item.secondary .app-item-rule {
+  background: #fef2f2;
+  color: #dc2626;
 }
 
 .counsel-unapplied-hint {
@@ -588,9 +646,9 @@
 .spec-memo-tag {
   font-size: 12px;
   font-weight: 700;
-  color: #334155;
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
+  color: var(--track-spe-text);
+  background: var(--track-spe-bg);
+  border: 1px solid var(--track-spe-border);
   padding: 2px 8px;
   border-radius: 5px;
 }
@@ -659,7 +717,7 @@
 .spec-majors-inline {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 14px;
+  gap: 6px 8px;
   align-items: center;
 }
 
@@ -667,27 +725,32 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12.5px;
-  color: #475569;
-  line-height: 1.5;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--track-spe-text);
+  background: var(--track-spe-bg);
+  border: 1px solid #f9a8d4;
+  padding: 3px 9px;
+  border-radius: 6px;
+  line-height: 1.4;
 }
 
 .spec-major-item b {
-  color: #334155;
+  color: #831843;
   font-weight: 700;
 }
 
 .spec-major-item.is-match {
-  color: #0f172a;
-  font-weight: 700;
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
-  padding: 1px 7px;
-  border-radius: 5px;
+  color: #831843;
+  font-weight: 800;
+  background: var(--track-spe-bg-hover);
+  border: 1.5px solid #ec4899;
+  box-shadow: 0 1px 2px rgba(236, 72, 153, 0.16);
 }
 
 .spec-major-item.is-match b {
-  color: #0f172a;
+  color: #831843;
+  font-weight: 800;
 }
 
 .spec-status-inline {
@@ -2246,8 +2309,9 @@ th.matrix-sticky-dept {
     padding: 10px 12px;
   }
 
-  .counsel-focus-tabs {
+  .counsel-header-stats {
     flex-wrap: wrap;
+    gap: 5px;
   }
 
   .counsel-panel-header {
