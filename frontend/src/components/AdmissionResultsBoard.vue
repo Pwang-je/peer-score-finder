@@ -8,7 +8,7 @@
           <span class="board-title-badge">실시간 동기화</span>
         </h2>
         <p class="board-subtitle">
-          지원 학생들의 1차 합격 여부, 예비번호 변동, 최초/추가 합격 및 최종 진학 등록을 한 화면에서 일괄 관리합니다.
+          토익·특성화 상담 현황과 학생별 전형 결과(1차, 예비, 최종합격 및 등록)를 한 화면에서 일괄 관리합니다.
         </p>
       </div>
 
@@ -40,53 +40,322 @@
       </div>
     </div>
 
-    <!-- 2. 핵심 통계 대시보드 (군더더기 없는 모던 미니멀 스타일) -->
-    <div class="stats-grid">
-      <div class="stat-card">
-        <div class="stat-info">
-          <span class="stat-label">총 지원 건수</span>
-          <span class="stat-val">{{ stats.total_applications }}<span class="stat-val-unit">건</span></span>
-          <span class="stat-sub">전체 {{ totalStudentCount }}명 중 {{ stats.unique_students }}명 지원</span>
+    <!-- 2. 상담 메모 요약 보드 (토익 점수 · 특성화 전형 현황) -->
+    <div class="counsel-summary-section">
+      <div class="counsel-section-bar">
+        <div class="counsel-section-title-wrap">
+          <span class="counsel-section-title">토익 · 특성화 지원 현황 요약</span>
+          <span class="counsel-section-chip">토익 기록 {{ toeicCounts.total }}명 (지원 {{ toeicCounts.applied }}명)</span>
+          <span class="counsel-section-chip">특성화 대상 {{ specializedStudents.length }}명 · 모집 {{ specializedUnivList.length }}개교</span>
         </div>
+        <button
+          type="button"
+          class="counsel-collapse-btn"
+          @click="summaryCollapsed = !summaryCollapsed"
+        >
+          <span>{{ summaryCollapsed ? '요약 펼치기' : '요약 접기' }}</span>
+          <ChevronDown
+            :size="14"
+            :stroke-width="2"
+            :style="{ transform: summaryCollapsed ? 'rotate(0deg)' : 'rotate(180deg)', transition: 'transform 0.15s ease' }"
+          />
+        </button>
       </div>
 
-      <div class="stat-card">
-        <div class="stat-info">
-          <span class="stat-label">1차 합격</span>
-          <span class="stat-val stat-stage1">{{ stats.stage1_pass }}<span class="stat-val-unit">건</span></span>
-          <span class="stat-sub">서류/면접 대상</span>
-        </div>
-      </div>
+      <div v-if="!summaryCollapsed" class="counsel-summary-grid">
+        <!-- 좌측: 토익 · 공인영어 현황 -->
+        <div class="counsel-panel">
+          <div class="counsel-panel-header">
+            <div class="counsel-panel-title-group">
+              <h3 class="counsel-panel-title">토익 · 공인영어 현황</h3>
+              <span class="counsel-count-pill">총 {{ toeicCounts.total }}명</span>
+            </div>
 
-      <div class="stat-card">
-        <div class="stat-info">
-          <span class="stat-label">최초 합격</span>
-          <span class="stat-val stat-initial">{{ stats.final_initial }}<span class="stat-val-unit">건</span></span>
-          <span class="stat-sub">정규 최초 합격</span>
-        </div>
-      </div>
+            <div class="counsel-panel-controls">
+              <div class="counsel-filter-pills">
+                <button
+                  type="button"
+                  :class="['counsel-pill-btn', { active: toeicFilter === 'ALL' }]"
+                  @click="toeicFilter = 'ALL'"
+                >
+                  전체 ({{ toeicCounts.total }})
+                </button>
+                <button
+                  type="button"
+                  :class="['counsel-pill-btn', { active: toeicFilter === 'APPLIED' }]"
+                  @click="toeicFilter = 'APPLIED'"
+                >
+                  지원 {{ toeicCounts.applied }}
+                </button>
+                <button
+                  type="button"
+                  :class="['counsel-pill-btn', { active: toeicFilter === 'UNAPPLIED' }]"
+                  @click="toeicFilter = 'UNAPPLIED'"
+                >
+                  미지원 {{ toeicCounts.none }}
+                </button>
+              </div>
 
-      <div class="stat-card">
-        <div class="stat-info">
-          <span class="stat-label">예비 대기</span>
-          <span class="stat-val stat-reserve">{{ stats.final_reserve }}<span class="stat-val-unit">건</span></span>
-          <span class="stat-sub">충원 대기중</span>
-        </div>
-      </div>
+              <button
+                type="button"
+                class="counsel-sort-btn"
+                @click="toeicSort = toeicSort === 'SCORE' ? 'STATUS' : 'SCORE'"
+                title="정렬 기준 전환"
+              >
+                {{ toeicSort === 'SCORE' ? '점수순' : '지원여부순' }}
+              </button>
+            </div>
+          </div>
 
-      <div class="stat-card">
-        <div class="stat-info">
-          <span class="stat-label">추가 합격</span>
-          <span class="stat-val stat-added">{{ stats.final_added }}<span class="stat-val-unit">건</span></span>
-          <span class="stat-sub">차수/전화 추합</span>
-        </div>
-      </div>
+          <div class="counsel-panel-sublegend">
+            <span>전형 반영:</span>
+            <span class="legend-dot primary">공인영어 필수·전형 {{ toeicCounts.primary }}명</span>
+            <span class="legend-dot secondary">일부반영·자연최저 {{ toeicCounts.secondary }}명</span>
+            <span class="legend-dot none">미지원 {{ toeicCounts.none }}명</span>
+          </div>
 
-      <div class="stat-card">
-        <div class="stat-info">
-          <span class="stat-label">최종 진학 등록</span>
-          <span class="stat-val stat-enrolled">{{ stats.enrolled }}<span class="stat-val-unit">명</span></span>
-          <span class="stat-sub">진학 확정생</span>
+          <div class="counsel-table-wrap">
+            <table class="counsel-mini-table">
+              <thead>
+                <tr>
+                  <th style="width: 112px;">학생</th>
+                  <th style="width: 105px;">어학 점수</th>
+                  <th>토익지원 학과 지원 여부</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="filteredToeicRows.length === 0">
+                  <td colspan="3" class="counsel-empty-cell">해당 조건의 학생이 없습니다.</td>
+                </tr>
+                <tr
+                  v-for="row in filteredToeicRows"
+                  :key="row.student_name"
+                  :class="['counsel-row', { 'is-focused': searchKeyword.trim() === row.student_name }]"
+                >
+                  <td>
+                    <div class="counsel-student-cell">
+                      <div class="counsel-student-top">
+                        <button
+                          type="button"
+                          class="counsel-student-link"
+                          :title="`${row.student_name} 학생별 지원 현황 페이지로 이동`"
+                          @click="$emit('select-student', row.student_name)"
+                        >
+                          {{ row.student_name }}
+                        </button>
+                        <button
+                          type="button"
+                          class="counsel-filter-icon-btn"
+                          :class="{ active: searchKeyword.trim() === row.student_name }"
+                          :title="searchKeyword.trim() === row.student_name ? '표 필터 해제' : `${row.student_name} 아래 표에서 모아보기`"
+                          @click="toggleStudentFilter(row.student_name)"
+                        >
+                          표
+                        </button>
+                      </div>
+                      <span class="counsel-track-dept">
+                        {{ row.track }} · {{ row.deptLabel }}
+                      </span>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="counsel-score-cell">
+                      <span :class="['toeic-score-badge', row.scoreTierClass]">
+                        {{ row.displayScore }}
+                      </span>
+                      <span
+                        v-for="(note, idx) in row.langMemoLines"
+                        :key="idx"
+                        class="counsel-lang-memo"
+                        :title="note"
+                      >
+                        {{ note }}
+                      </span>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="counsel-toeic-apps-cell">
+                      <span :class="['toeic-status-pill', row.statusType]">
+                        {{ row.statusLabel }}
+                      </span>
+                      <div v-if="row.matchedApps.length > 0" class="counsel-app-chips">
+                        <span
+                          v-for="m in row.matchedApps"
+                          :key="m.id"
+                          :class="['counsel-app-chip', m.tier]"
+                          :title="`${m.univ} ${m.major} (${m.badge})`"
+                        >
+                          <strong>{{ m.shortUniv }}</strong>
+                          <span>{{ m.major }}</span>
+                          <em>{{ m.shortBadge }}</em>
+                        </span>
+                      </div>
+                      <span v-else class="counsel-unapplied-hint">
+                        {{ row.langMemoLines.length > 0 ? '모집요강 표 내 토익전형 원서 미등록' : '토익 반영 학과 지원 없음' }}
+                      </span>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 우측: 특성화 전형 현황 & 모집 학교 목록 -->
+        <div class="counsel-panel">
+          <div class="counsel-panel-header">
+            <div class="counsel-panel-title-group">
+              <h3 class="counsel-panel-title">특성화 전형 현황 · 모집 학교</h3>
+              <span class="counsel-count-pill">모집 {{ specializedUnivList.length }}개교</span>
+            </div>
+
+            <div class="counsel-panel-controls">
+              <div class="counsel-filter-pills">
+                <button
+                  type="button"
+                  :class="['counsel-pill-btn', { active: specUnivFilter === 'ALL' }]"
+                  @click="specUnivFilter = 'ALL'"
+                >
+                  전체 ({{ specializedUnivList.length }})
+                </button>
+                <button
+                  type="button"
+                  :class="['counsel-pill-btn', { active: specUnivFilter === 'APPLIED' }]"
+                  @click="specUnivFilter = 'APPLIED'"
+                >
+                  지원학교만
+                </button>
+                <button
+                  v-if="activeSpecStudent && activeSpecStudent.specKeywords.length > 0"
+                  type="button"
+                  :class="['counsel-pill-btn', { active: specUnivFilter === 'MATCH' }]"
+                  @click="specUnivFilter = 'MATCH'"
+                >
+                  관심계열
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 특성화 상담 메모 학생 선택 바 -->
+          <div class="spec-student-strip">
+            <div v-if="specializedStudents.length === 0" class="counsel-empty-inline">
+              특성화 메모 또는 지원 내역이 있는 학생이 없습니다.
+            </div>
+            <div
+              v-else
+              v-for="st in specializedStudents"
+              :key="st.student_name"
+              :class="['spec-student-card', { active: activeSpecStudent && activeSpecStudent.student_name === st.student_name }]"
+              @click="selectedSpecStudentName = st.student_name"
+            >
+              <div class="spec-student-card-top">
+                <div class="spec-student-name-wrap">
+                  <button
+                    type="button"
+                    class="counsel-student-link"
+                    :title="`${st.student_name} 학생별 지원 현황 페이지로 이동`"
+                    @click.stop="$emit('select-student', st.student_name)"
+                  >
+                    {{ st.student_name }}
+                  </button>
+                  <button
+                    type="button"
+                    class="counsel-filter-icon-btn"
+                    :class="{ active: searchKeyword.trim() === st.student_name }"
+                    :title="searchKeyword.trim() === st.student_name ? '표 필터 해제' : `${st.student_name} 아래 표에서 모아보기`"
+                    @click.stop="toggleStudentFilter(st.student_name)"
+                  >
+                    표
+                  </button>
+                </div>
+                <span :class="['spec-summary-badge', st.specApps.length > 0 ? 'applied' : 'pending']">
+                  {{ st.specApps.length > 0 ? `특성화 ${st.specApps.length}곳 지원` : `특성화 미지원 (타전형 ${st.otherApps.length}곳)` }}
+                </span>
+              </div>
+              <div class="spec-student-meta">
+                <span v-if="st.specMemoLine" class="spec-memo-tag">{{ st.specMemoLine }}</span>
+                <span v-if="st.gpa_score" class="spec-stat-tag">학점 {{ st.gpa_score }}</span>
+                <span v-if="st.toeic_score" class="spec-stat-tag">토익 {{ st.toeic_score }}</span>
+              </div>
+              <div v-if="st.specApps.length > 0" class="spec-applied-inline">
+                지원 완료:
+                <strong v-for="(sa, idx) in st.specApps" :key="sa.id">
+                  {{ idx > 0 ? ', ' : '' }}{{ shortenUnivName(sa.univ) }}({{ sa.major }})
+                </strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- 특성화 모집 대학 및 학생별 지원 여부 체크리스트 -->
+          <div class="counsel-table-wrap spec-catalog-wrap">
+            <table class="counsel-mini-table">
+              <thead>
+                <tr>
+                  <th style="width: 118px;">모집 대학</th>
+                  <th>특성화 모집 학과 · 정원</th>
+                  <th style="width: 155px; text-align: right;">
+                    {{ activeSpecStudent ? `${activeSpecStudent.student_name} 지원 여부` : '지원 여부' }}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="filteredSpecializedUnivList.length === 0">
+                  <td colspan="3" class="counsel-empty-cell">조건에 맞는 특성화 모집 대학이 없습니다.</td>
+                </tr>
+                <tr
+                  v-for="u in filteredSpecializedUnivList"
+                  :key="u.univ"
+                  :class="['counsel-row', { 'is-spec-applied': u.studentStatus === 'SPEC_APPLIED', 'is-spec-other': u.studentStatus === 'OTHER_APPLIED' }]"
+                >
+                  <td>
+                    <div class="spec-univ-cell">
+                      <strong class="spec-univ-name">{{ shortenUnivName(u.univ) }}</strong>
+                      <span class="spec-univ-quota">총 {{ u.totalQuota }}명</span>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="spec-majors-list">
+                      <span
+                        v-for="(item, idx) in u.units"
+                        :key="idx"
+                        :class="['spec-major-pill', { 'is-match': item.isMatch }]"
+                        :title="item.detailTitle || item.label"
+                      >
+                        {{ item.label }} <b>{{ item.quota }}</b>
+                      </span>
+                    </div>
+                  </td>
+                  <td style="text-align: right;">
+                    <div v-if="activeSpecStudent" class="spec-status-cell">
+                      <template v-if="u.studentStatus === 'SPEC_APPLIED'">
+                        <span class="spec-status-pill applied">특성화 지원</span>
+                        <span class="spec-applied-major">{{ u.studentApp.major }}</span>
+                      </template>
+                      <template v-else-if="u.studentStatus === 'OTHER_APPLIED'">
+                        <span class="spec-status-pill other">타전형({{ u.studentApp.apply_type }})</span>
+                        <span class="spec-applied-major">{{ u.studentApp.major }}</span>
+                      </template>
+                      <template v-else-if="u.studentStatus === 'SKIPPED'">
+                        <span class="spec-status-pill skipped">지원안함</span>
+                      </template>
+                      <template v-else>
+                        <button
+                          type="button"
+                          class="spec-quick-add-btn"
+                          :title="`${activeSpecStudent.student_name} · ${u.univ} 특성화 원서 추가`"
+                          @click.stop="openMajorEditor($event, { mode: 'add', studentName: activeSpecStudent.student_name, univ: u.univ, studentDepartment: activeSpecStudent.department, forceApplyType: '특성화' })"
+                        >
+                          미지원 · +담기
+                        </button>
+                      </template>
+                    </div>
+                    <span v-else class="counsel-empty-inline">-</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>
@@ -684,6 +953,27 @@ const API_BASE_URL = (typeof window !== 'undefined' && (window.location.hostname
   ? 'http://127.0.0.1:8000'
   : 'https://peer-score-finder.onrender.com';
 
+const UNIV_ORDER_PATTERNS = [
+  '서강', '성균관', '한양',
+  '중앙', '경희', '한국외', '외국어', '시립',
+  '건국', '동국', '홍익',
+  '국민', '숭실', '세종', '단국',
+  '광운', '명지', '상명', '가톨릭',
+  '인하', '인천', '가천', '경기', '아주',
+  '이화', '숙명', '동덕', '덕성', '서울여',
+  '한성', '한국공학', '항공'
+];
+
+function getUnivRank(name) {
+  const s = String(name || '');
+  for (let i = 0; i < UNIV_ORDER_PATTERNS.length; i++) {
+    if (s.includes(UNIV_ORDER_PATTERNS[i])) return i;
+  }
+  return 999;
+}
+
+const HANYANG_NAT_MAJOR_RE = /(건축|건설|도시|자원|전자|컴퓨터|소프트웨어|전기|생체|바이오|신소재|화학공학|생명공학|유기나노|에너지|기계|원자력|산업공학|자동차|데이터사이언스|수학|물리|화학|생명과학|식품영양)/;
+
 export default {
   name: 'AdmissionResultsBoard',
   emits: ['select-student'],
@@ -711,20 +1001,15 @@ export default {
       filterStage1: 'ALL',
       filterFinal: 'ALL',
       tableGroupByStudent: true, // 빠른 표에서 학생별 구분선 및 음영 그룹핑
-      stats: {
-        total_applications: 0,
-        unique_students: 0,
-        total_students: 0,
-        stage1_pass: 0,
-        final_initial: 0,
-        final_reserve: 0,
-        final_added: 0,
-        final_fail: 0,
-        enrolled: 0
-      },
+      summaryCollapsed: false,
+      toeicFilter: 'ALL', // 'ALL' | 'APPLIED' | 'UNAPPLIED'
+      toeicSort: 'SCORE', // 'SCORE' | 'STATUS'
+      selectedSpecStudentName: '',
+      specUnivFilter: 'ALL', // 'ALL' | 'APPLIED' | 'MATCH'
       students: [],
       applications: [],
       notAppliedList: [],
+      specializedCatalog: [],
       expandedStudents: {},
       univMajorsCache: {},
       applyTypeOptions: ['학사', '일반', '특성화', '농어촌', '기회균형', '재직자'],
@@ -861,10 +1146,299 @@ export default {
       return Object.values(map);
     },
 
-    totalStudentCount() {
-      if (this.students && this.students.length > 0) return this.students.length;
-      if (this.stats && this.stats.total_students > 0) return this.stats.total_students;
-      return this.stats.unique_students || 0;
+    studentAppsMap() {
+      const map = new Map();
+      (this.applications || []).forEach(app => {
+        if (!app || !app.student_name) return;
+        if (!map.has(app.student_name)) map.set(app.student_name, []);
+        map.get(app.student_name).push(app);
+      });
+      return map;
+    },
+
+    toeicSummaryRows() {
+      const rows = [];
+      (this.students || []).forEach(s => {
+        if (!s || !s.student_name) return;
+        const rawScore = String(s.toeic_score || '').trim();
+        const rawMemo = String(s.memo || '').trim();
+        const hasLangMemo = /(토익|teps|텝스|공인영어|toefl)/i.test(rawMemo);
+        if (!rawScore && !hasLangMemo) return;
+
+        const langMemoLines = rawMemo
+          ? rawMemo
+              .split(/\n+/)
+              .map(l => l.trim())
+              .filter(l => /(토익|teps|텝스|공인영어|toefl)/i.test(l))
+          : [];
+
+        const exactNumMatch = rawScore.match(/^\d{3,4}$/);
+        const estNumMatch = !exactNumMatch && rawScore.match(/^(\d)x+$/i);
+        const numericScore = exactNumMatch ? parseInt(rawScore, 10) : null;
+        const sortScore = exactNumMatch
+          ? parseInt(rawScore, 10)
+          : (estNumMatch ? parseInt(estNumMatch[1], 10) * 100 + 50 : -1);
+
+        let scoreTierClass = 'pending';
+        if (numericScore !== null) {
+          if (numericScore >= 800) scoreTierClass = 'high';
+          else if (numericScore >= 600) scoreTierClass = 'mid';
+          else scoreTierClass = 'low';
+        } else if (estNumMatch) {
+          scoreTierClass = 'est';
+        }
+
+        const studentApps = this.studentAppsMap.get(s.student_name) || [];
+        const matchedApps = [];
+        studentApps.forEach(app => {
+          const info = this.getToeicMatchInfo(app);
+          if (info) {
+            matchedApps.push({
+              id: app.id,
+              univ: app.univ,
+              shortUniv: this.shortenUnivName(app.univ),
+              major: app.major,
+              apply_type: app.apply_type,
+              tier: info.tier,
+              badge: info.badge,
+              shortBadge: info.shortBadge
+            });
+          }
+        });
+
+        const hasPrimary = matchedApps.some(m => m.tier === 'primary');
+        const hasSecondary = matchedApps.some(m => m.tier === 'secondary');
+        const statusType = hasPrimary ? 'primary' : (hasSecondary ? 'secondary' : 'none');
+        const statusLabel = hasPrimary ? '토익전형 O' : (hasSecondary ? '반영·최저 O' : '미지원');
+
+        rows.push({
+          student_name: s.student_name,
+          department: s.department,
+          track: this.getStudentTrack(s),
+          deptLabel: this.getDeptLabel(s.department, '-'),
+          rawScore,
+          displayScore: rawScore || '메모만',
+          numericScore,
+          sortScore,
+          scoreTierClass,
+          langMemoLines,
+          matchedApps,
+          statusType,
+          statusLabel
+        });
+      });
+      return rows;
+    },
+
+    toeicCounts() {
+      const list = this.toeicSummaryRows;
+      const primary = list.filter(r => r.statusType === 'primary').length;
+      const secondary = list.filter(r => r.statusType === 'secondary').length;
+      const none = list.filter(r => r.statusType === 'none').length;
+      return {
+        total: list.length,
+        primary,
+        secondary,
+        applied: primary + secondary,
+        none
+      };
+    },
+
+    filteredToeicRows() {
+      let list = [...this.toeicSummaryRows];
+      if (this.toeicFilter === 'APPLIED') {
+        list = list.filter(r => r.statusType !== 'none');
+      } else if (this.toeicFilter === 'UNAPPLIED') {
+        list = list.filter(r => r.statusType === 'none');
+      }
+
+      const statusOrder = { primary: 0, secondary: 1, none: 2 };
+      return list.sort((a, b) => {
+        if (this.toeicSort === 'STATUS') {
+          const sa = statusOrder[a.statusType] ?? 9;
+          const sb = statusOrder[b.statusType] ?? 9;
+          if (sa !== sb) return sa - sb;
+        }
+        if (a.sortScore !== b.sortScore) return b.sortScore - a.sortScore;
+        return a.student_name.localeCompare(b.student_name, 'ko');
+      });
+    },
+
+    specializedStudents() {
+      const list = [];
+      (this.students || []).forEach(s => {
+        if (!s || !s.student_name) return;
+        const memo = String(s.memo || '').trim();
+        const apps = this.studentAppsMap.get(s.student_name) || [];
+        const specApps = apps.filter(a => String(a.apply_type || '').trim() === '특성화');
+        const hasSpecMemo = memo.includes('특성화');
+        if (!hasSpecMemo && specApps.length === 0) return;
+
+        const specMemoLines = memo
+          ? memo.split(/\n+/).map(l => l.trim()).filter(l => l.includes('특성화'))
+          : [];
+        const specMemoLine = specMemoLines.join(' · ');
+
+        const specKeywords = [];
+        const lowerMemo = specMemoLine.toLowerCase();
+        if (lowerMemo.includes('멀티미디어') || lowerMemo.includes('미디어')) {
+          specKeywords.push('멀티미디어', '미디어', '컴퓨터', '소프트웨어', '게임', 'ai', 'it', '디자인');
+        }
+        if (lowerMemo.includes('정보통신') || lowerMemo.includes('컴퓨터') || lowerMemo.includes('소프트웨어')) {
+          specKeywords.push('정보통신', '컴퓨터', '전자', 'ai', '소프트웨어', '사이버', '보안', '임베디드', 'it');
+        }
+        if (specMemoLine && specKeywords.length === 0) {
+          const cleaned = specMemoLine.replace(/특성화\s*[:：-]?\s*/g, '').trim();
+          cleaned.split(/[\s,/·]+/).forEach(tok => {
+            if (tok.length >= 2) specKeywords.push(tok.toLowerCase());
+          });
+        }
+
+        const otherApps = apps.filter(a => String(a.apply_type || '').trim() !== '특성화');
+        list.push({
+          student_name: s.student_name,
+          department: s.department,
+          gpa_score: String(s.gpa_score || '').trim(),
+          toeic_score: String(s.toeic_score || '').trim(),
+          specMemoLine,
+          specKeywords: Array.from(new Set(specKeywords)),
+          apps,
+          specApps,
+          otherApps
+        });
+      });
+
+      return list.sort((a, b) => {
+        if (b.specApps.length !== a.specApps.length) return b.specApps.length - a.specApps.length;
+        return a.student_name.localeCompare(b.student_name, 'ko');
+      });
+    },
+
+    activeSpecStudent() {
+      const list = this.specializedStudents;
+      if (!list || list.length === 0) return null;
+      if (this.selectedSpecStudentName) {
+        const found = list.find(s => s.student_name === this.selectedSpecStudentName);
+        if (found) return found;
+      }
+      return list[0];
+    },
+
+    specializedUnivList() {
+      const rows = this.specializedCatalog || [];
+      const byUniv = new Map();
+      rows.forEach(r => {
+        if (!r || !r.univ) return;
+        if (!byUniv.has(r.univ)) byUniv.set(r.univ, []);
+        byUniv.get(r.univ).push(r);
+      });
+
+      const activeSt = this.activeSpecStudent;
+      const keywords = activeSt ? activeSt.specKeywords : [];
+      const activeAppByUniv = new Map();
+      if (activeSt) {
+        (activeSt.apps || []).forEach(a => {
+          if (!a || !a.univ) return;
+          if (!activeAppByUniv.has(a.univ) || a.apply_type === '특성화') {
+            activeAppByUniv.set(a.univ, a);
+          }
+        });
+      }
+
+      const result = [];
+      byUniv.forEach((uRows, univ) => {
+        const units = [];
+        const groupChildMajors = new Map();
+        const directTrackGroups = new Set();
+
+        uRows.forEach(r => {
+          const spe = Number(r.specialized_quota || 0);
+          const grpQuota = Number(r.specialized_group_quota || 0);
+          const tg = String(r.track_group || '').trim();
+          if (spe > 0 && tg) {
+            directTrackGroups.add(tg);
+          }
+          if (spe === 0 && grpQuota > 0 && tg) {
+            if (!groupChildMajors.has(tg)) groupChildMajors.set(tg, []);
+            groupChildMajors.get(tg).push(r.major);
+          }
+        });
+
+        let totalQuota = 0;
+        const handledGroups = new Set();
+        uRows.forEach(r => {
+          const spe = Number(r.specialized_quota || 0);
+          const grpQuota = Number(r.specialized_group_quota || 0);
+          const tg = String(r.track_group || '').trim();
+
+          if (spe > 0) {
+            totalQuota += spe;
+            const childList = tg && groupChildMajors.has(tg) ? groupChildMajors.get(tg) : [];
+            const combinedText = `${r.major} ${childList.join(' ')}`.toLowerCase();
+            const isMatch = keywords.some(k => combinedText.includes(k));
+            const detailTitle = childList.length > 0
+              ? `${r.major} (${spe}명): ${childList.join(', ')}`
+              : `${r.major} (${spe}명)`;
+            units.push({
+              label: r.major,
+              quota: `${spe}명`,
+              detailTitle,
+              isMatch
+            });
+          } else if (grpQuota > 0) {
+            if (tg && directTrackGroups.has(tg)) return;
+            const groupKey = tg || r.major;
+            if (handledGroups.has(groupKey)) return;
+            handledGroups.add(groupKey);
+            totalQuota += grpQuota;
+            const childList = tg && groupChildMajors.has(tg) ? groupChildMajors.get(tg) : [r.major];
+            const combinedText = `${groupKey} ${childList.join(' ')}`.toLowerCase();
+            const isMatch = keywords.some(k => combinedText.includes(k));
+            units.push({
+              label: tg ? `${tg}(통합)` : r.major,
+              quota: `${grpQuota}명`,
+              detailTitle: `${groupKey} (${grpQuota}명): ${childList.join(', ')}`,
+              isMatch
+            });
+          }
+        });
+
+        const app = activeAppByUniv.get(univ) || null;
+        let studentStatus = 'NONE';
+        if (app) {
+          studentStatus = app.apply_type === '특성화' ? 'SPEC_APPLIED' : 'OTHER_APPLIED';
+        } else if (activeSt && this.isNotApplied(activeSt.student_name, univ)) {
+          studentStatus = 'SKIPPED';
+        }
+
+        const hasKeywordMatch = units.some(u => u.isMatch);
+        result.push({
+          univ,
+          totalQuota,
+          units,
+          studentApp: app,
+          studentStatus,
+          hasKeywordMatch
+        });
+      });
+
+      return result.sort((a, b) => {
+        const rA = getUnivRank(a.univ);
+        const rB = getUnivRank(b.univ);
+        if (rA !== rB) return rA - rB;
+        return a.univ.localeCompare(b.univ, 'ko');
+      });
+    },
+
+    filteredSpecializedUnivList() {
+      const list = this.specializedUnivList;
+      if (this.specUnivFilter === 'APPLIED') {
+        return list.filter(u => u.studentStatus === 'SPEC_APPLIED' || u.studentStatus === 'OTHER_APPLIED');
+      }
+      if (this.specUnivFilter === 'MATCH') {
+        return list.filter(u => u.hasKeywordMatch || u.studentStatus === 'SPEC_APPLIED');
+      }
+      return list;
     },
 
     notAppliedKeySet() {
@@ -894,25 +1468,6 @@ export default {
         });
       }
       const univs = Array.from(set);
-
-      // 주요 대학 서열 목록 (서성한 중경외시 건동홍 국숭세단 광명상가 인가경 여대 한성항공)
-      const ORDER_PATTERNS = [
-        '서강', '성균관', '한양',
-        '중앙', '경희', '한국외', '외국어', '시립',
-        '건국', '동국', '홍익',
-        '국민', '숭실', '세종', '단국',
-        '광운', '명지', '상명', '가톨릭',
-        '인하', '인천', '가천', '경기', '아주',
-        '이화', '숙명', '동덕', '덕성', '서울여',
-        '한성', '항공'
-      ];
-
-      function getUnivRank(name) {
-        for (let i = 0; i < ORDER_PATTERNS.length; i++) {
-          if (name.includes(ORDER_PATTERNS[i])) return i;
-        }
-        return 999;
-      }
 
       return univs.sort((a, b) => {
         const rA = getUnivRank(a);
@@ -1062,7 +1617,7 @@ export default {
       }
     },
 
-    async openMajorEditor(event, { mode, app = null, studentName = '', univ = '', studentDepartment = '' }) {
+    async openMajorEditor(event, { mode, app = null, studentName = '', univ = '', studentDepartment = '', forceApplyType = '' }) {
       const targetEl = event?.currentTarget;
       const rect = targetEl ? targetEl.getBoundingClientRect() : { bottom: 160, top: 120, left: 200 };
 
@@ -1087,9 +1642,11 @@ export default {
       const resolvedStudent = mode === 'edit' ? app.student_name : studentName;
       const resolvedUniv = mode === 'edit' ? app.univ : univ;
       const resolvedDept = studentDepartment || (app && app.department) || '';
-      const defaultTrack = (mode === 'edit' && app.apply_type)
-        ? app.apply_type
-        : this.getStudentTrack({ department: resolvedDept, student_track: app && app.student_track });
+      const defaultTrack = forceApplyType
+        ? forceApplyType
+        : ((mode === 'edit' && app.apply_type)
+          ? app.apply_type
+          : this.getStudentTrack({ department: resolvedDept, student_track: app && app.student_track }));
 
       this.majorEditor.open = true;
       this.majorEditor.mode = mode;
@@ -1246,7 +1803,6 @@ export default {
             } else {
               this.applications.push(created);
             }
-            this.recalculateStats();
           } else {
             await this.loadData();
           }
@@ -1312,7 +1868,6 @@ export default {
       try {
         await axios.delete(`${API_BASE_URL}/api/applications/${app.id}`);
         this.applications = this.applications.filter(a => a.id !== app.id);
-        this.recalculateStats();
         this.showToast(`${app.student_name} · ${app.univ} (${app.major}) 삭제됨`);
         this.closeMajorEditor();
       } catch (err) {
@@ -1327,15 +1882,96 @@ export default {
       this.expandedStudents[name] = !this.expandedStudents[name];
     },
 
+    toggleStudentFilter(name) {
+      if (!name) return;
+      if (this.searchKeyword.trim() === name) {
+        this.searchKeyword = '';
+      } else {
+        this.searchKeyword = name;
+      }
+    },
+
+    shortenUnivName(univ) {
+      const s = String(univ || '').trim();
+      if (!s) return '';
+      if (s === '서울시립대학교') return '시립대';
+      if (s.startsWith('한국외국어대학교')) return s.replace('한국외국어대학교', '한국외대');
+      return s
+        .replace('여자대학교', '여대')
+        .replace('대학교', '대');
+    },
+
+    getToeicMatchInfo(app) {
+      if (!app || !app.univ) return null;
+      const univ = String(app.univ).trim();
+      const major = String(app.major || '').trim();
+
+      if (univ.includes('서울시립')) {
+        if (major.includes('음악')) return null;
+        return { tier: 'primary', badge: '1단계 공인영어 100%', shortBadge: '공인영어' };
+      }
+      if (univ.includes('인천대')) {
+        if (/(조형예술|스포츠과학|공연예술)/.test(major)) return null;
+        return { tier: 'primary', badge: '공인영어60%+면접 (최저500↑)', shortBadge: '영어60%' };
+      }
+      if (univ === '상명대학교(서울)' || univ === '상명대학교') {
+        return { tier: 'primary', badge: '공인영어 전형', shortBadge: '공인영어' };
+      }
+      if (univ === '한양대학교(ERICA)') {
+        return { tier: 'primary', badge: '공인영어30% 필수', shortBadge: '영어30%' };
+      }
+      if (univ === '홍익대학교(세종)') {
+        if (/(디자인컨버전스|영상·애니메이션|영상애니메이션|게임그래픽|산업스포츠)/.test(major)) return null;
+        return { tier: 'primary', badge: '공인영어 필수', shortBadge: '공인영어' };
+      }
+      if (univ === '중앙대학교(다빈치)') {
+        if (/(첨단소재|생명자원|식품공|식품영양|시스템생명|예술공|사진)/.test(major)) {
+          return { tier: 'primary', badge: '공인영어 전형', shortBadge: '공인영어' };
+        }
+        return null;
+      }
+      if (univ === '단국대학교(천안)') {
+        if (major.includes('보건행정')) {
+          return { tier: 'primary', badge: '공인영어70%', shortBadge: '영어70%' };
+        }
+        return null;
+      }
+      if (univ.includes('경희대')) {
+        if (/(전자공|반도체공|생체의공|산업디자인|시각디자인|환경조경디자인|의류디자인|디지털콘텐츠|연극영화|음악|체육|골프|태권도|스포츠지도)/.test(major)) {
+          return { tier: 'primary', badge: '공인영어30~60%', shortBadge: '영어30~60%' };
+        }
+        return { tier: 'secondary', badge: '필답90%+공인영어10%', shortBadge: '10%반영' };
+      }
+      if (univ.includes('이화여대')) {
+        if (/(약학|국제학)/.test(major)) {
+          return { tier: 'primary', badge: '공인영어 필수', shortBadge: '공인영어' };
+        }
+        return null;
+      }
+      if (univ === '한양대학교(서울)') {
+        if (HANYANG_NAT_MAJOR_RE.test(major) && !/(의류|정보시스템|실내건축디자인|간호)/.test(major)) {
+          return { tier: 'secondary', badge: '자연 최저(토익600↑/TEPS250↑)', shortBadge: '자연최저' };
+        }
+        return null;
+      }
+      if (univ.includes('동덕여대')) {
+        if (major.includes('약학')) {
+          return { tier: 'secondary', badge: '공인영어10% 반영', shortBadge: '10%반영' };
+        }
+        return null;
+      }
+      return null;
+    },
+
     async loadData() {
       this.loading = true;
       try {
         const res = await axios.get(`${API_BASE_URL}/api/applications/results-board`);
         if (res.data) {
-          this.stats = res.data.stats || this.stats;
           this.students = res.data.students || [];
           this.applications = res.data.applications || [];
           this.notAppliedList = res.data.not_applied || [];
+          this.specializedCatalog = res.data.specialized_catalog || [];
         }
       } catch (err) {
         console.error('결과 현황판 로드 오류:', err);
@@ -1475,25 +2111,10 @@ export default {
         };
 
         await axios.patch(`${API_BASE_URL}/api/applications/${app.id}/result`, payload);
-        
-        // 로컬 통계 재계산
-        this.recalculateStats();
       } catch (err) {
         console.error('결과 저장 실패:', err);
         alert('저장에 실패했습니다. 다시 시도해 주세요.');
       }
-    },
-
-    recalculateStats() {
-      const apps = this.applications;
-      this.stats.total_applications = apps.length;
-      this.stats.unique_students = new Set(apps.map(a => a.student_name)).size;
-      this.stats.stage1_pass = apps.filter(a => a.stage1_result === '합격').length;
-      this.stats.final_initial = apps.filter(a => a.final_result === '최초합').length;
-      this.stats.final_reserve = apps.filter(a => a.final_result === '예비').length;
-      this.stats.final_added = apps.filter(a => a.final_result === '추가합').length;
-      this.stats.final_fail = apps.filter(a => a.final_result === '불합격').length;
-      this.stats.enrolled = apps.filter(a => a.is_enrolled).length;
     },
 
     getSpecialChipClass(type) {

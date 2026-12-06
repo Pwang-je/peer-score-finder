@@ -2855,8 +2855,18 @@ def get_applications_results_board():
             elif s_name not in past_exam_dept_hint and st:
                 past_exam_dept_hint[s_name] = '인문'
 
-        # 3) 학생 메모 및 명시적 지원 구분(apply_track) 정보 조인
-        cursor.execute("SELECT student_name, pref_major_1, pref_major_2, COALESCE(apply_track, '') AS apply_track FROM student_notes")
+        # 3) 학생 메모 및 명시적 지원 구분(apply_track), 토익/학점 정보 조인
+        cursor.execute("""
+            SELECT
+                student_name,
+                COALESCE(pref_major_1, '') AS pref_major_1,
+                COALESCE(pref_major_2, '') AS pref_major_2,
+                COALESCE(apply_track, '') AS apply_track,
+                COALESCE(toeic_score, '') AS toeic_score,
+                COALESCE(gpa_score, '') AS gpa_score,
+                COALESCE(memo, '') AS memo
+            FROM student_notes
+        """)
         notes_rows = cursor.fetchall()
         notes_map = {r['student_name']: r for r in notes_rows}
 
@@ -2910,6 +2920,9 @@ def get_applications_results_board():
                 "student_track": effective_track_by_student.get(s_name, '학사'),
                 "pref_major_1": notes_map.get(s_name, {}).get('pref_major_1', ''),
                 "pref_major_2": notes_map.get(s_name, {}).get('pref_major_2', ''),
+                "toeic_score": notes_map.get(s_name, {}).get('toeic_score', ''),
+                "gpa_score": notes_map.get(s_name, {}).get('gpa_score', ''),
+                "memo": notes_map.get(s_name, {}).get('memo', ''),
             }
             for s_name in all_student_names
         ]
@@ -2934,6 +2947,23 @@ def get_applications_results_board():
             ORDER BY student_name ASC, univ ASC
         """)
         not_applied_rows = cursor.fetchall() or []
+
+        # 6) 특성화고 전형 모집 대학·학과 목록 조회 (실시간 모집요강 기준)
+        cursor.execute("""
+            SELECT
+                univ,
+                department,
+                major,
+                COALESCE(specialized_quota, 0) AS specialized_quota,
+                COALESCE(specialized_group_quota, 0) AS specialized_group_quota,
+                COALESCE(track_group, '') AS track_group,
+                COALESCE(college, '') AS college
+            FROM recruit_quota
+            WHERE year = 2026
+              AND (COALESCE(specialized_quota, 0) > 0 OR COALESCE(specialized_group_quota, 0) > 0)
+            ORDER BY univ ASC, department DESC, id ASC
+        """)
+        specialized_catalog = cursor.fetchall() or []
     finally:
         cursor.close()
         conn.close()
@@ -2952,7 +2982,8 @@ def get_applications_results_board():
         },
         "students": students,
         "applications": applications,
-        "not_applied": not_applied_rows
+        "not_applied": not_applied_rows,
+        "specialized_catalog": specialized_catalog
     }
 
 
