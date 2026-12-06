@@ -1399,17 +1399,17 @@
             <button
               type="button"
               :class="['dept-filter-btn', { active: globalDeptFilter === 'ALL' }]"
-              @click="globalDeptFilter = 'ALL'; if (globalKeyword.trim()) triggerGlobalSearch();"
+              @click="setGlobalDeptFilter('ALL')"
             >전체</button>
             <button
               type="button"
               :class="['dept-filter-btn', { active: globalDeptFilter === '자연' }]"
-              @click="globalDeptFilter = '자연'; if (globalKeyword.trim()) triggerGlobalSearch();"
+              @click="setGlobalDeptFilter('자연')"
             >자연계열</button>
             <button
               type="button"
               :class="['dept-filter-btn', { active: globalDeptFilter === '인문' }]"
-              @click="globalDeptFilter = '인문'; if (globalKeyword.trim()) triggerGlobalSearch();"
+              @click="setGlobalDeptFilter('인문')"
             >인문계열</button>
           </div>
 
@@ -4726,6 +4726,13 @@ const filteredGlobalMajors = computed(() => {
     return d.dept === globalDeptFilter.value
   })
 })
+
+function setGlobalDeptFilter(dept) {
+  globalDeptFilter.value = dept
+  if (globalKeyword.value.trim()) {
+    triggerGlobalSearch()
+  }
+}
 
 function onGlobalKeywordInput() {
   if (globalSearchTimer) clearTimeout(globalSearchTimer)
