@@ -525,11 +525,16 @@
 
 .past-tag-grid {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px 6px;
+  gap: 4px;
   width: 100%;
+}
+
+.closed-quota-table .past-tag-grid {
+  flex-direction: row;
+  flex-wrap: wrap;
 }
 
 .past-tag-list { display: flex; flex-wrap: wrap; gap: 6px; }

@@ -155,15 +155,15 @@
 }
 
 .counsel-tone-tag.toeic {
-  background: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
+  background: #eef2ff;
+  color: #1e3a8a;
+  border: 1px solid #c7d2fe;
 }
 
 .counsel-tone-tag.spec {
-  background: var(--track-spe-bg);
-  color: var(--track-spe-text);
-  border: 1px solid var(--track-spe-border);
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
 }
 
 .counsel-section-title {
@@ -191,15 +191,15 @@
 }
 
 .counsel-mini-stat.toeic-primary {
-  background: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
+  background: #eef2ff;
+  color: #1e3a8a;
+  border: 1px solid #c7d2fe;
 }
 
 .counsel-mini-stat.toeic-secondary {
-  background: #fff5f5;
-  color: #dc2626;
-  border: 1px solid #fed7d7;
+  background: #f5f7ff;
+  color: #334e86;
+  border: 1px solid #cbd5f0;
 }
 
 .counsel-mini-stat.neutral {
@@ -209,9 +209,9 @@
 }
 
 .counsel-mini-stat.spec-univ {
-  background: var(--track-spe-bg);
-  color: var(--track-spe-text);
-  border: 1px solid var(--track-spe-border);
+  background: #f0fdf4;
+  color: #15803d;
+  border: 1px solid #86efac;
 }
 
 .counsel-collapse-btn {
@@ -479,9 +479,9 @@
 }
 
 .toeic-score-badge.high {
-  background: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fca5a5;
+  background: #eef2ff;
+  color: #1e3a8a;
+  border: 1px solid #a5b4fc;
 }
 
 .toeic-score-badge.mid {
@@ -516,15 +516,15 @@
 }
 
 .toeic-status-pill.primary {
-  background: #fee2e2;
-  color: #b91c1c;
-  border: 1px solid #fca5a5;
+  background: #e0e7ff;
+  color: #1e3a8a;
+  border: 1px solid #a5b4fc;
 }
 
 .toeic-status-pill.secondary {
-  background: #fff5f5;
-  color: #dc2626;
-  border: 1px solid #fecaca;
+  background: #f1f5fd;
+  color: #334e86;
+  border: 1px solid #c7d2fe;
 }
 
 .toeic-status-pill.none {
@@ -547,48 +547,48 @@
   font-size: 12.5px;
   padding: 3px 9px;
   border-radius: 7px;
-  color: #7f1d1d;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
+  color: #1e3a8a;
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
 }
 
 .counsel-app-item strong {
-  color: #991b1b;
+  color: #172554;
   font-weight: 700;
   white-space: nowrap;
 }
 
 .counsel-app-item .app-item-major {
-  color: #7f1d1d;
+  color: #1e3a8a;
 }
 
 .counsel-app-item .app-item-rule {
   font-size: 11px;
   font-weight: 700;
-  color: #b91c1c;
-  background: #fee2e2;
+  color: #1e3a8a;
+  background: #e0e7ff;
   padding: 1px 6px;
   border-radius: 4px;
   white-space: nowrap;
 }
 
 .counsel-app-item.secondary {
-  background: #fff7f7;
-  border: 1px dashed #fca5a5;
-  color: #991b1b;
+  background: #f8faff;
+  border: 1px dashed #a5b4fc;
+  color: #334e86;
 }
 
 .counsel-app-item.secondary strong {
-  color: #b91c1c;
+  color: #1e3a8a;
 }
 
 .counsel-app-item.secondary .app-item-major {
-  color: #991b1b;
+  color: #334e86;
 }
 
 .counsel-app-item.secondary .app-item-rule {
-  background: #fef2f2;
-  color: #dc2626;
+  background: #eef2ff;
+  color: #3730a3;
 }
 
 .counsel-unapplied-hint {
@@ -646,9 +646,9 @@
 .spec-memo-tag {
   font-size: 12px;
   font-weight: 700;
-  color: var(--track-spe-text);
-  background: var(--track-spe-bg);
-  border: 1px solid var(--track-spe-border);
+  color: #166534;
+  background: #dcfce7;
+  border: 1px solid #86efac;
   padding: 2px 8px;
   border-radius: 5px;
 }
@@ -717,7 +717,7 @@
 .spec-majors-inline {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 8px;
+  gap: 6px 14px;
   align-items: center;
 }
 
@@ -725,31 +725,29 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--track-spe-text);
-  background: var(--track-spe-bg);
-  border: 1px solid #f9a8d4;
-  padding: 3px 9px;
-  border-radius: 6px;
-  line-height: 1.4;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #475569;
+  line-height: 1.5;
 }
 
 .spec-major-item b {
-  color: #831843;
+  color: #334155;
   font-weight: 700;
 }
 
 .spec-major-item.is-match {
-  color: #831843;
+  color: #14532d;
   font-weight: 800;
-  background: var(--track-spe-bg-hover);
-  border: 1.5px solid #ec4899;
-  box-shadow: 0 1px 2px rgba(236, 72, 153, 0.16);
+  background: #bbf7d0;
+  border: 1.5px solid #22c55e;
+  padding: 2px 9px;
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgba(34, 197, 94, 0.16);
 }
 
 .spec-major-item.is-match b {
-  color: #831843;
+  color: #14532d;
   font-weight: 800;
 }
 

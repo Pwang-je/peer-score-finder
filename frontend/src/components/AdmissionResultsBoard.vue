@@ -306,7 +306,7 @@
             <thead>
               <tr>
                 <th style="width: 170px;">모집 대학</th>
-                <th>특성화 모집 학과 · 정원 <span class="th-sub-hint">(선택 학생 관련 계열은 진하게 강조)</span></th>
+                <th>특성화 모집 학과 · 정원 <span class="th-sub-hint">(선택 학생 관련 계열은 진한 녹색 강조 · 그 외는 회색)</span></th>
                 <th style="width: 240px; text-align: right;">
                   {{ activeSpecStudent ? `${activeSpecStudent.student_name} 지원 여부` : '지원 여부' }}
                 </th>

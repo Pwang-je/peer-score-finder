@@ -758,9 +758,9 @@
               <th style="width: 72px; white-space: nowrap;" class="text-center">일반 정원</th>
               <th style="width: 65px; white-space: nowrap;" class="text-center">농어촌</th>
               <th style="width: 65px; white-space: nowrap;" class="text-center">특성화</th>
-              <th style="min-width: 220px;">지원 명단 (모의고사 성적)</th>
+              <th style="min-width: 200px;">지원 명단 (모의고사 성적)</th>
               <th style="min-width: 170px; white-space: nowrap;" class="text-center">지원 인원</th>
-              <th style="min-width: 440px;" class="text-center">지난 합격생 이력</th>
+              <th style="width: 220px; min-width: 205px;" class="text-center">지난 합격생 이력</th>
             </tr>
           </thead>
           <tbody>
