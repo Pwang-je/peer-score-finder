@@ -234,7 +234,7 @@
       </div>
 
       <div v-if="!specCollapsed" class="counsel-card">
-        <div class="counsel-panel-header">
+        <div class="counsel-panel-header spec-panel-header">
           <div class="counsel-filter-pills">
             <button
               type="button"
@@ -258,6 +258,41 @@
             >
               지원가능 학과만
             </button>
+          </div>
+
+          <div class="spec-legend">
+            <div class="spec-legend-row">
+              <span class="spec-legend-item">
+                <span class="spec-legend-chip is-green">녹색</span>
+                <span>기준학과 일치 (바로 지원 가능)</span>
+              </span>
+              <span class="spec-legend-item">
+                <span class="spec-legend-chip is-yellow">노란색</span>
+                <span>조건 확인 필요 (아래 배지 확인)</span>
+              </span>
+              <span class="spec-legend-item">
+                <span class="spec-legend-chip is-gray">회색</span>
+                <span>기준학과 불일치 · 여대(지원 불가)</span>
+              </span>
+            </div>
+            <div class="spec-legend-row is-badges">
+              <span class="spec-legend-item">
+                <span class="spec-rule-badge is-cond">생기부확인</span>
+                <span>고교 생기부 기준학과명 또는 전문교과 30단위 확인</span>
+              </span>
+              <span class="spec-legend-item">
+                <span class="spec-rule-badge is-cond">요강확인</span>
+                <span>2027 모집요강 기준학과표 직접 확인</span>
+              </span>
+              <span class="spec-legend-item">
+                <span class="spec-rule-badge is-cond">전적대특전</span>
+                <span>전적대 특성화고 전형 신입학 여부 확인</span>
+              </span>
+              <span class="spec-legend-item">
+                <span class="spec-rule-badge is-cond">전적대·생기부</span>
+                <span>전적대 특전 신입학 + 생기부 기준학과 함께 확인</span>
+              </span>
+            </div>
           </div>
         </div>
 
