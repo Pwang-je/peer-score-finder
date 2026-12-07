@@ -409,8 +409,15 @@
 .counsel-student-inline {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 5px;
   flex-wrap: nowrap;
+}
+
+.counsel-student-inline .type-badge,
+.counsel-student-inline .dept-badge {
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1.25;
 }
 
 .counsel-student-link {

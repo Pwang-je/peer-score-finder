@@ -117,7 +117,7 @@
           <table class="counsel-clean-table">
             <thead>
               <tr>
-                <th style="width: 190px;">학생</th>
+                <th style="width: 220px;">학생</th>
                 <th style="width: 155px;">어학 점수 · 메모</th>
                 <th style="width: 120px;">지원 여부</th>
                 <th>토익 반영 대학 · 학과 내역</th>
@@ -142,7 +142,16 @@
                     >
                       {{ row.student_name }}
                     </button>
-                    <span class="counsel-track-dept">{{ row.track }} · {{ row.deptLabel }}</span>
+                    <span
+                      :class="['type-badge', row.track === '학사' ? 'bac' : 'gen']"
+                    >
+                      {{ row.track }}
+                    </span>
+                    <span
+                      :class="['dept-badge', getDeptBadgeClass(row.department)]"
+                    >
+                      {{ row.deptLabel }}
+                    </span>
                     <button
                       type="button"
                       class="counsel-filter-icon-btn"
