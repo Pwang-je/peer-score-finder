@@ -1921,7 +1921,6 @@ def get_quota_departments(univ: str = "가천대학교"):
             (d_spe is None or d_spe == 0) and
             (d_rural is None or d_rural == 0) and
             (d_opp is None or d_opp == 0) and
-            (d_worker is None or d_worker == 0) and
             (d_group_bac is None or d_group_bac == 0) and
             (d_group_gen is None or d_group_gen == 0) and
             (d_group_rural is None or d_group_rural == 0) and
@@ -2288,7 +2287,7 @@ def search_global_majors(keyword: str = "", dept: str = "ALL"):
             "rural_group_quota": rg_val,
             "specialized_group_quota": sgq_val,
             "past_count": p_cnt,
-            "is_closed": bool(gen_val == 0 and bac_val == 0 and spe_val == 0 and rural_val == 0 and opp_val == 0 and worker_val == 0 and bg_val == 0 and gg_val == 0 and rg_val == 0 and sgq_val == 0)
+            "is_closed": bool(gen_val == 0 and bac_val == 0 and spe_val == 0 and rural_val == 0 and opp_val == 0 and bg_val == 0 and gg_val == 0 and rg_val == 0 and sgq_val == 0)
         })
 
     return result
@@ -2654,7 +2653,7 @@ def get_univ_majors(univ: str):
 
         is_closed = bool(
             gen_val == 0 and bac_val == 0 and spe_val == 0 and rural_val == 0 and opp_val == 0 and
-            worker_val == 0 and gg_val == 0 and bg_val == 0 and rg_val == 0 and sgq_val == 0
+            gg_val == 0 and bg_val == 0 and rg_val == 0 and sgq_val == 0
         )
         result.append({
             "id": r["id"],

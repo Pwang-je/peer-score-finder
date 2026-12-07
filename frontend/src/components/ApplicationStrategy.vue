@@ -1036,7 +1036,7 @@
                         :title="`${dept.sub_group} 내 통합 모집 (정원 합산 1회)`"
                       >학부통합</span>
                       <span
-                        v-if="dept.track_group && !dept.gen && !dept.bac && !dept.rural && !dept.spe && !dept.worker"
+                        v-if="dept.track_group && !dept.gen && !dept.bac && !dept.rural && !dept.spe"
                         class="tab1-track-only-tag"
                         :title="`${dept.track_group}(유형2) 통합선발 전용 학과`"
                       >{{ dept.track_group }} 전용</span>
@@ -1044,7 +1044,7 @@
                         v-if="section.trackGroupName && !dept.track_group"
                         class="tab1-tg-excluded-tag"
                         :title="`${section.trackGroupName}(유형2) 통합선발 미포함 (개별전형만 선발)`"
-                      >{{ dept.worker > 0 && !dept.gen && !dept.bac ? '재직자(계열제외)' : '개별선발(계열제외)' }}</span>
+                      >개별선발(계열제외)</span>
                     </div>
                     <div
                       v-if="getKauIntegratedSubMajors(dept.univ, dept.major)"
@@ -1114,11 +1114,6 @@
                     <template v-else-if="dept.specialized_group_quota > 0">
                       <span class="badge-tab1-group-spe" :title="`${dept.track_group || '계열'} 특성화 통합 ${dept.specialized_group_quota}명`">
                         계열 {{ dept.specialized_group_quota }}명
-                      </span>
-                    </template>
-                    <template v-else-if="dept.worker > 0">
-                      <span class="badge-tab1-worker" :title="`특성화고졸 재직자 전형 ${dept.worker}명`">
-                        재직자 {{ dept.worker }}명
                       </span>
                     </template>
                   </td>
@@ -1451,7 +1446,7 @@
                   :title="`${d.sub_group} 내 통합 모집`"
                 >학부통합</span>
                 <span
-                  v-if="d.track_group && !d.gen && !d.bac && !d.rural && !d.spe && !d.worker"
+                  v-if="d.track_group && !d.gen && !d.bac && !d.rural && !d.spe"
                   class="track-only-chip"
                   :title="`${d.track_group}(유형2) 통합선발 전용 학과`"
                 >계열전용</span>
@@ -1556,14 +1551,6 @@
                     @click.stop="applyWithSpecificType(d, '특성화')"
                   >
                     특성화 <strong class="num">계{{ d.specialized_group_quota }}</strong>
-                  </span>
-                  <span
-                    v-else-if="d.worker > 0"
-                    :class="['quota-pill', 'spe', 'worker-pill', { active: getAppliedMajorType(d.univ, d.major) === '재직자' }]"
-                    :title="`특성화고졸 재직자 정원: ${d.worker}명`"
-                    @click.stop="applyWithSpecificType(d, '재직자')"
-                  >
-                    재직자 <strong class="num">{{ d.worker }}</strong>명
                   </span>
                 </div>
 
@@ -2283,7 +2270,7 @@
                             :title="`${d.sub_group} 내 통합 모집 (정원 합산 1회)`"
                           >학부통합</span>
                           <span
-                            v-if="d.track_group && !d.gen && !d.bac && !d.rural && !d.spe && !d.worker"
+                            v-if="d.track_group && !d.gen && !d.bac && !d.rural && !d.spe"
                             class="track-only-chip"
                             :title="`${d.track_group}(유형2) 통합선발 전용 학과`"
                           >계열전용</span>
@@ -2291,7 +2278,7 @@
                             v-if="section.trackGroupName && !d.track_group"
                             class="tg-excluded-chip"
                             :title="`${section.trackGroupName}(유형2) 통합선발 미포함 (개별전형만 선발)`"
-                          >{{ d.worker > 0 && !d.gen && !d.bac ? '재직자' : '계열제외' }}</span>
+                          >계열제외</span>
                           <span
                             v-if="getCombinedApplicants(d).length > 0"
                             class="major-applicant-pill"
@@ -2427,14 +2414,6 @@
                             @click.stop="applyWithSpecificType(d, '특성화')"
                           >
                             특성화 <strong class="num">계{{ d.specialized_group_quota }}</strong>
-                          </span>
-                          <span
-                            v-else-if="d.worker > 0"
-                            :class="['quota-pill', 'spe', 'worker-pill', { active: getAppliedMajorType(d.univ, d.major) === '재직자' }]"
-                            :title="`특성화고졸 재직자 전형 정원: ${d.worker}명 (클릭 시 재직자 전형 선택)`"
-                            @click.stop="applyWithSpecificType(d, '재직자')"
-                          >
-                            재직자 <strong class="num">{{ d.worker }}</strong>
                           </span>
                           <span v-else class="quota-slot-blank spe" aria-hidden="true"></span>
                         </div>
@@ -4361,12 +4340,12 @@ const groupedFormSections = computed(() => {
   return buildTrackGroupedSections(integratedRows, groupedFormMajors.value, hasTrackGroupUniv, collegeTrackMap, 'college', kw)
 })
 
-// 현재 선택된 대학에 특성화/농어촌/재직자 정원이 하나라도 있는지 여부
+// 현재 선택된 대학에 특성화/농어촌 정원이 하나라도 있는지 여부
 const currentUnivHasExtraQuotas = computed(() => {
   return formMajorList.value.some(d =>
     !d.is_closed &&
     (formDeptFilter.value === 'ALL' || d.dept === formDeptFilter.value) &&
-    (d.spe > 0 || d.rural > 0 || d.rural_group_quota > 0 || d.specialized_group_quota > 0 || d.worker > 0)
+    (d.spe > 0 || d.rural > 0 || d.rural_group_quota > 0 || d.specialized_group_quota > 0)
   )
 })
 
@@ -4491,16 +4470,6 @@ const trackModalOptions = computed(() => {
       quota: `${speGroupQuota}명 (계열통합)`,
       badgeClass: 'type-spe',
       desc: `${d.track_group || '계열'} 정원외 특성화고교 통합선발`
-    })
-  }
-
-  if (workerQuota > 0) {
-    opts.push({
-      type: '재직자',
-      label: '특성화고졸 재직자',
-      quota: `${workerQuota}명`,
-      badgeClass: 'type-worker',
-      desc: '정원외 특성화고졸 재직자 특별전형'
     })
   }
 
@@ -4665,10 +4634,6 @@ function getAvailableTracks(d) {
     tracks.push({ type: '특성화', label: '특성화', quotaText: `${d.spe}명`, badgeClass: 'type-spe' })
   } else if (d.specialized_group_quota > 0) {
     tracks.push({ type: '특성화', label: '특성화', quotaText: `계${d.specialized_group_quota}명`, badgeClass: 'type-spe' })
-  }
-
-  if (d.worker > 0) {
-    tracks.push({ type: '재직자', label: '재직자', quotaText: `${d.worker}명`, badgeClass: 'type-worker' })
   }
 
   if (tracks.length === 0) {

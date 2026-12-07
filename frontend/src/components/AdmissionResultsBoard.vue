@@ -1072,7 +1072,7 @@ export default {
       highlightedStudentName: '',
       highlightTimer: null,
       univMajorsCache: {},
-      applyTypeOptions: ['학사', '일반', '특성화', '농어촌', '기회균형', '재직자'],
+      applyTypeOptions: ['학사', '일반', '특성화', '농어촌', '기회균형'],
       majorEditor: {
         open: false,
         mode: 'edit', // 'edit' | 'add'
@@ -1869,7 +1869,6 @@ export default {
       if (t === '특성화') return (item.spe || 0) === 0 && (item.specialized_group_quota || 0) === 0;
       if (t === '농어촌') return (item.rural || 0) === 0 && (item.rural_group_quota || 0) === 0;
       if (t === '기회균형') return (item.opp || 0) === 0;
-      if (t === '재직자') return (item.worker || 0) === 0;
       return false;
     },
 
@@ -1894,7 +1893,6 @@ export default {
       if (item.rural > 0) parts.push(`농${item.rural}`);
       else if (item.rural_group_quota > 0) parts.push(`계농${item.rural_group_quota}`);
       if (item.opp > 0) parts.push(`기${item.opp}`);
-      if (item.worker > 0) parts.push(`재${item.worker}`);
       return parts.join('·');
     },
 
@@ -2162,6 +2160,12 @@ export default {
       if (univ.includes('동덕여대')) {
         if (major.includes('약학')) {
           return { tier: 'secondary', badge: '공인영어10% 반영', shortBadge: '10%반영' };
+        }
+        return null;
+      }
+      if (univ.includes('삼육대')) {
+        if (major.includes('약학')) {
+          return { tier: 'secondary', badge: '1단계 공인영어 20%', shortBadge: '영어20%' };
         }
         return null;
       }
