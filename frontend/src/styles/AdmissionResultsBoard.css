@@ -1471,11 +1471,25 @@ th.matrix-sticky-dept {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: #f1f5f9;
-  color: #3b82f6;
+  background: var(--track-gen-bg);
+  color: var(--track-gen-text);
+  border: 1px solid var(--track-gen-border);
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+}
+
+.student-avatar.bac {
+  background: var(--track-bac-bg);
+  color: var(--track-bac-text);
+  border-color: var(--track-bac-border);
+}
+
+.student-avatar.gen {
+  background: var(--track-gen-bg);
+  color: var(--track-gen-text);
+  border-color: var(--track-gen-border);
 }
 
 .student-name-big {
@@ -1815,19 +1829,17 @@ th.matrix-sticky-dept {
 .grouped-peer-row {
   display: flex;
   align-items: flex-start;
-  flex-wrap: wrap;
-  gap: 5px 8px;
+  flex-wrap: nowrap;
+  gap: 6px;
   width: 100%;
 }
 
 .grouped-peer-label {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: 11px;
-  font-weight: 700;
-  color: #475569;
-  padding: 2px 0;
+  justify-content: center;
+  height: 22px;
+  color: #64748b;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -1837,6 +1849,7 @@ th.matrix-sticky-dept {
   align-items: center;
   flex-wrap: wrap;
   gap: 5px;
+  flex: 1;
   min-width: 0;
 }
 
@@ -1846,9 +1859,9 @@ th.matrix-sticky-dept {
   gap: 4px;
   padding: 2px 7px;
   border-radius: 6px;
-  border: 1px solid #e2e8f0;
-  background: #f8fafc;
-  color: #334155;
+  border: 1px solid var(--track-gen-border);
+  background: var(--track-gen-bg);
+  color: var(--track-gen-text);
   font-family: inherit;
   font-size: 11.5px;
   line-height: 1.45;
@@ -1857,13 +1870,8 @@ th.matrix-sticky-dept {
   transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 
-.grouped-peer-chip.is-same-track {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
-}
-
 .grouped-peer-chip:hover {
-  background: #e2e8f0;
+  background: var(--track-gen-bg-hover);
   border-color: #94a3b8;
   color: #0f172a;
 }
@@ -1879,9 +1887,136 @@ th.matrix-sticky-dept {
 }
 
 .grouped-peer-track {
-  font-size: 10.5px;
-  font-weight: 600;
-  color: #475569;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 0 4px;
+  border-radius: 3px;
+  line-height: 1.5;
+  color: var(--track-gen-text);
+  background: rgba(51, 65, 85, 0.08);
+}
+
+/* 전형별 동일 지원자 칩 색상 구분 (학사=바이올렛 / 일반=슬레이트 그레이 / 특성화·농어촌·기회균형·재직자) */
+.grouped-peer-chip.track-bac {
+  background: var(--track-bac-bg);
+  border-color: var(--track-bac-border);
+  color: var(--track-bac-text);
+}
+
+.grouped-peer-chip.track-bac:hover {
+  background: var(--track-bac-bg-hover);
+  border-color: #c084fc;
+  color: #4c1d95;
+}
+
+.grouped-peer-chip.track-bac:focus-visible {
+  outline-color: var(--track-bac-text);
+}
+
+.grouped-peer-chip.track-bac .grouped-peer-name {
+  color: #3b0764;
+}
+
+.grouped-peer-chip.track-bac .grouped-peer-track {
+  color: var(--track-bac-text);
+  background: rgba(107, 33, 168, 0.1);
+}
+
+.grouped-peer-chip.track-gen {
+  background: var(--track-gen-bg);
+  border-color: var(--track-gen-border);
+  color: var(--track-gen-text);
+}
+
+.grouped-peer-chip.track-gen:hover {
+  background: var(--track-gen-bg-hover);
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.grouped-peer-chip.track-gen .grouped-peer-name {
+  color: #0f172a;
+}
+
+.grouped-peer-chip.track-gen .grouped-peer-track {
+  color: var(--track-gen-text);
+  background: rgba(51, 65, 85, 0.08);
+}
+
+.grouped-peer-chip.track-spe {
+  background: var(--track-spe-bg);
+  border-color: var(--track-spe-border);
+  color: var(--track-spe-text);
+}
+
+.grouped-peer-chip.track-spe:hover {
+  background: var(--track-spe-bg-hover);
+}
+
+.grouped-peer-chip.track-spe .grouped-peer-name {
+  color: #831843;
+}
+
+.grouped-peer-chip.track-spe .grouped-peer-track {
+  color: var(--track-spe-text);
+  background: rgba(157, 23, 77, 0.08);
+}
+
+.grouped-peer-chip.track-rural {
+  background: var(--track-rural-bg);
+  border-color: var(--track-rural-border);
+  color: var(--track-rural-text);
+}
+
+.grouped-peer-chip.track-rural:hover {
+  background: var(--track-rural-bg-hover);
+}
+
+.grouped-peer-chip.track-rural .grouped-peer-name {
+  color: #713f12;
+}
+
+.grouped-peer-chip.track-rural .grouped-peer-track {
+  color: var(--track-rural-text);
+  background: rgba(133, 77, 14, 0.08);
+}
+
+.grouped-peer-chip.track-opp {
+  background: var(--track-opp-bg);
+  border-color: var(--track-opp-border);
+  color: var(--track-opp-text);
+}
+
+.grouped-peer-chip.track-opp:hover {
+  background: var(--track-opp-bg-hover);
+}
+
+.grouped-peer-chip.track-opp .grouped-peer-name {
+  color: #164e63;
+}
+
+.grouped-peer-chip.track-opp .grouped-peer-track {
+  color: var(--track-opp-text);
+  background: rgba(14, 116, 144, 0.08);
+}
+
+.grouped-peer-chip.track-worker {
+  background: var(--track-worker-bg);
+  border-color: var(--track-worker-border);
+  color: var(--track-worker-text);
+}
+
+.grouped-peer-chip.track-worker:hover {
+  background: var(--track-worker-bg-hover);
+}
+
+.grouped-peer-chip.track-worker .grouped-peer-name {
+  color: #3e2f24;
+}
+
+.grouped-peer-chip.track-worker .grouped-peer-track {
+  color: var(--track-worker-text);
+  background: rgba(87, 67, 53, 0.08);
 }
 
 .grouped-peer-status {

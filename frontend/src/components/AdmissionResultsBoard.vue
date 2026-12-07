@@ -630,7 +630,7 @@
       >
         <div class="student-card-header" @click="toggleStudent(group.student_name)">
           <div class="student-profile">
-            <div class="student-avatar">
+            <div :class="['student-avatar', getStudentTrack(group) === '학사' ? 'bac' : 'gen']">
               <User :size="16" :stroke-width="2" />
             </div>
             <div>
@@ -715,16 +715,19 @@
                       v-if="getPeerApplicantsForApp(app).length > 0"
                       class="grouped-peer-row"
                     >
-                      <span class="grouped-peer-label">
+                      <span
+                        class="grouped-peer-label"
+                        :title="`동일 지원 ${getPeerApplicantsForApp(app).length}명`"
+                        :aria-label="`동일 지원 ${getPeerApplicantsForApp(app).length}명`"
+                      >
                         <Users :size="11" :stroke-width="2" />
-                        <span>동일 지원 {{ getPeerApplicantsForApp(app).length }}명</span>
                       </span>
                       <div class="grouped-peer-chips">
                         <button
                           v-for="peer in getPeerApplicantsForApp(app)"
                           :key="peer.id || peer.student_name"
                           type="button"
-                          :class="['grouped-peer-chip', { 'is-same-track': peer.effectiveTrack === getEffectiveApplyTrack(app, group), 'is-enrolled': peer.is_enrolled }]"
+                          :class="['grouped-peer-chip', getPeerTrackClass(peer.effectiveTrack), { 'is-same-track': peer.effectiveTrack === getEffectiveApplyTrack(app, group), 'is-enrolled': peer.is_enrolled }]"
                           :title="getPeerChipTitle(peer)"
                           @click.stop="focusStudentCardInBoard(peer.student_name)"
                         >
@@ -2327,6 +2330,15 @@ export default {
       if (type === '일반') return 'gen';
       if (type === '학사') return 'bac';
       return '';
+    },
+
+    getPeerTrackClass(track) {
+      const cls = this.getSpecialChipClass(track);
+      if (cls) return `track-${cls}`;
+      const t = String(track || '').trim();
+      if (t.includes('학사')) return 'track-bac';
+      if (t.includes('일반')) return 'track-gen';
+      return 'track-gen';
     }
   }
 };
