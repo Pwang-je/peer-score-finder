@@ -2652,6 +2652,109 @@
 }
 
 /* ========================================================
+   💻 반화면(Split-Screen) & 태블릿 대응 (769px ~ 1180px)
+   ======================================================== */
+@media (min-width: 769px) and (max-width: 1180px) {
+  .dashboard-root {
+    padding: 22px 14px;
+    box-sizing: border-box;
+  }
+
+  .main-mode-nav {
+    padding-top: 4px;
+    margin-bottom: 14px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .mode-nav-btn {
+    padding: 9px 14px;
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+
+  .app-header {
+    margin-bottom: 24px;
+  }
+
+  .methodology-grid {
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+  .main-title {
+    font-size: 25px;
+    word-break: keep-all;
+  }
+
+  .main-desc {
+    font-size: 13.5px;
+    line-height: 1.5;
+    word-break: keep-all;
+  }
+
+  .methodology-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .control-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .glass-panel {
+    padding: 18px 16px;
+  }
+
+  .weight-control-panel {
+    padding: 16px 18px;
+  }
+
+  .weight-sliders-grid,
+  .weight-sliders-grid.grid-five {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+  }
+
+  .charts-section {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .student-apps-summary-panel,
+  .student-past-exams-panel {
+    padding: 16px 18px;
+  }
+
+  .panel-title,
+  .panel-subtitle,
+  .mode-desc,
+  .diag-label {
+    word-break: keep-all;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 900px) {
+  .dashboard-root {
+    padding: 16px 12px;
+  }
+
+  .mode-nav-btn {
+    padding: 8px 11px;
+    font-size: 13px;
+  }
+
+  .btn-go-strategy,
+  .btn-go-input-tab,
+  .toggle-chip {
+    white-space: nowrap;
+  }
+}
+
+/* ========================================================
    📱 최종 모바일/태블릿 캐스케이드 오버라이드 (후순위 스타일 보정)
    ======================================================== */
 @media (max-width: 768px) {

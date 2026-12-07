@@ -1285,6 +1285,55 @@
 }
 
 /* ========================================================
+   💻 반화면(Split-Screen) & 태블릿 대응 (769px ~ 1080px)
+   ======================================================== */
+@media (min-width: 769px) and (max-width: 1080px) {
+  .past-exam-input-container {
+    padding: 0 4px;
+  }
+
+  .section-header {
+    padding: 16px 18px;
+    gap: 12px;
+  }
+
+  .header-left .section-title,
+  .header-left .section-subtitle,
+  .current-univ-title {
+    word-break: keep-all;
+  }
+
+  .excel-header-actions {
+    margin-left: 0;
+    flex-wrap: wrap;
+  }
+
+  .btn-excel-template,
+  .btn-excel-upload,
+  .btn-step-univ,
+  .btn-save-all,
+  .btn-refresh-scores {
+    white-space: nowrap;
+  }
+
+  .card-toolbar {
+    padding: 14px 16px;
+    gap: 12px;
+  }
+
+  .toolbar-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .card-footer-toolbar {
+    padding: 14px 16px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+}
+
+/* ========================================================
    📱 모바일 & 태블릿 대응 (768px 이하)
    ======================================================== */
 @media (max-width: 768px) {

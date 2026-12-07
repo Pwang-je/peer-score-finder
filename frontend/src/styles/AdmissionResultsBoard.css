@@ -331,7 +331,9 @@
 
 .counsel-table-wrap {
   max-height: 370px;
+  overflow-x: auto;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .counsel-table-wrap.spec-catalog-wrap {
@@ -2246,6 +2248,59 @@ th.matrix-sticky-dept {
   font-size: 13px;
   font-weight: 600;
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+}
+
+/* ========================================================
+   💻 반화면(Split-Screen) & 태블릿 대응 (769px ~ 1080px)
+   ======================================================== */
+@media (min-width: 769px) and (max-width: 1080px) {
+  .results-board-container {
+    padding: 0 4px;
+  }
+
+  .board-header-card {
+    padding: 16px 18px;
+    gap: 12px;
+  }
+
+  .board-title,
+  .board-subtitle {
+    word-break: keep-all;
+  }
+
+  .board-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .view-toggle-btn,
+  .btn-refresh {
+    white-space: nowrap;
+  }
+
+  .spec-student-strip {
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    padding: 12px 14px;
+  }
+
+  .counsel-clean-table {
+    min-width: 680px;
+  }
+
+  .filter-toolbar {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .search-box {
+    min-width: 210px;
+    flex: 1;
+  }
+
+  .student-card-body {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
 }
 
 /* ========================================================
