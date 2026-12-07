@@ -242,12 +242,12 @@
               지원·타전형만
             </button>
             <button
-              v-if="activeSpecStudent && activeSpecStudent.specKeywords.length > 0"
+              v-if="activeSpecStudent && activeSpecStudent.specProfile"
               type="button"
               :class="['counsel-pill-btn', { active: specUnivFilter === 'MATCH' }]"
               @click="specUnivFilter = 'MATCH'"
             >
-              관심계열 학과만
+              지원가능 학과만
             </button>
           </div>
         </div>
@@ -300,13 +300,19 @@
           </div>
         </div>
 
+        <div v-if="activeSpecStudent && activeSpecStudent.specProfile" class="spec-criteria-hint-bar">
+          <span class="spec-criteria-label">기준학과 판정</span>
+          <strong class="spec-criteria-value">{{ activeSpecStudent.specProfile.label }}</strong>
+          <span class="spec-criteria-desc">{{ activeSpecStudent.specProfile.description }}</span>
+        </div>
+
         <!-- 특성화 모집 대학 및 학생별 지원 여부 체크리스트 -->
         <div class="counsel-table-wrap spec-catalog-wrap is-expanded">
           <table class="counsel-clean-table">
             <thead>
               <tr>
                 <th style="width: 170px;">모집 대학</th>
-                <th>특성화 모집 학과 · 정원 <span class="th-sub-hint">(선택 학생 관련 계열은 진한 녹색 강조 · 그 외는 회색)</span></th>
+                <th>특성화 모집 학과 · 정원 <span class="th-sub-hint">(진한 녹색: 기준학과 일치 · 노란 테두리: 전적대/생기부 확인 · 회색: 불일치/여대)</span></th>
                 <th style="width: 240px; text-align: right;">
                   {{ activeSpecStudent ? `${activeSpecStudent.student_name} 지원 여부` : '지원 여부' }}
                 </th>
@@ -332,10 +338,23 @@
                     <span
                       v-for="(item, idx) in u.units"
                       :key="idx"
-                      :class="['spec-major-item', { 'is-match': item.isMatch }]"
+                      :class="[
+                        'spec-major-item',
+                        {
+                          'is-match': item.matchStatus === 'ELIGIBLE',
+                          'is-conditional': item.matchStatus === 'CONDITIONAL',
+                          'is-ineligible': item.matchStatus === 'INELIGIBLE'
+                        }
+                      ]"
                       :title="item.detailTitle || item.label"
                     >
                       {{ item.label }} <b>{{ item.quota }}</b>
+                      <span
+                        v-if="item.badgeText"
+                        :class="['spec-rule-badge', item.matchStatus === 'CONDITIONAL' ? 'is-cond' : 'is-inelig']"
+                      >
+                        {{ item.badgeText }}
+                      </span>
                     </span>
                   </div>
                 </td>
@@ -1004,6 +1023,10 @@ import {
   X
 } from 'lucide-vue-next';
 import '../styles/AdmissionResultsBoard.css';
+import {
+  resolveStudentSpecProfile,
+  evaluateSpecializedEligibility
+} from '../utils/specializedCriteria';
 
 const API_BASE_URL = (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'))
   ? 'http://127.0.0.1:8000'
@@ -1418,21 +1441,7 @@ export default {
           ? memo.split(/\n+/).map(l => l.trim()).filter(l => l.includes('특성화'))
           : [];
         const specMemoLine = specMemoLines.join(' · ');
-
-        const specKeywords = [];
-        const lowerMemo = specMemoLine.toLowerCase();
-        if (lowerMemo.includes('멀티미디어') || lowerMemo.includes('미디어')) {
-          specKeywords.push('멀티미디어', '미디어', '컴퓨터', '소프트웨어', '게임', 'ai', 'it', '디자인');
-        }
-        if (lowerMemo.includes('정보통신') || lowerMemo.includes('컴퓨터') || lowerMemo.includes('소프트웨어')) {
-          specKeywords.push('정보통신', '컴퓨터', '전자', 'ai', '소프트웨어', '사이버', '보안', '임베디드', 'it');
-        }
-        if (specMemoLine && specKeywords.length === 0) {
-          const cleaned = specMemoLine.replace(/특성화\s*[:：-]?\s*/g, '').trim();
-          cleaned.split(/[\s,/·]+/).forEach(tok => {
-            if (tok.length >= 2) specKeywords.push(tok.toLowerCase());
-          });
-        }
+        const specProfile = resolveStudentSpecProfile(specMemoLine);
 
         const otherApps = apps.filter(a => String(a.apply_type || '').trim() !== '특성화');
         list.push({
@@ -1441,7 +1450,7 @@ export default {
           gpa_score: String(s.gpa_score || '').trim(),
           toeic_score: String(s.toeic_score || '').trim(),
           specMemoLine,
-          specKeywords: Array.from(new Set(specKeywords)),
+          specProfile,
           apps,
           specApps,
           otherApps
@@ -1474,7 +1483,7 @@ export default {
       });
 
       const activeSt = this.activeSpecStudent;
-      const keywords = activeSt ? activeSt.specKeywords : [];
+      const specProfile = activeSt ? activeSt.specProfile : null;
       const activeAppByUniv = new Map();
       if (activeSt) {
         (activeSt.apps || []).forEach(a => {
@@ -1514,16 +1523,17 @@ export default {
           if (spe > 0) {
             totalQuota += spe;
             const childList = tg && groupChildMajors.has(tg) ? groupChildMajors.get(tg) : [];
-            const combinedText = `${r.major} ${childList.join(' ')}`.toLowerCase();
-            const isMatch = keywords.some(k => combinedText.includes(k));
-            const detailTitle = childList.length > 0
+            const evalRes = evaluateSpecializedEligibility(specProfile, univ, r.major);
+            const baseTitle = childList.length > 0
               ? `${r.major} (${spe}명): ${childList.join(', ')}`
               : `${r.major} (${spe}명)`;
             units.push({
               label: r.major,
               quota: `${spe}명`,
-              detailTitle,
-              isMatch
+              detailTitle: `${baseTitle} — ${evalRes.reason}`,
+              isMatch: evalRes.status === 'ELIGIBLE',
+              matchStatus: evalRes.status,
+              badgeText: evalRes.badgeText
             });
           } else if (grpQuota > 0) {
             if (tg && directTrackGroups.has(tg)) return;
@@ -1532,13 +1542,16 @@ export default {
             handledGroups.add(groupKey);
             totalQuota += grpQuota;
             const childList = tg && groupChildMajors.has(tg) ? groupChildMajors.get(tg) : [r.major];
-            const combinedText = `${groupKey} ${childList.join(' ')}`.toLowerCase();
-            const isMatch = keywords.some(k => combinedText.includes(k));
+            const unitLabel = tg ? `${tg}(통합)` : r.major;
+            const evalRes = evaluateSpecializedEligibility(specProfile, univ, unitLabel);
+            const baseTitle = `${groupKey} (${grpQuota}명): ${childList.join(', ')}`;
             units.push({
-              label: tg ? `${tg}(통합)` : r.major,
+              label: unitLabel,
               quota: `${grpQuota}명`,
-              detailTitle: `${groupKey} (${grpQuota}명): ${childList.join(', ')}`,
-              isMatch
+              detailTitle: `${baseTitle} — ${evalRes.reason}`,
+              isMatch: evalRes.status === 'ELIGIBLE',
+              matchStatus: evalRes.status,
+              badgeText: evalRes.badgeText
             });
           }
         });
@@ -1551,14 +1564,16 @@ export default {
           studentStatus = 'SKIPPED';
         }
 
-        const hasKeywordMatch = units.some(u => u.isMatch);
+        const hasEligibleMatch = units.some(
+          u => u.matchStatus === 'ELIGIBLE' || u.matchStatus === 'CONDITIONAL'
+        );
         result.push({
           univ,
           totalQuota,
           units,
           studentApp: app,
           studentStatus,
-          hasKeywordMatch
+          hasEligibleMatch
         });
       });
 
@@ -1576,7 +1591,7 @@ export default {
         return list.filter(u => u.studentStatus === 'SPEC_APPLIED' || u.studentStatus === 'OTHER_APPLIED');
       }
       if (this.specUnivFilter === 'MATCH') {
-        return list.filter(u => u.hasKeywordMatch || u.studentStatus === 'SPEC_APPLIED');
+        return list.filter(u => u.hasEligibleMatch || u.studentStatus === 'SPEC_APPLIED');
       }
       return list;
     },
