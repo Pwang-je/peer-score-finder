@@ -625,7 +625,8 @@
       <div
         v-for="group in groupedStudents"
         :key="group.student_name"
-        class="student-card"
+        :data-grouped-student="group.student_name"
+        :class="['student-card', { 'is-peer-highlighted': highlightedStudentName === group.student_name }]"
       >
         <div class="student-card-header" @click="toggleStudent(group.student_name)">
           <div class="student-profile">
@@ -681,7 +682,7 @@
             <thead>
               <tr>
                 <th style="width: 160px;">지원 대학</th>
-                <th>지원 학과 (클릭 시 변경)</th>
+                <th>지원 학과 · 동일 지원자</th>
                 <th style="width: 110px; text-align: center;">1차 전형</th>
                 <th style="width: 130px; text-align: center;">최종 전형</th>
                 <th style="width: 100px; text-align: center;">예비 번호</th>
@@ -696,18 +697,49 @@
               >
                 <td><strong class="univ-text">{{ app.univ }}</strong></td>
                 <td>
-                  <button
-                    type="button"
-                    class="grouped-major-btn"
-                    title="클릭하여 학과·전형 변경 또는 삭제"
-                    @click.stop="openMajorEditor($event, { mode: 'edit', app, studentDepartment: group.department })"
-                  >
-                    <span class="major-text">{{ app.major }}</span>
-                    <span v-if="shouldShowAppTrackChip(app, group)" :class="['spe-chip', getSpecialChipClass(app.apply_type)]">
-                      {{ app.apply_type }}
-                    </span>
-                    <Pencil :size="11" :stroke-width="2" class="major-edit-icon" />
-                  </button>
+                  <div class="grouped-major-cell">
+                    <button
+                      type="button"
+                      class="grouped-major-btn"
+                      title="클릭하여 학과·전형 변경 또는 삭제"
+                      @click.stop="openMajorEditor($event, { mode: 'edit', app, studentDepartment: group.department })"
+                    >
+                      <span class="major-text">{{ app.major }}</span>
+                      <span v-if="shouldShowAppTrackChip(app, group)" :class="['spe-chip', getSpecialChipClass(app.apply_type)]">
+                        {{ app.apply_type }}
+                      </span>
+                      <Pencil :size="11" :stroke-width="2" class="major-edit-icon" />
+                    </button>
+
+                    <div
+                      v-if="getPeerApplicantsForApp(app).length > 0"
+                      class="grouped-peer-row"
+                    >
+                      <span class="grouped-peer-label">
+                        <Users :size="11" :stroke-width="2" />
+                        <span>동일 지원 {{ getPeerApplicantsForApp(app).length }}명</span>
+                      </span>
+                      <div class="grouped-peer-chips">
+                        <button
+                          v-for="peer in getPeerApplicantsForApp(app)"
+                          :key="peer.id || peer.student_name"
+                          type="button"
+                          :class="['grouped-peer-chip', { 'is-same-track': peer.effectiveTrack === getEffectiveApplyTrack(app, group), 'is-enrolled': peer.is_enrolled }]"
+                          :title="getPeerChipTitle(peer)"
+                          @click.stop="focusStudentCardInBoard(peer.student_name)"
+                        >
+                          <span class="grouped-peer-name">{{ peer.student_name }}</span>
+                          <span class="grouped-peer-track">{{ peer.effectiveTrack }}</span>
+                          <span
+                            v-if="peer.resultBadge"
+                            :class="['grouped-peer-status', `status-${peer.statusKey}`]"
+                          >
+                            {{ peer.resultBadge }}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 </td>
 
                 <!-- 1차 결과 토글 -->
@@ -1034,6 +1066,8 @@ export default {
       notAppliedList: [],
       specializedCatalog: [],
       expandedStudents: {},
+      highlightedStudentName: '',
+      highlightTimer: null,
       univMajorsCache: {},
       applyTypeOptions: ['학사', '일반', '특성화', '농어촌', '기회균형', '재직자'],
       majorEditor: {
@@ -1181,6 +1215,80 @@ export default {
         map.get(app.student_name).push(app);
       });
       return map;
+    },
+
+    peerApplicantsByDeptMap() {
+      const map = new Map();
+      (this.applications || []).forEach(app => {
+        if (!app || !app.student_name || !app.univ || !app.major) return;
+        const key = this.normalizePeerMatchKey(app.univ, app.major);
+        if (!key) return;
+
+        if (!map.has(key)) map.set(key, new Map());
+        const studentMap = map.get(key);
+
+        const unified = this.getUnifiedStatus(app);
+        const waitlistNo = app.waitlist_no ? Number(app.waitlist_no) : null;
+        let resultBadge = '';
+        let statusKey = 'pending';
+        let statusRank = 4;
+
+        if (app.is_enrolled) {
+          resultBadge = '등록';
+          statusKey = 'enrolled';
+          statusRank = 0;
+        } else if (unified === '최초합') {
+          resultBadge = '최초합';
+          statusKey = 'pass-first';
+          statusRank = 1;
+        } else if (unified === '추가합') {
+          resultBadge = '추가합';
+          statusKey = 'pass-add';
+          statusRank = 2;
+        } else if (unified === '예비') {
+          resultBadge = waitlistNo ? `예비${waitlistNo}` : '예비';
+          statusKey = 'wait';
+          statusRank = 3;
+        } else if (unified === '1차합') {
+          resultBadge = '1차합';
+          statusKey = 'stage1';
+          statusRank = 4;
+        } else if (unified === '불합') {
+          resultBadge = '불합';
+          statusKey = 'fail';
+          statusRank = 6;
+        } else {
+          statusRank = 5;
+        }
+
+        const effectiveTrack = String(app.apply_type || '').trim() || this.getStudentTrack(app);
+        const entry = {
+          id: app.id,
+          student_name: app.student_name,
+          effectiveTrack,
+          status: unified,
+          waitlist_no: waitlistNo,
+          is_enrolled: Boolean(app.is_enrolled),
+          resultBadge,
+          statusKey,
+          statusRank
+        };
+
+        const existing = studentMap.get(app.student_name);
+        if (!existing || entry.statusRank < existing.statusRank) {
+          studentMap.set(app.student_name, entry);
+        }
+      });
+
+      const result = new Map();
+      map.forEach((studentMap, key) => {
+        const list = Array.from(studentMap.values()).sort((a, b) => {
+          if (a.statusRank !== b.statusRank) return a.statusRank - b.statusRank;
+          return a.student_name.localeCompare(b.student_name, 'ko');
+        });
+        result.set(key, list);
+      });
+      return result;
     },
 
     toeicSummaryRows() {
@@ -1582,6 +1690,7 @@ export default {
     window.removeEventListener('keydown', this.handleKeydown);
     window.removeEventListener('resize', this.closeMajorEditor);
     if (this.toast.timer) clearTimeout(this.toast.timer);
+    if (this.highlightTimer) clearTimeout(this.highlightTimer);
   },
   methods: {
     getStudentTrack(row) {
@@ -1911,6 +2020,67 @@ export default {
 
     toggleStudent(name) {
       this.expandedStudents[name] = !this.expandedStudents[name];
+    },
+
+    normalizePeerMatchKey(univ, major) {
+      const u = String(univ || '').trim().replace(/\s+/g, '');
+      const m = String(major || '').trim().replace(/\s+/g, '');
+      if (!u || !m) return '';
+      return `${u}|||${m}`;
+    },
+
+    getEffectiveApplyTrack(app, studentRow) {
+      const t = String((app && app.apply_type) || '').trim();
+      if (t) return t;
+      return this.getStudentTrack(studentRow || app);
+    },
+
+    getPeerApplicantsForApp(app) {
+      if (!app || !app.univ || !app.major) return [];
+      const key = this.normalizePeerMatchKey(app.univ, app.major);
+      if (!key) return [];
+      const list = this.peerApplicantsByDeptMap.get(key) || [];
+      return list.filter(p => p.student_name !== app.student_name);
+    },
+
+    getPeerChipTitle(peer) {
+      if (!peer) return '';
+      const statusText = peer.is_enrolled
+        ? '등록완료'
+        : (peer.resultBadge || '대기');
+      return `${peer.student_name} (${peer.effectiveTrack}) · ${statusText} · 클릭 시 해당 학생 카드로 이동`;
+    },
+
+    focusStudentCardInBoard(studentName) {
+      if (!studentName) return;
+      if (this.focusedStudentName && this.focusedStudentName !== studentName) {
+        this.focusedStudentName = '';
+      }
+      const isVisible = this.groupedStudents.some(g => g.student_name === studentName);
+      if (!isVisible) {
+        this.searchKeyword = '';
+        this.filterTrack = 'ALL';
+        this.filterDept = 'ALL';
+        this.filterStage1 = 'ALL';
+        this.filterFinal = 'ALL';
+      }
+      this.expandedStudents[studentName] = true;
+      this.highlightedStudentName = studentName;
+      if (this.highlightTimer) clearTimeout(this.highlightTimer);
+      this.highlightTimer = setTimeout(() => {
+        this.highlightedStudentName = '';
+      }, 1600);
+
+      this.$nextTick(() => {
+        const cards = this.$el?.querySelectorAll?.('[data-grouped-student]');
+        if (!cards) return;
+        for (const el of cards) {
+          if (el.getAttribute('data-grouped-student') === studentName) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            break;
+          }
+        }
+      });
     },
 
     toggleStudentFilter(name) {
