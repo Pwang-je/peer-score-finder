@@ -975,7 +975,7 @@ export default {
       criticalAlerts: CRITICAL_ALERTS_SUMMARY,
       guides: RECRUIT_GUIDES_2027,
       filterChips: STATIC_FILTER_CHIPS,
-      alertsCollapsed: true,
+      alertsCollapsed: false,
       searchQuery: '',
       activeFilter: 'ALL',
       sortMode: 'upcoming', // 'upcoming' | 'apply' | 'doc' | 'tier'
