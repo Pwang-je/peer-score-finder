@@ -93,19 +93,19 @@
           <div class="view-mode-group">
             <button
               type="button"
-              :class="['view-btn', { active: viewMode === 'cards' }]"
-              @click="viewMode = 'cards'"
-            >
-              <LayoutGrid :size="14" :stroke-width="2" />
-              <span>상세 카드</span>
-            </button>
-            <button
-              type="button"
               :class="['view-btn', { active: viewMode === 'table' }]"
               @click="viewMode = 'table'"
             >
               <Table :size="14" :stroke-width="2" />
               <span>한눈에 비교표</span>
+            </button>
+            <button
+              type="button"
+              :class="['view-btn', { active: viewMode === 'cards' }]"
+              @click="viewMode = 'cards'"
+            >
+              <LayoutGrid :size="14" :stroke-width="2" />
+              <span>상세 카드</span>
             </button>
           </div>
 
@@ -232,32 +232,42 @@
           </div>
         </div>
 
-        <!-- 3열 핵심 정보 그리드 -->
-        <div class="univ-core-grid">
-          <!-- ① 원서접수 기간 -->
-          <div :class="['core-box', { 'is-ended-box': row.applyState.state === 'ended' }]">
+        <!-- 3열 핵심 정보 그리드 (서류제출순일 때 서류제출 박스 우선 배치) -->
+        <div :class="['univ-core-grid', { 'is-doc-first': sortMode === 'doc' }]">
+          <!-- 원서접수 기간 -->
+          <div :class="['core-box', 'core-box-apply', { 'is-ended-box': row.applyState.state === 'ended' }]">
             <div class="core-box-label-row">
               <div class="core-box-label">
                 <Calendar :size="13" :stroke-width="2" />
-                <span>① 원서접수 · 접수처</span>
+                <span>{{ sortMode === 'doc' ? '② 원서접수 · 접수처' : '① 원서접수 · 접수처' }}</span>
               </div>
               <span :class="['box-state-tag', row.applyState.toneClass]">
                 {{ row.applyState.shortText }}
               </span>
             </div>
-            <div class="core-main-value">{{ row.item.applyPeriod }}</div>
+            <div class="schedule-lines-stack">
+              <div
+                v-for="(line, lIdx) in row.applyLines"
+                :key="lIdx"
+                class="schedule-line-item"
+              >
+                <span v-if="line.label" class="schedule-line-label">{{ line.label }}</span>
+                <span class="core-main-value">{{ line.dateText }}</span>
+                <span v-if="line.note" class="schedule-line-note">({{ line.note }})</span>
+              </div>
+            </div>
             <div class="core-sub-text">
               접수처: <strong>{{ row.item.portal }}</strong>
             </div>
             <div v-if="row.item.applyNote" class="core-note-text">{{ row.item.applyNote }}</div>
           </div>
 
-          <!-- ② 서류제출 일정 · 대상 · 방식 -->
-          <div :class="['core-box', { 'is-ended-box': row.docState.state === 'ended' }]">
+          <!-- 서류제출 일정 · 대상 · 방식 -->
+          <div :class="['core-box', 'core-box-doc', { 'is-ended-box': row.docState.state === 'ended' }]">
             <div class="core-box-label-row">
               <div class="core-box-label">
                 <FileCheck2 :size="13" :stroke-width="2" />
-                <span>② 서류제출 일정 · 방식</span>
+                <span>{{ sortMode === 'doc' ? '① 서류제출 일정 · 방식' : '② 서류제출 일정 · 방식' }}</span>
               </div>
               <span :class="['box-state-tag', row.docState.toneClass]">
                 {{ row.docState.shortText }}
@@ -269,7 +279,17 @@
               </span>
               <span class="sub-method-pill">{{ row.item.docMethod }}</span>
             </div>
-            <div class="core-main-value">{{ row.item.docPeriod }}</div>
+            <div class="schedule-lines-stack">
+              <div
+                v-for="(line, lIdx) in row.docLines"
+                :key="lIdx"
+                class="schedule-line-item"
+              >
+                <span v-if="line.label" class="schedule-line-label">{{ line.label }}</span>
+                <span class="core-main-value">{{ line.dateText }}</span>
+                <span v-if="line.note" class="schedule-line-note">({{ line.note }})</span>
+              </div>
+            </div>
             <div class="core-note-text">{{ row.item.docDetail }}</div>
             <div class="core-originals-line">
               <span class="orig-label">최종등록 원본:</span>
@@ -277,8 +297,8 @@
             </div>
           </div>
 
-          <!-- ③ 기재 · 파일명 · 블라인드 주의사항 -->
-          <div class="core-box">
+          <!-- 기재 · 파일명 · 블라인드 주의사항 -->
+          <div class="core-box core-box-rules">
             <div class="core-box-label">
               <ShieldAlert :size="13" :stroke-width="2" />
               <span>③ 여백 기재 · 파일명 · 블라인드</span>
@@ -349,124 +369,273 @@
       </article>
     </section>
 
-    <!-- 5B. 한눈에 비교표 뷰 -->
-    <section v-else class="docs-table-card">
+    <!-- 5B. 한눈에 비교표 뷰 (같은 날짜별 색상 그룹 분리 뷰) -->
+    <section v-else class="docs-table-groups-outer">
       <div class="table-scroll-wrap">
-        <table class="docs-compare-table">
-          <thead>
-            <tr>
-              <th class="sticky-col col-univ">대학명 / 다가오는 일정</th>
-              <th class="col-apply">원서접수 기간</th>
-              <th class="col-submit">서류제출 대상 · 기간 · 방식</th>
-              <th class="col-rules">여백 기재 · 파일명 · 블라인드 주의</th>
-              <th class="col-orig">최종등록 원본</th>
-              <th class="col-action">상세</th>
-            </tr>
-          </thead>
-          <tbody>
-            <template v-for="row in sortedAndFilteredGuides" :key="row.item.id">
-              <tr
-                :class="{
-                  'row-critical': row.item.markingRule.level === 'critical',
-                  'row-ended': sortMode !== 'tier' && row.primary.state === 'ended'
-                }"
-              >
-                <td class="sticky-col col-univ">
-                  <div class="t-univ-name">{{ row.item.univ }}</div>
-                  <div class="t-univ-meta">
-                    <span :class="['pill-portal', portalClass(row.item.portal)]">{{ row.item.portal }}</span>
-                    <span v-if="row.item.isUpdated" class="pill-updated">해제반영</span>
-                  </div>
-                  <div class="t-timeline-wrap">
-                    <span :class="['timeline-status-pill is-compact', row.primary.toneClass]">
-                      {{ row.primary.badgeText }}
-                    </span>
-                  </div>
-                </td>
-                <td :class="['col-apply', { 'is-ended-cell': row.applyState.state === 'ended' }]">
-                  <div class="t-cell-state">
-                    <span :class="['box-state-tag', row.applyState.toneClass]">
-                      {{ row.applyState.shortText }}
-                    </span>
-                  </div>
-                  <div class="t-main">{{ row.item.applyPeriod }}</div>
-                  <div class="t-sub">{{ row.item.applyNote }}</div>
-                </td>
-                <td :class="['col-submit', { 'is-ended-cell': row.docState.state === 'ended' }]">
-                  <div class="t-tags">
-                    <span :class="['box-state-tag', row.docState.toneClass]">
-                      {{ row.docState.shortText }}
-                    </span>
-                    <span :class="['sub-target-pill', `timing-${row.item.docTimingCategory}`]">{{ row.item.docTarget }}</span>
-                    <span class="sub-method-pill">{{ row.item.docMethod }}</span>
-                  </div>
-                  <div class="t-main">{{ row.item.docPeriod }}</div>
-                  <div class="t-sub">{{ row.item.docDetail }}</div>
-                </td>
-                <td class="col-rules">
-                  <div v-if="row.item.markingRule.level !== 'none'" class="t-rule-line">
-                    <span :class="['alert-pill', row.item.markingRule.level === 'critical' ? 'tone-critical' : 'tone-warning']">
-                      {{ row.item.markingRule.badge }}
-                    </span>
-                    <span class="t-sub">{{ row.item.markingRule.text }}</span>
-                  </div>
-                  <div v-if="row.item.filenameRule.level === 'strict'" class="t-rule-line">
-                    <span class="alert-pill tone-warning">{{ row.item.filenameRule.badge }}</span>
-                    <span class="t-sub">{{ row.item.filenameRule.text }}</span>
-                  </div>
-                  <div v-if="row.item.blindRule.level !== 'none'" class="t-rule-line">
-                    <span class="alert-pill tone-slate">{{ row.item.blindRule.badge }}</span>
-                    <span class="t-sub">{{ row.item.blindRule.text }}</span>
-                  </div>
-                  <div
-                    v-if="row.item.markingRule.level === 'none' && row.item.filenameRule.level !== 'strict' && row.item.blindRule.level === 'none'"
-                    class="t-muted"
+        <div class="table-groups-container">
+          <!-- 공통 컬럼 헤더 -->
+          <div class="docs-table-head-card">
+            <table class="docs-compare-table is-head-table">
+              <colgroup>
+                <col style="width: 195px;" />
+                <template v-if="sortMode === 'doc'">
+                  <col style="width: 280px;" />
+                  <col style="width: 215px;" />
+                </template>
+                <template v-else>
+                  <col style="width: 215px;" />
+                  <col style="width: 280px;" />
+                </template>
+                <col style="width: 175px;" />
+                <col style="width: 165px;" />
+                <col style="width: 64px;" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th class="sticky-col col-univ">대학명 / 다가오는 일정</th>
+                  <template v-if="sortMode === 'doc'">
+                    <th class="col-submit is-primary-sort-th">서류제출 대상 · 기간 · 방식</th>
+                    <th class="col-apply">원서접수 기간</th>
+                  </template>
+                  <template v-else>
+                    <th :class="['col-apply', { 'is-primary-sort-th': sortMode === 'apply' }]">원서접수 기간</th>
+                    <th class="col-submit">서류제출 대상 · 기간 · 방식</th>
+                  </template>
+                  <th class="col-orig">최종등록 원본</th>
+                  <th class="col-rules">기재 · 파일 · 블라인드</th>
+                  <th class="col-action">상세</th>
+                </tr>
+              </thead>
+            </table>
+          </div>
+
+          <!-- 날짜별 색상 그룹 카드 (칸 사이 간격 분리) -->
+          <div
+            v-for="group in groupedGuideSections"
+            :key="group.key"
+            :class="['docs-group-card', group.themeClass]"
+          >
+            <div v-if="group.showHeader" class="docs-group-banner">
+              <div class="dgb-left">
+                <span class="dgb-date-pill">{{ group.dateLabel }}</span>
+                <span class="dgb-rel-pill">{{ group.relLabel }}</span>
+                <span class="dgb-count">{{ group.rows.length }}개교</span>
+              </div>
+              <div class="dgb-univs">{{ group.univSummary }}</div>
+            </div>
+
+            <table class="docs-compare-table">
+              <colgroup>
+                <col style="width: 195px;" />
+                <template v-if="sortMode === 'doc'">
+                  <col style="width: 280px;" />
+                  <col style="width: 215px;" />
+                </template>
+                <template v-else>
+                  <col style="width: 215px;" />
+                  <col style="width: 280px;" />
+                </template>
+                <col style="width: 175px;" />
+                <col style="width: 165px;" />
+                <col style="width: 64px;" />
+              </colgroup>
+              <tbody>
+                <template v-for="row in group.rows" :key="row.item.id">
+                  <tr
+                    :class="{
+                      'row-critical': row.item.markingRule.level === 'critical',
+                      'row-ended': sortMode !== 'tier' && row.primary.state === 'ended'
+                    }"
                   >
-                    여백 기재·파일명 지정·별도 블라인드 없음 ({{ row.item.filenameRule.badge }})
-                  </div>
-                </td>
-                <td class="col-orig">
-                  <div class="t-sub">{{ row.item.finalOriginalsDeadline }}</div>
-                </td>
-                <td class="col-action">
-                  <button
-                    type="button"
-                    class="btn-table-detail"
-                    @click="toggleDetail(row.item.id)"
-                  >
-                    {{ expandedIds[row.item.id] ? '닫기' : '서류' }}
-                  </button>
-                </td>
-              </tr>
-              <tr v-if="expandedIds[row.item.id]" class="table-detail-row">
-                <td colspan="6">
-                  <div class="common-docs-grid in-table">
-                    <div class="common-doc-item">
-                      <span class="cd-label">입학원서 출력</span>
-                      <span class="cd-val">{{ row.item.commonDocs.appForm }}</span>
-                    </div>
-                    <div class="common-doc-item">
-                      <span class="cd-label">수료예정확인서</span>
-                      <span class="cd-val">{{ row.item.commonDocs.completionForm }}</span>
-                    </div>
-                    <div class="common-doc-item">
-                      <span class="cd-label">성적증명서 기준</span>
-                      <span class="cd-val">{{ row.item.commonDocs.transcriptRule }}</span>
-                    </div>
-                    <div class="common-doc-item">
-                      <span class="cd-label">학업계획서·자소서</span>
-                      <span class="cd-val">{{ row.item.commonDocs.studyPlan }}</span>
-                    </div>
-                    <div class="common-doc-item">
-                      <span class="cd-label">공인영어 성적표</span>
-                      <span class="cd-val">{{ row.item.commonDocs.englishTest }}</span>
-                    </div>
-                  </div>
-                </td>
-              </tr>
-            </template>
-          </tbody>
-        </table>
+                    <td class="sticky-col col-univ">
+                      <div class="t-univ-top">
+                        <span class="t-univ-name">{{ row.item.univ }}</span>
+                        <span :class="['pill-portal', portalClass(row.item.portal)]">{{ shortenPortal(row.item.portal) }}</span>
+                        <span v-if="row.item.isUpdated" class="pill-updated">해제</span>
+                      </div>
+                      <div class="t-timeline-wrap">
+                        <span :class="['timeline-status-pill is-compact', row.primary.toneClass]">
+                          {{ row.primary.badgeText }}
+                        </span>
+                      </div>
+                    </td>
+
+                    <!-- 서류제출순일 때: 서류제출 열을 먼저 배치 -->
+                    <template v-if="sortMode === 'doc'">
+                      <td :class="['col-submit', { 'is-ended-cell': row.docState.state === 'ended' }]" :title="row.item.docDetail">
+                        <div class="t-tags">
+                          <span :class="['box-state-tag', row.docState.toneClass]">
+                            {{ row.docState.shortText }}
+                          </span>
+                          <span :class="['sub-target-pill', `timing-${row.item.docTimingCategory}`]">{{ row.item.docTarget }}</span>
+                          <span class="sub-method-pill">{{ row.item.docMethod }}</span>
+                        </div>
+                        <div class="t-date-stack">
+                          <div v-for="(line, lIdx) in row.docLines" :key="lIdx" class="t-date-row">
+                            <span v-if="line.label" class="t-date-tag">{{ line.label }}</span>
+                            <span class="t-date-main">{{ line.dateText }}</span>
+                            <span v-if="line.note" class="t-date-note">({{ line.note }})</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td :class="['col-apply', { 'is-ended-cell': row.applyState.state === 'ended' }]" :title="row.item.applyNote || row.item.applyPeriod">
+                        <div class="t-cell-state">
+                          <span :class="['box-state-tag', row.applyState.toneClass]">
+                            {{ row.applyState.shortText }}
+                          </span>
+                        </div>
+                        <div class="t-date-stack">
+                          <div v-for="(line, lIdx) in row.applyLines" :key="lIdx" class="t-date-row">
+                            <span v-if="line.label" class="t-date-tag">{{ line.label }}</span>
+                            <span class="t-date-main">{{ line.dateText }}</span>
+                            <span v-if="line.note" class="t-date-note">({{ line.note }})</span>
+                          </div>
+                        </div>
+                      </td>
+                    </template>
+
+                    <!-- 기본 / 원서접수순 / 대학라인순: 원서접수 열이 먼저 -->
+                    <template v-else>
+                      <td :class="['col-apply', { 'is-ended-cell': row.applyState.state === 'ended' }]" :title="row.item.applyNote || row.item.applyPeriod">
+                        <div class="t-cell-state">
+                          <span :class="['box-state-tag', row.applyState.toneClass]">
+                            {{ row.applyState.shortText }}
+                          </span>
+                        </div>
+                        <div class="t-date-stack">
+                          <div v-for="(line, lIdx) in row.applyLines" :key="lIdx" class="t-date-row">
+                            <span v-if="line.label" class="t-date-tag">{{ line.label }}</span>
+                            <span class="t-date-main">{{ line.dateText }}</span>
+                            <span v-if="line.note" class="t-date-note">({{ line.note }})</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td :class="['col-submit', { 'is-ended-cell': row.docState.state === 'ended' }]" :title="row.item.docDetail">
+                        <div class="t-tags">
+                          <span :class="['box-state-tag', row.docState.toneClass]">
+                            {{ row.docState.shortText }}
+                          </span>
+                          <span :class="['sub-target-pill', `timing-${row.item.docTimingCategory}`]">{{ row.item.docTarget }}</span>
+                          <span class="sub-method-pill">{{ row.item.docMethod }}</span>
+                        </div>
+                        <div class="t-date-stack">
+                          <div v-for="(line, lIdx) in row.docLines" :key="lIdx" class="t-date-row">
+                            <span v-if="line.label" class="t-date-tag">{{ line.label }}</span>
+                            <span class="t-date-main">{{ line.dateText }}</span>
+                            <span v-if="line.note" class="t-date-note">({{ line.note }})</span>
+                          </div>
+                        </div>
+                      </td>
+                    </template>
+
+                    <td class="col-orig" :title="row.item.finalOriginalsDeadline">
+                      <div class="t-date-stack">
+                        <div v-for="(line, lIdx) in row.finalLines" :key="lIdx" class="t-date-row">
+                          <span v-if="line.label" class="t-date-tag">{{ line.label }}</span>
+                          <span class="t-date-main is-orig">{{ line.dateText }}</span>
+                          <span v-if="line.note" class="t-date-note">({{ line.note }})</span>
+                        </div>
+                      </div>
+                    </td>
+
+                    <td class="col-rules">
+                      <div class="t-rule-pills">
+                        <span
+                          v-if="row.item.markingRule.level !== 'none'"
+                          :class="['alert-pill', row.item.markingRule.level === 'critical' ? 'tone-critical' : 'tone-warning']"
+                          :title="row.item.markingRule.text"
+                        >
+                          {{ row.item.markingRule.badge }}
+                        </span>
+                        <span
+                          v-if="row.item.filenameRule.level === 'strict'"
+                          class="alert-pill tone-warning"
+                          :title="row.item.filenameRule.text"
+                        >
+                          {{ row.item.filenameRule.badge }}
+                        </span>
+                        <span
+                          v-if="row.item.blindRule.level !== 'none'"
+                          class="alert-pill tone-slate"
+                          :title="row.item.blindRule.text"
+                        >
+                          {{ row.item.blindRule.badge }}
+                        </span>
+                        <span
+                          v-if="row.item.markingRule.level === 'none' && row.item.filenameRule.level !== 'strict' && row.item.blindRule.level === 'none'"
+                          class="t-muted"
+                          :title="row.item.filenameRule.text"
+                        >
+                          특이사항 없음 ({{ row.item.filenameRule.badge }})
+                        </span>
+                      </div>
+                    </td>
+
+                    <td class="col-action">
+                      <button
+                        type="button"
+                        class="btn-table-detail"
+                        @click="toggleDetail(row.item.id)"
+                      >
+                        {{ expandedIds[row.item.id] ? '닫기' : '상세' }}
+                      </button>
+                    </td>
+                  </tr>
+                  <tr v-if="expandedIds[row.item.id]" class="table-detail-row">
+                    <td colspan="6">
+                      <div class="table-detail-panel">
+                        <div class="table-detail-notes">
+                          <div v-if="row.item.applyNote" class="tdn-item">
+                            <span class="cd-label">원서접수 참고</span>
+                            <span class="cd-val">{{ row.item.applyNote }}</span>
+                          </div>
+                          <div class="tdn-item">
+                            <span class="cd-label">서류제출 방법</span>
+                            <span class="cd-val">{{ row.item.docDetail }}</span>
+                          </div>
+                          <div v-if="row.item.markingRule.level !== 'none'" class="tdn-item">
+                            <span class="cd-label">여백 기재</span>
+                            <span class="cd-val">{{ row.item.markingRule.text }}</span>
+                          </div>
+                          <div class="tdn-item">
+                            <span class="cd-label">파일 규격</span>
+                            <span class="cd-val">{{ row.item.filenameRule.text }}</span>
+                          </div>
+                          <div v-if="row.item.blindRule.level !== 'none'" class="tdn-item">
+                            <span class="cd-label">블라인드 · 유의</span>
+                            <span class="cd-val">{{ row.item.blindRule.text }}</span>
+                          </div>
+                        </div>
+                        <div class="common-docs-grid in-table">
+                          <div class="common-doc-item">
+                            <span class="cd-label">입학원서 출력</span>
+                            <span class="cd-val">{{ row.item.commonDocs.appForm }}</span>
+                          </div>
+                          <div class="common-doc-item">
+                            <span class="cd-label">수료예정확인서</span>
+                            <span class="cd-val">{{ row.item.commonDocs.completionForm }}</span>
+                          </div>
+                          <div class="common-doc-item">
+                            <span class="cd-label">성적증명서 기준</span>
+                            <span class="cd-val">{{ row.item.commonDocs.transcriptRule }}</span>
+                          </div>
+                          <div class="common-doc-item">
+                            <span class="cd-label">학업계획서·자소서</span>
+                            <span class="cd-val">{{ row.item.commonDocs.studyPlan }}</span>
+                          </div>
+                          <div class="common-doc-item">
+                            <span class="cd-label">공인영어 성적표</span>
+                            <span class="cd-val">{{ row.item.commonDocs.englishTest }}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </section>
   </div>
@@ -519,6 +688,53 @@ function formatShortDateTime(ms) {
 function formatShortDate(ms) {
   const d = new Date(ms);
   return `${d.getMonth() + 1}. ${d.getDate()}.`;
+}
+
+function compactKoreanDate(str) {
+  return String(str || '')
+    .replace(/\b2026\.\s*/g, '')
+    .replace(/\b2027\.\s*/g, '')
+    .replace(/(\d{1,2})\.\s*(\d{1,2})\.(?=\s*\()/g, '$1.$2')
+    .replace(/(\d{1,2})\.\s+(\d{1,2})\./g, '$1.$2')
+    .replace(/(\d{1,2})\.\s*(\d{1,2})\.(?=\s|$|~)/g, '$1.$2')
+    .replace(/\s*~\s*/g, ' ~ ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function splitLabelAndBody(segment) {
+  const idx = segment.indexOf(': ');
+  if (idx > 0) {
+    return {
+      label: segment.slice(0, idx).trim(),
+      body: segment.slice(idx + 2).trim()
+    };
+  }
+  return { label: '', body: segment.trim() };
+}
+
+function splitTrailingNote(body) {
+  const m = body.match(/^(.*?)\s*\(([^()]{4,})\)\s*$/);
+  if (m) {
+    return { main: m[1].trim(), note: m[2].trim() };
+  }
+  return { main: body.trim(), note: '' };
+}
+
+function parseScheduleLines(raw) {
+  return String(raw || '')
+    .split(/\s*\|\s*/)
+    .filter(Boolean)
+    .map(part => {
+      const { label, body } = splitLabelAndBody(part);
+      const compacted = compactKoreanDate(body);
+      const { main, note } = splitTrailingNote(compacted);
+      return {
+        label: compactKoreanDate(label),
+        dateText: main,
+        note
+      };
+    });
 }
 
 function evaluateScheduleEvents(events, filterType, nowMs) {
@@ -643,11 +859,11 @@ export default {
       meta: RECRUIT_GUIDE_META,
       criticalAlerts: CRITICAL_ALERTS_SUMMARY,
       guides: RECRUIT_GUIDES_2027,
-      alertsCollapsed: false,
+      alertsCollapsed: true,
       searchQuery: '',
       activeFilter: 'ALL',
       sortMode: 'upcoming', // 'upcoming' | 'apply' | 'doc' | 'tier'
-      viewMode: 'cards', // 'cards' | 'table'
+      viewMode: 'table', // 'table' | 'cards'
       expandedIds: {},
       nowMs: Date.now(),
       _clockTimer: null,
@@ -827,7 +1043,10 @@ export default {
           tierIndex: tierIndex >= 0 ? tierIndex : idx,
           primary: evaluateScheduleEvents(item.scheduleEvents, primaryFilterType, nowMs),
           applyState: evaluateScheduleEvents(item.scheduleEvents, 'apply', nowMs),
-          docState: evaluateScheduleEvents(item.scheduleEvents, 'doc', nowMs)
+          docState: evaluateScheduleEvents(item.scheduleEvents, 'doc', nowMs),
+          applyLines: parseScheduleLines(item.applyPeriod),
+          docLines: parseScheduleLines(item.docPeriod),
+          finalLines: parseScheduleLines(item.finalOriginalsDeadline)
         };
       });
 
@@ -847,6 +1066,77 @@ export default {
         return a.tierIndex - b.tierIndex;
       });
     },
+    groupedGuideSections() {
+      const rows = this.sortedAndFilteredGuides;
+      if (!rows.length) return [];
+
+      if (this.sortMode === 'tier') {
+        return [
+          {
+            key: 'tier-all',
+            showHeader: false,
+            themeClass: 'group-neutral',
+            dateLabel: '',
+            relLabel: '',
+            univSummary: '',
+            rows
+          }
+        ];
+      }
+
+      const nowMs = this.nowMs;
+      const groups = [];
+      const byKey = new Map();
+      let activeToneIdx = 0;
+
+      for (const row of rows) {
+        const isEnded = row.primary.state === 'ended';
+        let key;
+        let dateLabel;
+        let relLabel;
+
+        if (isEnded) {
+          key = 'ENDED';
+          dateLabel = '일정 마감';
+          relLabel = '종료';
+        } else {
+          const d = new Date(row.primary.targetMs);
+          const yyyy = d.getFullYear();
+          const mm = String(d.getMonth() + 1).padStart(2, '0');
+          const dd = String(d.getDate()).padStart(2, '0');
+          key = `${yyyy}-${mm}-${dd}`;
+          dateLabel = `${d.getMonth() + 1}. ${d.getDate()}.(${WEEKDAYS_KO[d.getDay()]})`;
+
+          const days = calendarDaysDiff(nowMs, row.primary.targetMs);
+          if (days <= 0) relLabel = '오늘';
+          else if (days === 1) relLabel = '내일';
+          else if (days === 2) relLabel = '모레';
+          else relLabel = `D-${days}`;
+        }
+
+        if (!byKey.has(key)) {
+          const themeClass = isEnded ? 'group-tone-ended' : `group-tone-${activeToneIdx % 6}`;
+          if (!isEnded) activeToneIdx += 1;
+          const groupObj = {
+            key,
+            showHeader: true,
+            themeClass,
+            dateLabel,
+            relLabel,
+            univSummary: '',
+            rows: []
+          };
+          byKey.set(key, groupObj);
+          groups.push(groupObj);
+        }
+        byKey.get(key).rows.push(row);
+      }
+
+      for (const g of groups) {
+        g.univSummary = g.rows.map(r => r.item.univ.replace(/대학교/g, '대')).join(' · ');
+      }
+      return groups;
+    },
     allExpanded() {
       if (!this.sortedAndFilteredGuides.length) return false;
       return this.sortedAndFilteredGuides.every(row => !!this.expandedIds[row.item.id]);
@@ -857,6 +1147,12 @@ export default {
       if (portal.includes('진학')) return 'is-jinhak';
       if (portal.includes('유웨이')) return 'is-uway';
       return 'is-agency';
+    },
+    shortenPortal(portal) {
+      const p = String(portal || '');
+      if (p.includes('진학')) return '진학';
+      if (p.includes('유웨이')) return '유웨이';
+      return p;
     },
     applyAlertFilter(blockId) {
       if (blockId === 'marking') this.activeFilter = 'MARKING';
