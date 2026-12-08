@@ -512,22 +512,6 @@
               미입력(-) <strong>{{ getMatrixUnivMissingCount(focusedUniv) }}명</strong>
               <span v-if="onlyZeroApps" class="matrix-focus-sub-tag">· 원서 0곳 포함</span>
             </span>
-            <div class="matrix-focus-mode-pills">
-              <button
-                type="button"
-                :class="['matrix-focus-mode-btn', { active: focusedUnivMode === 'missing_only' }]"
-                @click="focusedUnivMode = 'missing_only'"
-              >
-                미입력만 보기
-              </button>
-              <button
-                type="button"
-                :class="['matrix-focus-mode-btn', { active: focusedUnivMode === 'missing_first' }]"
-                @click="focusedUnivMode = 'missing_first'"
-              >
-                미입력 상단 정렬
-              </button>
-            </div>
             <span class="matrix-focus-hint">‘지원안함(X)’ 학생은 제외 · 빈 칸에서 바로 +추가 또는 X 처리</span>
           </template>
           <template v-else>
@@ -553,7 +537,7 @@
             type="button"
             class="matrix-focus-clear-btn"
             @click="clearMatrixFocus"
-            title="필터/정렬 해제"
+            title="필터 해제"
           >
             <X :size="13" :stroke-width="2.2" />
             <span>해제</span>
@@ -586,15 +570,12 @@
                   type="button"
                   class="matrix-univ-header-btn"
                   @click="toggleMatrixUnivFocus(univ)"
-                  :title="`${univ} — 클릭하여 미입력(-) 학생 모아보기 / 상단 정렬 전환 (미입력 ${getMatrixUnivMissingCount(univ)}명)`"
+                  :title="`${univ} — 클릭하여 미입력(-) 학생만 보기/해제 (미입력 ${getMatrixUnivMissingCount(univ)}명)`"
                 >
                   <span class="matrix-univ-name">{{ univ }}</span>
                   <span class="matrix-univ-meta-row">
                     <span :class="['matrix-univ-missing-pill', { 'is-done': getMatrixUnivMissingCount(univ) === 0, 'is-active': focusedUniv === univ }]">
                       {{ getMatrixUnivMissingCount(univ) > 0 ? `미입력 ${getMatrixUnivMissingCount(univ)}` : '확인완료' }}
-                    </span>
-                    <span v-if="focusedUniv === univ" class="matrix-univ-mode-tag">
-                      {{ focusedUnivMode === 'missing_only' ? '필터' : '정렬' }}
                     </span>
                   </span>
                 </button>
@@ -605,7 +586,7 @@
             <tr v-if="matrixStudentRows.length === 0">
               <td :colspan="3 + matrixUnivHeaders.length" class="empty-state">
                 <Inbox :size="32" :stroke-width="1.5" />
-                <p v-if="focusedUniv && focusedUnivMode === 'missing_only'">
+                <p v-if="focusedUniv">
                   <strong>{{ focusedUniv }}</strong>에 미입력(-) 학생이 없습니다. (모든 학생 지원 또는 지원안함 완료)
                 </p>
                 <p v-else>일치하는 지원 학생 및 결과가 없습니다.</p>
@@ -1220,7 +1201,6 @@ export default {
       searchKeyword: '',
       focusedStudentName: '',
       focusedUniv: '',
-      focusedUnivMode: 'missing_only', // 'missing_only' | 'missing_first'
       onlyZeroApps: false,
       filterTrack: 'ALL',
       filterDept: 'ALL',
@@ -1883,22 +1863,9 @@ export default {
       const u = this.focusedUniv;
       if (!u) return rows;
 
-      const getUnivStatusOrder = (row) => {
-        if (row.appliedUnivSet.has(u)) return 1; // 지원 완료
-        if (this.isNotApplied(row.student_name, u)) return 2; // 지원안함
-        return 0; // 미입력(-)
-      };
-
-      if (this.focusedUnivMode === 'missing_only') {
-        return rows.filter(r => getUnivStatusOrder(r) === 0);
-      }
-
-      return rows.sort((a, b) => {
-        const oa = getUnivStatusOrder(a);
-        const ob = getUnivStatusOrder(b);
-        if (oa !== ob) return oa - ob;
-        return a.student_name.localeCompare(b.student_name, 'ko');
-      });
+      return rows.filter(
+        r => !r.appliedUnivSet.has(u) && !this.isNotApplied(r.student_name, u)
+      );
     }
   },
   mounted() {
@@ -2319,14 +2286,7 @@ export default {
 
     toggleMatrixUnivFocus(univ) {
       if (!univ) return;
-      if (this.focusedUniv !== univ) {
-        this.focusedUniv = univ;
-        this.focusedUnivMode = 'missing_only';
-      } else if (this.focusedUnivMode === 'missing_only') {
-        this.focusedUnivMode = 'missing_first';
-      } else {
-        this.focusedUniv = '';
-      }
+      this.focusedUniv = this.focusedUniv === univ ? '' : univ;
     },
 
     clearMatrixFocus() {
