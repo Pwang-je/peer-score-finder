@@ -8,13 +8,13 @@
             <h2 class="docs-title">2027학년도 대학별 원서접수 · 제출서류 가이드</h2>
             <span class="docs-count-badge">29개교 요강 검증 (숭실대 포함)</span>
           </div>
-          <div class="docs-clock-pill" title="현재 접속한 컴퓨터의 날짜·시간을 기준으로 다가오는 일정순 정렬됩니다">
+          <div class="docs-clock-pill" title="현재 접속한 컴퓨터의 날짜·시간을 기준으로 마감일이 빠른 순으로 정렬됩니다">
             <Clock :size="13" :stroke-width="2.1" />
             <span>컴퓨터 기준: <strong>{{ formattedNow }}</strong></span>
           </div>
         </div>
         <p class="docs-subtitle">
-          컴퓨터 날짜를 기준으로 지금 진행 중이거나 곧 다가오는 원서접수·서류제출 일정 순서대로 위에서 아래로 자동 정렬됩니다.
+          컴퓨터 날짜를 기준으로 아직 끝나지 않은 원서접수·서류제출 일정이 마감 순서대로 위에서 아래로 자동 정렬됩니다.
         </p>
         <p class="docs-excluded-note">{{ meta.excludedNote }}</p>
       </div>
@@ -866,7 +866,9 @@ function evaluateScheduleEvents(parsedEvents, filterType, nowMs) {
         type: ev.type,
         label: ev.label,
         isOngoing,
-        targetMs: isOngoing ? ev.endMs : ev.startMs
+        startMs: ev.startMs,
+        endMs: ev.endMs,
+        targetMs: ev.endMs
       });
     }
   }
@@ -898,50 +900,55 @@ function evaluateScheduleEvents(parsedEvents, filterType, nowMs) {
   });
 
   const best = activeOrUpcoming[0];
-  const days = calendarDaysDiff(nowMs, best.targetMs);
-  const dtStr = formatShortDateTime(best.targetMs);
-  const dStr = formatShortDate(best.targetMs);
+  const endDays = calendarDaysDiff(nowMs, best.endMs);
+  const endDtStr = formatShortDateTime(best.endMs);
+  const endDStr = formatShortDate(best.endMs);
+
+  let endDayPart;
+  if (endDays <= 0) endDayPart = '오늘 마감';
+  else if (endDays === 1) endDayPart = '내일 마감';
+  else if (endDays === 2) endDayPart = '모레 마감';
+  else endDayPart = `D-${endDays} 마감`;
 
   if (best.isOngoing) {
-    let dayPart;
-    if (days <= 0) dayPart = '오늘 마감';
-    else if (days === 1) dayPart = '내일 마감';
-    else if (days === 2) dayPart = '모레 마감';
-    else dayPart = `D-${days} 마감`;
-
     let toneClass = 'tone-ongoing';
-    if (days <= 1) toneClass = 'tone-urgent';
-    else if (days <= 3) toneClass = 'tone-soon';
+    if (endDays <= 1) toneClass = 'tone-urgent';
+    else if (endDays <= 3) toneClass = 'tone-soon';
 
     const shortAction =
       best.type === 'apply' ? '접수중' : best.type === 'doc' ? '제출중' : '진행중';
     const shortText =
-      days <= 3 ? `${shortAction} · ${dayPart}` : `${shortAction} (~${dStr})`;
+      endDays <= 3 ? `${shortAction} · ${endDayPart}` : `${shortAction} (~${endDStr})`;
 
     return {
       state: 'ongoing',
       targetMs: best.targetMs,
       toneClass,
-      badgeText: `${best.label} 진행중 · ${dayPart} (${dtStr})`,
+      badgeText: `${best.label} 진행중 · ${endDayPart} (${endDtStr})`,
       shortText
     };
   }
 
-  let dayPart;
-  if (days <= 0) dayPart = '오늘 시작';
-  else if (days === 1) dayPart = '내일 시작';
-  else if (days === 2) dayPart = '모레 시작';
-  else dayPart = `D-${days} 시작`;
+  const startDays = calendarDaysDiff(nowMs, best.startMs);
+  const startDStr = formatShortDate(best.startMs);
+  let startPart;
+  if (startDays <= 0) startPart = '오늘 시작';
+  else if (startDays === 1) startPart = '내일 시작';
+  else if (startDays === 2) startPart = '모레 시작';
+  else startPart = `${startDStr} 시작`;
 
-  const toneClass = days <= 2 ? 'tone-soon' : 'tone-upcoming';
+  let toneClass = 'tone-upcoming';
+  if (endDays <= 1) toneClass = 'tone-urgent';
+  else if (startDays <= 2 || endDays <= 3) toneClass = 'tone-soon';
+
   const shortText =
-    days <= 2 ? dayPart : `${dStr} 시작 (D-${days})`;
+    startDays <= 1 ? `${startPart} (~${endDStr})` : `${startDStr} 시작 (~${endDStr})`;
 
   return {
     state: 'upcoming',
     targetMs: best.targetMs,
     toneClass,
-    badgeText: `${best.label} ${dayPart} (${dtStr})`,
+    badgeText: `${best.label} ${startPart} · ${endDayPart} (${endDtStr})`,
     shortText
   };
 }
@@ -1023,13 +1030,13 @@ export default {
     },
     currentSortDescription() {
       if (this.sortMode === 'upcoming') {
-        return '다가오는 일정순 (진행중 마감·예정 시작일 빠른 순, 종료 하단)';
+        return '다가오는 일정순 (전체 일정 마감 빠른 순, 종료 하단)';
       }
       if (this.sortMode === 'apply') {
-        return '원서접수순 (진행중·예정 접수 우선, 접수 마감 하단)';
+        return '원서접수순 (원서접수 마감 빠른 순, 접수 마감 하단)';
       }
       if (this.sortMode === 'doc') {
-        return '서류제출순 (진행중·예정 서류제출 빠른 순)';
+        return '서류제출순 (서류제출 마감 빠른 순, 서류 마감 하단)';
       }
       return '대학 라인순 (기본 편제 순서)';
     },
@@ -1135,10 +1142,10 @@ export default {
           dateLabel = `${d.getUTCMonth() + 1}. ${d.getUTCDate()}.(${WEEKDAYS_KO[d.getUTCDay()]})`;
 
           const days = calendarDaysDiff(nowMs, row.primary.targetMs);
-          if (days <= 0) relLabel = '오늘';
-          else if (days === 1) relLabel = '내일';
-          else if (days === 2) relLabel = '모레';
-          else relLabel = `D-${days}`;
+          if (days <= 0) relLabel = '오늘 마감';
+          else if (days === 1) relLabel = '내일 마감';
+          else if (days === 2) relLabel = '모레 마감';
+          else relLabel = `D-${days} 마감`;
         }
 
         if (!byKey.has(key)) {
