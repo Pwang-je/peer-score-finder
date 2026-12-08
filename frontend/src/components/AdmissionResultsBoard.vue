@@ -453,6 +453,16 @@
             <X :size="12" :stroke-width="2.4" />
           </button>
         </div>
+        <button
+          v-if="viewMode === 'table'"
+          type="button"
+          :class="['zero-apps-filter-btn', { active: onlyZeroApps }]"
+          @click="onlyZeroApps = !onlyZeroApps"
+          title="아직 원서가 1곳도 등록되지 않은 학생만 모아보기"
+        >
+          <span>원서 0곳 학생만</span>
+          <span class="zero-apps-count">{{ zeroAppsStudentCount }}명</span>
+        </button>
       </div>
 
       <div class="filter-group">
@@ -494,6 +504,66 @@
 
     <!-- 4. [모드 A] 스프레드시트형 매트릭스 빠른 표 (행: 학생, 열: 지원 대학) -->
     <div v-if="viewMode === 'table'" class="table-card matrix-table-card">
+      <div v-if="focusedUniv || onlyZeroApps" class="matrix-focus-banner">
+        <div class="matrix-focus-left">
+          <template v-if="focusedUniv">
+            <span class="matrix-focus-badge">{{ focusedUniv }}</span>
+            <span class="matrix-focus-summary">
+              미입력(-) <strong>{{ getMatrixUnivMissingCount(focusedUniv) }}명</strong>
+              <span v-if="onlyZeroApps" class="matrix-focus-sub-tag">· 원서 0곳 포함</span>
+            </span>
+            <div class="matrix-focus-mode-pills">
+              <button
+                type="button"
+                :class="['matrix-focus-mode-btn', { active: focusedUnivMode === 'missing_only' }]"
+                @click="focusedUnivMode = 'missing_only'"
+              >
+                미입력만 보기
+              </button>
+              <button
+                type="button"
+                :class="['matrix-focus-mode-btn', { active: focusedUnivMode === 'missing_first' }]"
+                @click="focusedUnivMode = 'missing_first'"
+              >
+                미입력 상단 정렬
+              </button>
+            </div>
+            <span class="matrix-focus-hint">‘지원안함(X)’ 학생은 제외 · 빈 칸에서 바로 +추가 또는 X 처리</span>
+          </template>
+          <template v-else>
+            <span class="matrix-focus-badge is-zero">원서 미등록(0곳)</span>
+            <span class="matrix-focus-summary">
+              총 <strong>{{ matrixStudentRows.length }}명</strong>
+            </span>
+            <span class="matrix-focus-hint">대학 이름 열을 클릭하면 해당 대학 미입력 학생만 따로 볼 수 있습니다</span>
+          </template>
+        </div>
+
+        <div class="matrix-focus-actions">
+          <button
+            type="button"
+            class="matrix-focus-copy-btn"
+            @click="copyMissingStudents"
+            title="해당 학생 이름을 클립보드에 복사"
+          >
+            <Copy :size="13" :stroke-width="2" />
+            <span>명단 복사</span>
+          </button>
+          <button
+            type="button"
+            class="matrix-focus-clear-btn"
+            @click="clearMatrixFocus"
+            title="필터/정렬 해제"
+          >
+            <X :size="13" :stroke-width="2.2" />
+            <span>해제</span>
+          </button>
+        </div>
+      </div>
+      <div v-else class="matrix-tip-strip">
+        <span>💡 대학 이름 열을 클릭하면 해당 대학 <strong>미입력(-) 학생</strong>만 바로 모아보고 <code>+추가</code>·<code>지원안함(X)</code> 처리할 수 있습니다.</span>
+      </div>
+
       <div class="results-table-wrap">
         <table class="results-table matrix-table">
           <thead>
@@ -510,9 +580,24 @@
               <th
                 v-for="univ in matrixUnivHeaders"
                 :key="univ"
-                class="matrix-col-header matrix-univ-th"
+                :class="['matrix-col-header', 'matrix-univ-th', { 'is-univ-focused': focusedUniv === univ }]"
               >
-                <div class="matrix-univ-name" :title="univ">{{ univ }}</div>
+                <button
+                  type="button"
+                  class="matrix-univ-header-btn"
+                  @click="toggleMatrixUnivFocus(univ)"
+                  :title="`${univ} — 클릭하여 미입력(-) 학생 모아보기 / 상단 정렬 전환 (미입력 ${getMatrixUnivMissingCount(univ)}명)`"
+                >
+                  <span class="matrix-univ-name">{{ univ }}</span>
+                  <span class="matrix-univ-meta-row">
+                    <span :class="['matrix-univ-missing-pill', { 'is-done': getMatrixUnivMissingCount(univ) === 0, 'is-active': focusedUniv === univ }]">
+                      {{ getMatrixUnivMissingCount(univ) > 0 ? `미입력 ${getMatrixUnivMissingCount(univ)}` : '확인완료' }}
+                    </span>
+                    <span v-if="focusedUniv === univ" class="matrix-univ-mode-tag">
+                      {{ focusedUnivMode === 'missing_only' ? '필터' : '정렬' }}
+                    </span>
+                  </span>
+                </button>
               </th>
             </tr>
           </thead>
@@ -520,7 +605,18 @@
             <tr v-if="matrixStudentRows.length === 0">
               <td :colspan="3 + matrixUnivHeaders.length" class="empty-state">
                 <Inbox :size="32" :stroke-width="1.5" />
-                <p>일치하는 지원 학생 및 결과가 없습니다.</p>
+                <p v-if="focusedUniv && focusedUnivMode === 'missing_only'">
+                  <strong>{{ focusedUniv }}</strong>에 미입력(-) 학생이 없습니다. (모든 학생 지원 또는 지원안함 완료)
+                </p>
+                <p v-else>일치하는 지원 학생 및 결과가 없습니다.</p>
+                <button
+                  v-if="focusedUniv || onlyZeroApps"
+                  type="button"
+                  class="matrix-empty-reset-btn"
+                  @click="clearMatrixFocus"
+                >
+                  전체 학생 다시 보기
+                </button>
               </td>
             </tr>
 
@@ -567,6 +663,7 @@
                 v-for="univ in matrixUnivHeaders"
                 :key="univ"
                 :class="['matrix-cell', {
+                  'cell-univ-focused': focusedUniv === univ,
                   'cell-applied': !!row.appsByUniv[univ],
                   'cell-not-applied': !row.appsByUniv[univ] && isNotApplied(row.student_name, univ),
                   'cell-empty-add': !row.appsByUniv[univ] && !isNotApplied(row.student_name, univ),
@@ -1064,7 +1161,8 @@ import {
   Plus,
   Check,
   Trash2,
-  X
+  X,
+  Copy
 } from 'lucide-vue-next';
 import '../styles/AdmissionResultsBoard.css';
 import {
@@ -1112,7 +1210,8 @@ export default {
     Plus,
     Check,
     Trash2,
-    X
+    X,
+    Copy
   },
   data() {
     return {
@@ -1120,6 +1219,9 @@ export default {
       viewMode: 'table', // 'table' (기본값) | 'grouped'
       searchKeyword: '',
       focusedStudentName: '',
+      focusedUniv: '',
+      focusedUnivMode: 'missing_only', // 'missing_only' | 'missing_first'
+      onlyZeroApps: false,
       filterTrack: 'ALL',
       filterDept: 'ALL',
       filterStage1: 'ALL',
@@ -1666,6 +1768,9 @@ export default {
           if (a.univ) set.add(a.univ);
         });
       }
+      if (this.focusedUniv) {
+        set.add(this.focusedUniv);
+      }
       const univs = Array.from(set);
 
       return univs.sort((a, b) => {
@@ -1676,8 +1781,7 @@ export default {
       });
     },
 
-    // 🌟 [매트릭스 빠른 표] 세로 행: 듀이카 전체 학생 기준 행 데이터 (지원 학과가 없어도 모두 표시)
-    matrixStudentRows() {
+    baseMatrixStudentRows() {
       const filteredAppMap = {};
       this.filteredApplications.forEach(app => {
         if (!filteredAppMap[app.student_name]) filteredAppMap[app.student_name] = [];
@@ -1706,6 +1810,7 @@ export default {
         if (this.focusedStudentName && sName !== this.focusedStudentName) return;
 
         const matchingApps = filteredAppMap[sName] || [];
+        const allApps = this.studentAppsMap.get(sName) || [];
 
         if (hasResultFilter && matchingApps.length === 0) return;
 
@@ -1719,11 +1824,18 @@ export default {
           if (!nameMatched && matchingApps.length === 0) return;
         }
 
+        const appliedUnivSet = new Set();
+        allApps.forEach(app => {
+          if (app && app.univ) appliedUnivSet.add(app.univ);
+        });
+
         const row = {
           student_name: sName,
           department: studentInfo.department,
           student_track: studentInfo.student_track,
           appsByUniv: {},
+          appliedUnivSet,
+          totalAppsCount: allApps.length,
           hasApps: matchingApps.length > 0,
           hasEnrolled: false,
           enrolledUniv: ''
@@ -1739,6 +1851,54 @@ export default {
       });
 
       return rows.sort((a, b) => a.student_name.localeCompare(b.student_name, 'ko'));
+    },
+
+    zeroAppsStudentCount() {
+      return this.baseMatrixStudentRows.filter(r => r.totalAppsCount === 0).length;
+    },
+
+    matrixZeroFilteredRows() {
+      if (!this.onlyZeroApps) return this.baseMatrixStudentRows;
+      return this.baseMatrixStudentRows.filter(r => r.totalAppsCount === 0);
+    },
+
+    matrixUnivMissingCountMap() {
+      const counts = new Map();
+      const rows = this.matrixZeroFilteredRows;
+      this.matrixUnivHeaders.forEach(univ => {
+        let missing = 0;
+        for (const r of rows) {
+          if (!r.appliedUnivSet.has(univ) && !this.isNotApplied(r.student_name, univ)) {
+            missing++;
+          }
+        }
+        counts.set(univ, missing);
+      });
+      return counts;
+    },
+
+    // 🌟 [매트릭스 빠른 표] 세로 행: 듀이카 전체 학생 기준 행 데이터 (지원 학과가 없어도 모두 표시)
+    matrixStudentRows() {
+      const rows = [...this.matrixZeroFilteredRows];
+      const u = this.focusedUniv;
+      if (!u) return rows;
+
+      const getUnivStatusOrder = (row) => {
+        if (row.appliedUnivSet.has(u)) return 1; // 지원 완료
+        if (this.isNotApplied(row.student_name, u)) return 2; // 지원안함
+        return 0; // 미입력(-)
+      };
+
+      if (this.focusedUnivMode === 'missing_only') {
+        return rows.filter(r => getUnivStatusOrder(r) === 0);
+      }
+
+      return rows.sort((a, b) => {
+        const oa = getUnivStatusOrder(a);
+        const ob = getUnivStatusOrder(b);
+        if (oa !== ob) return oa - ob;
+        return a.student_name.localeCompare(b.student_name, 'ko');
+      });
     }
   },
   mounted() {
@@ -2150,6 +2310,68 @@ export default {
       } else {
         this.focusedStudentName = name;
         this.searchKeyword = '';
+      }
+    },
+
+    getMatrixUnivMissingCount(univ) {
+      return this.matrixUnivMissingCountMap.get(univ) ?? 0;
+    },
+
+    toggleMatrixUnivFocus(univ) {
+      if (!univ) return;
+      if (this.focusedUniv !== univ) {
+        this.focusedUniv = univ;
+        this.focusedUnivMode = 'missing_only';
+      } else if (this.focusedUnivMode === 'missing_only') {
+        this.focusedUnivMode = 'missing_first';
+      } else {
+        this.focusedUniv = '';
+      }
+    },
+
+    clearMatrixFocus() {
+      this.focusedUniv = '';
+      this.onlyZeroApps = false;
+    },
+
+    async copyMissingStudents() {
+      let names = [];
+      let label = '';
+
+      if (this.focusedUniv) {
+        const u = this.focusedUniv;
+        names = this.matrixZeroFilteredRows
+          .filter(r => !r.appliedUnivSet.has(u) && !this.isNotApplied(r.student_name, u))
+          .map(r => r.student_name);
+        label = `${u} 미입력 학생`;
+      } else if (this.onlyZeroApps) {
+        names = this.matrixStudentRows.map(r => r.student_name);
+        label = '원서 미등록(0곳) 학생';
+      }
+
+      if (names.length === 0) {
+        this.showToast('복사할 학생 명단이 없습니다.');
+        return;
+      }
+
+      const text = `${label} (${names.length}명)\n${names.join(', ')}`;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        this.showToast(`${label} ${names.length}명 명단 복사됨`);
+      } catch (err) {
+        console.error('클립보드 복사 실패:', err);
+        alert('명단 복사에 실패했습니다.');
       }
     },
 
