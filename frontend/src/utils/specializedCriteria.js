@@ -92,7 +92,11 @@ export function resolveStudentSpecProfile(specMemoLine) {
     };
   }
 
-  if (lower.includes('컴퓨터') || lower.includes('소프트웨어') || lower.includes('ai') || lower.includes('sw')) {
+  if (
+    lower.includes('컴퓨터') ||
+    lower.includes('소프트웨어') ||
+    /(^|[^a-z])(ai|sw)([^a-z]|$)/.test(lower)
+  ) {
     return {
       key: 'COMPUTER',
       label: '정보컴퓨터과',
@@ -549,7 +553,7 @@ function getMajorCriteriaRule(univ, majorLabel) {
   }
 
   // 18. 한양대학교(ERICA)
-  if (u.includes('ERICA') || u.includes('한양')) {
+  if (u.includes('ERICA') || u.includes('에리카')) {
     return {
       allowedStandards: [
         ...ALL_COMMERCE_2015,
@@ -572,6 +576,19 @@ function getMajorCriteriaRule(univ, majorLabel) {
   return null;
 }
 
+const RULE_CACHE = new Map();
+
+function getCachedMajorCriteriaRule(univ, majorLabel) {
+  const key = `${univ || ''}||${majorLabel || ''}`;
+  if (RULE_CACHE.has(key)) return RULE_CACHE.get(key);
+  const rule = getMajorCriteriaRule(univ, majorLabel);
+  if (rule) {
+    rule.allowedSet = new Set(rule.allowedStandards || []);
+  }
+  RULE_CACHE.set(key, rule);
+  return rule;
+}
+
 /**
  * 학생 특성화 프로필과 특정 대학·학과를 대조하여 지원 가능 상태 반환
  * @param {ReturnType<typeof resolveStudentSpecProfile>} profile
@@ -584,7 +601,7 @@ export function evaluateSpecializedEligibility(profile, univ, majorLabel) {
     return { status: 'INELIGIBLE', badgeText: '', reason: '특성화 출신학과 정보 없음' };
   }
 
-  const rule = getMajorCriteriaRule(univ, majorLabel);
+  const rule = getCachedMajorCriteriaRule(univ, majorLabel);
   if (!rule) {
     return { status: 'INELIGIBLE', badgeText: '', reason: '기준학과 정보 없음' };
   }
@@ -606,7 +623,7 @@ export function evaluateSpecializedEligibility(profile, univ, majorLabel) {
     };
   }
 
-  const allowedSet = new Set(rule.allowedStandards || []);
+  const allowedSet = rule.allowedSet;
 
   // 각 후보 클러스터별로 최소 1개 이상 기준학과가 포함되는지 평가
   const clusterMatches = profile.clusters.map(cluster =>

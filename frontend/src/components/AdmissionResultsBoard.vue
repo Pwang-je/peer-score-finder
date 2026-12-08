@@ -216,7 +216,7 @@
           <span class="counsel-section-title">특성화 전형 지원 현황</span>
           <div class="counsel-header-stats">
             <span class="counsel-count-pill">학생 {{ specializedStudents.length }}명</span>
-            <span class="counsel-mini-stat spec-univ">모집 {{ specializedUnivList.length }}개교</span>
+            <span class="counsel-mini-stat spec-univ">모집 {{ specializedUnivCount }}개교</span>
           </div>
         </div>
         <button
@@ -552,30 +552,30 @@
         <table class="results-table matrix-table">
           <thead>
             <tr>
-              <th class="matrix-sticky-col matrix-col-header" style="width: 85px; min-width: 85px; max-width: 85px; text-align: center;">
+              <th class="matrix-sticky-col matrix-col-header">
                 학생명
               </th>
-              <th class="matrix-sticky-type matrix-col-header" style="width: 55px; min-width: 55px; max-width: 55px; text-align: center;">
+              <th class="matrix-sticky-type matrix-col-header">
                 구분
               </th>
-              <th class="matrix-sticky-dept matrix-col-header" style="width: 55px; min-width: 55px; max-width: 55px; text-align: center;">
+              <th class="matrix-sticky-dept matrix-col-header">
                 계열
               </th>
               <th
-                v-for="univ in matrixUnivHeaders"
-                :key="univ"
-                :class="['matrix-col-header', 'matrix-univ-th', { 'is-univ-focused': focusedUniv === univ }]"
+                v-for="col in matrixUnivColumns"
+                :key="col.univ"
+                :class="['matrix-col-header', 'matrix-univ-th', { 'is-univ-focused': focusedUniv === col.univ }]"
               >
                 <button
                   type="button"
                   class="matrix-univ-header-btn"
-                  @click="toggleMatrixUnivFocus(univ)"
-                  :title="`${univ} — 클릭하여 미입력(-) 학생만 보기/해제 (미입력 ${getMatrixUnivMissingCount(univ)}명)`"
+                  @click="toggleMatrixUnivFocus(col.univ)"
+                  :title="`${col.univ} — 클릭하여 미입력(-) 학생만 보기/해제 (미입력 ${col.missingCount}명)`"
                 >
-                  <span class="matrix-univ-name">{{ univ }}</span>
+                  <span class="matrix-univ-name">{{ col.univ }}</span>
                   <span class="matrix-univ-meta-row">
-                    <span :class="['matrix-univ-missing-pill', { 'is-done': getMatrixUnivMissingCount(univ) === 0, 'is-active': focusedUniv === univ }]">
-                      {{ getMatrixUnivMissingCount(univ) > 0 ? `미입력 ${getMatrixUnivMissingCount(univ)}` : '확인완료' }}
+                    <span :class="['matrix-univ-missing-pill', { 'is-done': col.missingCount === 0, 'is-active': focusedUniv === col.univ }]">
+                      {{ col.missingCount > 0 ? `미입력 ${col.missingCount}` : '확인완료' }}
                     </span>
                   </span>
                 </button>
@@ -584,7 +584,7 @@
           </thead>
           <tbody>
             <tr v-if="matrixStudentRows.length === 0">
-              <td :colspan="3 + matrixUnivHeaders.length" class="empty-state">
+              <td :colspan="3 + matrixUnivColumns.length" class="empty-state">
                 <Inbox :size="32" :stroke-width="1.5" />
                 <p v-if="focusedUniv">
                   <strong>{{ focusedUniv }}</strong>에 미입력(-) 학생이 없습니다. (모든 학생 지원 또는 지원안함 완료)
@@ -641,31 +641,31 @@
 
               <!-- 3) 가로 대학 열 셀 -->
               <td
-                v-for="univ in matrixUnivHeaders"
-                :key="univ"
+                v-for="col in matrixUnivColumns"
+                :key="col.univ"
                 :class="['matrix-cell', {
-                  'cell-univ-focused': focusedUniv === univ,
-                  'cell-applied': !!row.appsByUniv[univ],
-                  'cell-not-applied': !row.appsByUniv[univ] && isNotApplied(row.student_name, univ),
-                  'cell-empty-add': !row.appsByUniv[univ] && !isNotApplied(row.student_name, univ),
-                  'cell-editing': majorEditor.open && majorEditor.studentName === row.student_name && majorEditor.univ === univ,
-                  'cell-enrolled': row.appsByUniv[univ] && row.appsByUniv[univ].is_enrolled,
-                  'cell-stage1-pass': row.appsByUniv[univ] && getUnifiedStatus(row.appsByUniv[univ]) === '1차합',
-                  'cell-final-pass': row.appsByUniv[univ] && (getUnifiedStatus(row.appsByUniv[univ]) === '최초합' || getUnifiedStatus(row.appsByUniv[univ]) === '추가합'),
-                  'cell-reserve': row.appsByUniv[univ] && getUnifiedStatus(row.appsByUniv[univ]) === '예비'
+                  'cell-univ-focused': focusedUniv === col.univ,
+                  'cell-applied': !!row.appsByUniv[col.univ],
+                  'cell-not-applied': !row.appsByUniv[col.univ] && row.notAppliedUnivSet.has(col.univ),
+                  'cell-empty-add': !row.appsByUniv[col.univ] && !row.notAppliedUnivSet.has(col.univ),
+                  'cell-editing': majorEditor.open && majorEditor.studentName === row.student_name && majorEditor.univ === col.univ,
+                  'cell-enrolled': row.appsByUniv[col.univ] && row.appsByUniv[col.univ].is_enrolled,
+                  'cell-stage1-pass': row.appsByUniv[col.univ] && unifiedStatusMap.get(row.appsByUniv[col.univ].id) === '1차합',
+                  'cell-final-pass': row.appsByUniv[col.univ] && (unifiedStatusMap.get(row.appsByUniv[col.univ].id) === '최초합' || unifiedStatusMap.get(row.appsByUniv[col.univ].id) === '추가합'),
+                  'cell-reserve': row.appsByUniv[col.univ] && unifiedStatusMap.get(row.appsByUniv[col.univ].id) === '예비'
                 }]"
               >
                 <!-- 지원한 학교인 경우: 단일 원클릭 토글 (대기->최초합->1차합->예비->불합) + 바로 옆 예비번호 -->
-                <div v-if="row.appsByUniv[univ]" class="matrix-cell-content">
+                <div v-if="row.appsByUniv[col.univ]" class="matrix-cell-content">
                   <div class="matrix-cell-row">
                     <!-- 원클릭 순환 토글 버튼 -->
                     <button
                       class="matrix-status-btn"
-                      :data-status="getUnifiedStatus(row.appsByUniv[univ])"
-                      @click="cycleUnifiedStatus(row.appsByUniv[univ])"
+                      :data-status="unifiedStatusMap.get(row.appsByUniv[col.univ].id) || getUnifiedStatus(row.appsByUniv[col.univ])"
+                      @click="cycleUnifiedStatus(row.appsByUniv[col.univ])"
                       title="클릭하여 결과 변경: 대기 ➔ 최초합 ➔ 1차합 ➔ 예비 ➔ 불합"
                     >
-                      {{ getUnifiedStatus(row.appsByUniv[univ]) }}
+                      {{ unifiedStatusMap.get(row.appsByUniv[col.univ].id) || getUnifiedStatus(row.appsByUniv[col.univ]) }}
                     </button>
 
                     <!-- 옆에 붙은 예비번호 입력창 (화살표 제거) -->
@@ -674,9 +674,10 @@
                         type="number"
                         min="1"
                         max="999"
-                        v-model.number="row.appsByUniv[univ].waitlist_no"
-                        @input="onWaitlistInput(row.appsByUniv[univ], $event)"
-                        @change="onWaitlistChange(row.appsByUniv[univ], $event)"
+                        v-model.number="row.appsByUniv[col.univ].waitlist_no"
+                        @focus="rememberAppState(row.appsByUniv[col.univ])"
+                        @input="onWaitlistInput(row.appsByUniv[col.univ], $event)"
+                        @change="onWaitlistChange(row.appsByUniv[col.univ], $event)"
                         @keyup.enter="$event.target.blur()"
                         placeholder="예비"
                         class="matrix-waitlist-input no-spinner"
@@ -689,27 +690,27 @@
                   <button
                     type="button"
                     class="matrix-major-btn"
-                    :title="`${row.appsByUniv[univ].major} (클릭하여 학과·전형 변경 또는 삭제)`"
-                    @click.stop="openMajorEditor($event, { mode: 'edit', app: row.appsByUniv[univ], studentDepartment: row.department })"
+                    :title="`${row.appsByUniv[col.univ].major} (클릭하여 학과·전형 변경 또는 삭제)`"
+                    @click.stop="openMajorEditor($event, { mode: 'edit', app: row.appsByUniv[col.univ], studentDepartment: row.department })"
                   >
                     <span
-                      v-if="shouldShowAppTrackChip(row.appsByUniv[univ], row)"
-                      :class="['spe-chip', getSpecialChipClass(row.appsByUniv[univ].apply_type)]"
+                      v-if="shouldShowAppTrackChip(row.appsByUniv[col.univ], row)"
+                      :class="['spe-chip', getSpecialChipClass(row.appsByUniv[col.univ].apply_type)]"
                     >
-                      {{ row.appsByUniv[univ].apply_type }}
+                      {{ row.appsByUniv[col.univ].apply_type }}
                     </span>
-                    <span class="matrix-major-label">{{ row.appsByUniv[univ].major }}</span>
+                    <span class="matrix-major-label">{{ row.appsByUniv[col.univ].major }}</span>
                     <Pencil :size="10" :stroke-width="2" class="major-edit-icon" />
                   </button>
                 </div>
 
                 <!-- 지원안함으로 표시된 학교 -->
-                <div v-else-if="isNotApplied(row.student_name, univ)" class="matrix-not-applied-box">
+                <div v-else-if="row.notAppliedUnivSet.has(col.univ)" class="matrix-not-applied-box">
                   <button
                     type="button"
                     class="matrix-not-applied-pill"
-                    :title="`${row.student_name} · ${univ} 지원안함 (클릭하여 해제)`"
-                    @click.stop="toggleNotApplied(row.student_name, univ, false)"
+                    :title="`${row.student_name} · ${col.univ} 지원안함 (클릭하여 해제)`"
+                    @click.stop="toggleNotApplied(row.student_name, col.univ, false)"
                   >
                     <span class="not-applied-label">지원안함</span>
                     <span class="not-applied-undo-hint">해제</span>
@@ -717,9 +718,9 @@
                   <button
                     type="button"
                     class="matrix-not-applied-add-btn"
-                    :title="`${row.student_name} - ${univ} 원서 추가`"
+                    :title="`${row.student_name} - ${col.univ} 원서 추가`"
                     aria-label="원서 추가"
-                    @click.stop="openMajorEditor($event, { mode: 'add', studentName: row.student_name, univ, studentDepartment: row.department })"
+                    @click.stop="openMajorEditor($event, { mode: 'add', studentName: row.student_name, univ: col.univ, studentDepartment: row.department })"
                   >
                     <Plus :size="11" :stroke-width="2.4" />
                   </button>
@@ -732,8 +733,8 @@
                     <button
                       type="button"
                       class="matrix-quick-add-btn"
-                      :title="`${row.student_name} - ${univ} 원서 추가`"
-                      @click.stop="openMajorEditor($event, { mode: 'add', studentName: row.student_name, univ, studentDepartment: row.department })"
+                      :title="`${row.student_name} - ${col.univ} 원서 추가`"
+                      @click.stop="openMajorEditor($event, { mode: 'add', studentName: row.student_name, univ: col.univ, studentDepartment: row.department })"
                     >
                       <Plus :size="11" :stroke-width="2.4" />
                       <span>추가</span>
@@ -741,9 +742,9 @@
                     <button
                       type="button"
                       class="matrix-quick-skip-btn"
-                      :title="`${row.student_name} · ${univ} 지원안함 표시`"
+                      :title="`${row.student_name} · ${col.univ} 지원안함 표시`"
                       aria-label="지원안함"
-                      @click.stop="toggleNotApplied(row.student_name, univ, true)"
+                      @click.stop="toggleNotApplied(row.student_name, col.univ, true)"
                     >
                       <X :size="11" :stroke-width="2.5" />
                     </button>
@@ -853,19 +854,19 @@
                     </button>
 
                     <div
-                      v-if="getPeerApplicantsForApp(app).length > 0"
+                      v-if="(expandedPeerApplicantsMap.get(app.id) || emptyList).length > 0"
                       class="grouped-peer-row"
                     >
                       <span
                         class="grouped-peer-label"
-                        :title="`동일 지원 ${getPeerApplicantsForApp(app).length}명`"
-                        :aria-label="`동일 지원 ${getPeerApplicantsForApp(app).length}명`"
+                        :title="`동일 지원 ${(expandedPeerApplicantsMap.get(app.id) || emptyList).length}명`"
+                        :aria-label="`동일 지원 ${(expandedPeerApplicantsMap.get(app.id) || emptyList).length}명`"
                       >
                         <Users :size="11" :stroke-width="2" />
                       </span>
                       <div class="grouped-peer-chips">
                         <button
-                          v-for="peer in getPeerApplicantsForApp(app)"
+                          v-for="peer in (expandedPeerApplicantsMap.get(app.id) || emptyList)"
                           :key="peer.id || peer.student_name"
                           type="button"
                           :class="['grouped-peer-chip', getPeerTrackClass(peer.effectiveTrack), { 'is-same-track': peer.effectiveTrack === getEffectiveApplyTrack(app, group), 'is-enrolled': peer.is_enrolled }]"
@@ -901,6 +902,7 @@
                   <select
                     v-model="app.final_result"
                     :class="['final-result-select', app.final_result || '대기']"
+                    @focus="rememberAppState(app)"
                     @change="onFinalResultChange(app)"
                   >
                     <option value="대기">대기</option>
@@ -919,6 +921,7 @@
                       min="1"
                       max="999"
                       v-model.number="app.waitlist_no"
+                      @focus="rememberAppState(app)"
                       @input="onWaitlistInput(app, $event)"
                       @change="onWaitlistChange(app, $event)"
                       @keyup.enter="$event.target.blur()"
@@ -1175,6 +1178,8 @@ function getUnivRank(name) {
 }
 
 const HANYANG_NAT_MAJOR_RE = /(건축|건설|도시|자원|전자|컴퓨터|소프트웨어|전기|생체|바이오|신소재|화학공학|생명공학|유기나노|에너지|기계|원자력|산업공학|자동차|데이터사이언스|수학|물리|화학|생명과학|식품영양)/;
+const EMPTY_SET = new Set();
+const EMPTY_ARRAY = Object.freeze([]);
 
 export default {
   name: 'AdmissionResultsBoard',
@@ -1196,6 +1201,7 @@ export default {
   },
   data() {
     return {
+      emptyList: EMPTY_ARRAY,
       loading: false,
       viewMode: 'table', // 'table' (기본값) | 'grouped'
       searchKeyword: '',
@@ -1206,7 +1212,6 @@ export default {
       filterDept: 'ALL',
       filterStage1: 'ALL',
       filterFinal: 'ALL',
-      tableGroupByStudent: true, // 빠른 표에서 학생별 구분선 및 음영 그룹핑
       toeicCollapsed: true,
       specCollapsed: true,
       toeicFilter: 'ALL', // 'ALL' | 'PRIMARY' | 'SECONDARY' | 'UNAPPLIED'
@@ -1246,6 +1251,18 @@ export default {
         timer: null
       }
     };
+  },
+  created() {
+    this._lastInnerWidth = typeof window !== 'undefined' ? window.innerWidth : 0;
+    this._majorEditorReqSeq = 0;
+    this._pendingPrevState = new Map();
+  },
+  watch: {
+    activeSpecStudent(newSt) {
+      if (this.specUnivFilter === 'MATCH' && !(newSt && newSt.specProfile)) {
+        this.specUnivFilter = 'ALL';
+      }
+    }
   },
   computed: {
     popoverStyle() {
@@ -1443,6 +1460,32 @@ export default {
       return result;
     },
 
+    unifiedStatusMap() {
+      const map = new Map();
+      (this.applications || []).forEach(app => {
+        if (!app || app.id == null) return;
+        map.set(app.id, this.getUnifiedStatus(app));
+      });
+      return map;
+    },
+
+    expandedPeerApplicantsMap() {
+      const map = new Map();
+      if (this.viewMode !== 'grouped') return map;
+      const peerByDept = this.peerApplicantsByDeptMap;
+      (this.groupedStudents || []).forEach(group => {
+        if (!group.expanded) return;
+        (group.items || []).forEach(app => {
+          if (!app || app.id == null || !app.univ || !app.major) return;
+          const key = this.normalizePeerMatchKey(app.univ, app.major);
+          if (!key) return;
+          const list = peerByDept.get(key) || EMPTY_ARRAY;
+          map.set(app.id, list.filter(p => p.student_name !== app.student_name));
+        });
+      });
+      return map;
+    },
+
     toeicSummaryRows() {
       const rows = [];
       (this.students || []).forEach(s => {
@@ -1482,12 +1525,9 @@ export default {
           if (info) {
             matchedApps.push({
               id: app.id,
-              univ: app.univ,
               shortUniv: this.shortenUnivName(app.univ),
               major: app.major,
-              apply_type: app.apply_type,
               tier: info.tier,
-              badge: info.badge,
               shortBadge: info.shortBadge
             });
           }
@@ -1503,9 +1543,7 @@ export default {
           department: s.department,
           track: this.getStudentTrack(s),
           deptLabel: this.getDeptLabel(s.department, '-'),
-          rawScore,
           displayScore: rawScore || '메모만',
-          numericScore,
           sortScore,
           scoreTierClass,
           langMemoLines,
@@ -1519,19 +1557,24 @@ export default {
 
     toeicCounts() {
       const list = this.toeicSummaryRows;
-      const primary = list.filter(r => r.statusType === 'primary').length;
-      const secondary = list.filter(r => r.statusType === 'secondary').length;
-      const none = list.filter(r => r.statusType === 'none').length;
+      let primary = 0;
+      let secondary = 0;
+      let none = 0;
+      for (const r of list) {
+        if (r.statusType === 'primary') primary++;
+        else if (r.statusType === 'secondary') secondary++;
+        else none++;
+      }
       return {
         total: list.length,
         primary,
         secondary,
-        applied: primary + secondary,
         none
       };
     },
 
     filteredToeicRows() {
+      if (this.toeicCollapsed) return EMPTY_ARRAY;
       let list = [...this.toeicSummaryRows];
       if (this.toeicFilter === 'PRIMARY') {
         list = list.filter(r => r.statusType === 'primary');
@@ -1589,6 +1632,14 @@ export default {
       });
     },
 
+    specializedUnivCount() {
+      const univSet = new Set();
+      (this.specializedCatalog || []).forEach(r => {
+        if (r && r.univ) univSet.add(r.univ);
+      });
+      return univSet.size;
+    },
+
     activeSpecStudent() {
       const list = this.specializedStudents;
       if (!list || list.length === 0) return null;
@@ -1600,6 +1651,7 @@ export default {
     },
 
     specializedUnivList() {
+      if (this.specCollapsed) return EMPTY_ARRAY;
       const rows = this.specializedCatalog || [];
       const byUniv = new Map();
       rows.forEach(r => {
@@ -1657,7 +1709,6 @@ export default {
               label: r.major,
               quota: `${spe}명`,
               detailTitle: `${baseTitle} — ${evalRes.reason}`,
-              isMatch: evalRes.status === 'ELIGIBLE',
               matchStatus: evalRes.status,
               badgeText: evalRes.badgeText
             });
@@ -1675,7 +1726,6 @@ export default {
               label: unitLabel,
               quota: `${grpQuota}명`,
               detailTitle: `${baseTitle} — ${evalRes.reason}`,
-              isMatch: evalRes.status === 'ELIGIBLE',
               matchStatus: evalRes.status,
               badgeText: evalRes.badgeText
             });
@@ -1722,14 +1772,15 @@ export default {
       return list;
     },
 
-    notAppliedKeySet() {
-      const s = new Set();
+    notAppliedByStudentMap() {
+      const map = new Map();
       (this.notAppliedList || []).forEach(item => {
         if (item && item.student_name && item.univ) {
-          s.add(`${item.student_name}|||${item.univ}`);
+          if (!map.has(item.student_name)) map.set(item.student_name, new Set());
+          map.get(item.student_name).add(item.univ);
         }
       });
-      return s;
+      return map;
     },
 
     // 🌟 [매트릭스 빠른 표] 가로 열: 학생들이 실제 지원한 대학 목록 (선호 순위 순 정렬)
@@ -1785,6 +1836,7 @@ export default {
         }
       });
 
+      const notAppliedByStudent = this.notAppliedByStudentMap;
       const rows = [];
       baseStudents.forEach((studentInfo, sName) => {
         if (this.focusedStudentName && sName !== this.focusedStudentName) return;
@@ -1815,6 +1867,7 @@ export default {
           student_track: studentInfo.student_track,
           appsByUniv: {},
           appliedUnivSet,
+          notAppliedUnivSet: notAppliedByStudent.get(sName) || EMPTY_SET,
           totalAppsCount: allApps.length,
           hasApps: matchingApps.length > 0,
           hasEnrolled: false,
@@ -1834,7 +1887,11 @@ export default {
     },
 
     zeroAppsStudentCount() {
-      return this.baseMatrixStudentRows.filter(r => r.totalAppsCount === 0).length;
+      let count = 0;
+      for (const r of this.baseMatrixStudentRows) {
+        if (r.totalAppsCount === 0) count++;
+      }
+      return count;
     },
 
     matrixZeroFilteredRows() {
@@ -1848,7 +1905,7 @@ export default {
       this.matrixUnivHeaders.forEach(univ => {
         let missing = 0;
         for (const r of rows) {
-          if (!r.appliedUnivSet.has(univ) && !this.isNotApplied(r.student_name, univ)) {
+          if (!r.appliedUnivSet.has(univ) && !r.notAppliedUnivSet.has(univ)) {
             missing++;
           }
         }
@@ -1857,27 +1914,42 @@ export default {
       return counts;
     },
 
+    matrixUnivColumns() {
+      const countMap = this.matrixUnivMissingCountMap;
+      return this.matrixUnivHeaders.map(univ => ({
+        univ,
+        missingCount: countMap.get(univ) ?? 0
+      }));
+    },
+
     // 🌟 [매트릭스 빠른 표] 세로 행: 듀이카 전체 학생 기준 행 데이터 (지원 학과가 없어도 모두 표시)
     matrixStudentRows() {
-      const rows = [...this.matrixZeroFilteredRows];
+      const rows = this.matrixZeroFilteredRows;
       const u = this.focusedUniv;
       if (!u) return rows;
 
       return rows.filter(
-        r => !r.appliedUnivSet.has(u) && !this.isNotApplied(r.student_name, u)
+        r => !r.appliedUnivSet.has(u) && !r.notAppliedUnivSet.has(u)
       );
     }
   },
   mounted() {
     this.loadData();
+    this._lastInnerWidth = window.innerWidth;
     window.addEventListener('mousedown', this.handleOutsideClick);
     window.addEventListener('keydown', this.handleKeydown);
-    window.addEventListener('resize', this.closeMajorEditor);
+    window.addEventListener('resize', this.handleWindowResize);
+  },
+  activated() {
+    if (this._hasActivatedOnce) {
+      this.loadData({ quiet: true });
+    }
+    this._hasActivatedOnce = true;
   },
   beforeUnmount() {
     window.removeEventListener('mousedown', this.handleOutsideClick);
     window.removeEventListener('keydown', this.handleKeydown);
-    window.removeEventListener('resize', this.closeMajorEditor);
+    window.removeEventListener('resize', this.handleWindowResize);
     if (this.toast.timer) clearTimeout(this.toast.timer);
     if (this.highlightTimer) clearTimeout(this.highlightTimer);
   },
@@ -1946,7 +2018,18 @@ export default {
       }
     },
 
+    handleWindowResize() {
+      const w = window.innerWidth;
+      if (w !== this._lastInnerWidth) {
+        this._lastInnerWidth = w;
+        if (this.majorEditor.open) {
+          this.closeMajorEditor();
+        }
+      }
+    },
+
     async openMajorEditor(event, { mode, app = null, studentName = '', univ = '', studentDepartment = '', forceApplyType = '' }) {
+      const reqSeq = ++this._majorEditorReqSeq;
       const targetEl = event?.currentTarget;
       const rect = targetEl ? targetEl.getBoundingClientRect() : { bottom: 160, top: 120, left: 200 };
 
@@ -1993,7 +2076,7 @@ export default {
       this.majorEditor.left = Math.round(left);
 
       this.$nextTick(() => {
-        if (this.$refs.majorSearchInput) {
+        if (reqSeq === this._majorEditorReqSeq && this.$refs.majorSearchInput) {
           this.$refs.majorSearchInput.focus();
         }
       });
@@ -2012,17 +2095,22 @@ export default {
         });
         const list = Array.isArray(res.data) ? res.data : [];
         this.univMajorsCache[resolvedUniv] = list;
-        if (this.majorEditor.open && this.majorEditor.univ === resolvedUniv) {
+        if (reqSeq === this._majorEditorReqSeq && this.majorEditor.open && this.majorEditor.univ === resolvedUniv) {
           this.majorEditor.majors = list;
         }
       } catch (err) {
-        console.error('대학 학과 목록 로드 실패:', err);
+        if (reqSeq === this._majorEditorReqSeq) {
+          console.error('대학 학과 목록 로드 실패:', err);
+        }
       } finally {
-        this.majorEditor.loading = false;
+        if (reqSeq === this._majorEditorReqSeq) {
+          this.majorEditor.loading = false;
+        }
       }
     },
 
     closeMajorEditor() {
+      this._majorEditorReqSeq++;
       this.majorEditor.open = false;
       this.majorEditor.confirmDelete = false;
     },
@@ -2146,7 +2234,8 @@ export default {
 
     isNotApplied(studentName, univ) {
       if (!studentName || !univ) return false;
-      return this.notAppliedKeySet.has(`${studentName}|||${univ}`);
+      const set = this.notAppliedByStudentMap.get(studentName);
+      return set ? set.has(univ) : false;
     },
 
     async toggleNotApplied(studentName, univ, nextState) {
@@ -2222,14 +2311,6 @@ export default {
       return this.getStudentTrack(studentRow || app);
     },
 
-    getPeerApplicantsForApp(app) {
-      if (!app || !app.univ || !app.major) return [];
-      const key = this.normalizePeerMatchKey(app.univ, app.major);
-      if (!key) return [];
-      const list = this.peerApplicantsByDeptMap.get(key) || [];
-      return list.filter(p => p.student_name !== app.student_name);
-    },
-
     getPeerChipTitle(peer) {
       if (!peer) return '';
       const statusText = peer.is_enrolled
@@ -2280,10 +2361,6 @@ export default {
       }
     },
 
-    getMatrixUnivMissingCount(univ) {
-      return this.matrixUnivMissingCountMap.get(univ) ?? 0;
-    },
-
     toggleMatrixUnivFocus(univ) {
       if (!univ) return;
       this.focusedUniv = this.focusedUniv === univ ? '' : univ;
@@ -2301,7 +2378,7 @@ export default {
       if (this.focusedUniv) {
         const u = this.focusedUniv;
         names = this.matrixZeroFilteredRows
-          .filter(r => !r.appliedUnivSet.has(u) && !this.isNotApplied(r.student_name, u))
+          .filter(r => !r.appliedUnivSet.has(u) && !r.notAppliedUnivSet.has(u))
           .map(r => r.student_name);
         label = `${u} 미입력 학생`;
       } else if (this.onlyZeroApps) {
@@ -2413,8 +2490,10 @@ export default {
       return null;
     },
 
-    async loadData() {
-      this.loading = true;
+    async loadData({ quiet = false } = {}) {
+      if (!quiet) {
+        this.loading = true;
+      }
       try {
         const res = await axios.get(`${API_BASE_URL}/api/applications/results-board`);
         if (res.data) {
@@ -2426,7 +2505,9 @@ export default {
       } catch (err) {
         console.error('결과 현황판 로드 오류:', err);
       } finally {
-        this.loading = false;
+        if (!quiet) {
+          this.loading = false;
+        }
       }
     },
 
@@ -2473,8 +2554,23 @@ export default {
       return '대기';
     },
 
+    rememberAppState(app) {
+      if (!app || app.id == null) return;
+      this._pendingPrevState.set(app.id, {
+        stage1_result: app.stage1_result,
+        final_result: app.final_result,
+        waitlist_no: app.waitlist_no,
+        is_enrolled: app.is_enrolled
+      });
+    },
+
     // 🌟 한 번 누를 때마다 순환: 대기 ➔ 최초합/추가합 ➔ 1차합 ➔ 예비 ➔ 불합 ➔ 대기
     async cycleUnifiedStatus(app) {
+      const prev = {
+        stage1_result: app.stage1_result,
+        final_result: app.final_result,
+        is_enrolled: app.is_enrolled
+      };
       const current = this.getUnifiedStatus(app);
       if (current === '대기') {
         app.stage1_result = '합격';
@@ -2482,6 +2578,7 @@ export default {
       } else if (current === '최초합' || current === '추가합') {
         app.stage1_result = '합격';
         app.final_result = '대기'; // 1차만 합격한 상태
+        app.is_enrolled = false;
       } else if (current === '1차합') {
         app.stage1_result = '합격';
         app.final_result = '예비'; // 예비 상태
@@ -2492,25 +2589,43 @@ export default {
       } else { // '불합' -> '대기'
         app.stage1_result = '대기';
         app.final_result = '대기';
+        app.is_enrolled = false;
       }
-      await this.updateResult(app);
+      await this.updateResult(app, () => {
+        app.stage1_result = prev.stage1_result;
+        app.final_result = prev.final_result;
+        app.is_enrolled = prev.is_enrolled;
+      });
     },
 
     // 1차 결과 순환 토글 (대기 -> 1차합 -> 1차불합 -> 대기, 불필요한 '-' 삭제)
     async toggleStage1(app) {
+      const prevStage1 = app.stage1_result;
       const cycle = ['대기', '합격', '불합격'];
       const currentIdx = cycle.indexOf(app.stage1_result || '대기');
       const nextVal = cycle[(currentIdx + 1) % cycle.length];
       app.stage1_result = nextVal;
-      await this.updateResult(app);
+      await this.updateResult(app, () => {
+        app.stage1_result = prevStage1;
+      });
     },
 
     // 최종 결과 드롭다운 변경 시
     async onFinalResultChange(app) {
-      if (app.final_result === '불합격') {
+      const prevSnap = app && app.id != null ? this._pendingPrevState.get(app.id) : null;
+      const prevEnrolled = prevSnap ? prevSnap.is_enrolled : app.is_enrolled;
+      if (app.final_result === '불합격' || app.final_result === '대기') {
         app.is_enrolled = false;
       }
-      await this.updateResult(app);
+      const ok = await this.updateResult(app, () => {
+        if (prevSnap) {
+          app.final_result = prevSnap.final_result;
+        }
+        app.is_enrolled = prevEnrolled;
+      });
+      if (ok) {
+        this.rememberAppState(app);
+      }
     },
 
     // 🌟 예비번호 입력 시 좌측 상태를 자동으로 '예비'로 즉시 변경
@@ -2531,27 +2646,46 @@ export default {
     // 🌟 예비번호 변경 완료 시(엔터 또는 포커스 아웃) 저장
     async onWaitlistChange(app, event) {
       if (!app) return;
+      const prevSnap = app.id != null ? this._pendingPrevState.get(app.id) : null;
       this.onWaitlistInput(app, event);
-      await this.updateResult(app);
+      const ok = await this.updateResult(app, () => {
+        if (prevSnap) {
+          app.waitlist_no = prevSnap.waitlist_no;
+          app.final_result = prevSnap.final_result;
+          app.stage1_result = prevSnap.stage1_result;
+        }
+      });
+      if (ok) {
+        this.rememberAppState(app);
+      }
     },
 
     // 최종 등록 토글 (학생당 1개만 허용)
     async toggleEnrolled(app) {
+      if (app.final_result === '불합격') return;
+      const prevStates = [];
       const nextState = !app.is_enrolled;
       if (nextState) {
         // 동일 학생의 다른 모든 원서 등록 해제
         this.applications.forEach(a => {
           if (a.student_name === app.student_name) {
+            prevStates.push({ target: a, is_enrolled: a.is_enrolled });
             a.is_enrolled = false;
           }
         });
+      } else {
+        prevStates.push({ target: app, is_enrolled: app.is_enrolled });
       }
       app.is_enrolled = nextState;
-      await this.updateResult(app);
+      await this.updateResult(app, () => {
+        for (const item of prevStates) {
+          item.target.is_enrolled = item.is_enrolled;
+        }
+      });
     },
 
     // 서버로 단건 업데이트 전송
-    async updateResult(app) {
+    async updateResult(app, onErrorRollback = null) {
       try {
         const payload = {
           stage1_result: app.stage1_result,
@@ -2561,9 +2695,14 @@ export default {
         };
 
         await axios.patch(`${API_BASE_URL}/api/applications/${app.id}/result`, payload);
+        return true;
       } catch (err) {
+        if (typeof onErrorRollback === 'function') {
+          onErrorRollback();
+        }
         console.error('결과 저장 실패:', err);
         alert('저장에 실패했습니다. 다시 시도해 주세요.');
+        return false;
       }
     },
 

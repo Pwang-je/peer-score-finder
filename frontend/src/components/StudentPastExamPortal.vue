@@ -116,7 +116,6 @@
                   :key="cand"
                   type="button"
                   @mousedown.prevent="applySuggestedStudent(cand)"
-                  @click="applySuggestedStudent(cand)"
                   :disabled="isSubmitting"
                   class="btn-suggestion-chip"
                 >
@@ -138,7 +137,6 @@
                   :key="cand"
                   type="button"
                   @mousedown.prevent="applySuggestedStudent(cand)"
-                  @click="applySuggestedStudent(cand)"
                   :disabled="isSubmitting"
                   class="btn-suggestion-chip"
                 >
@@ -186,12 +184,13 @@
             :key="grp.tier"
             type="button"
             @click="selectTier(grp)"
+            :disabled="isSubmitting"
             :class="['tier-tab-btn', { active: activeTier === grp.tier }]"
           >
             <span class="tier-label">{{ grp.tier }}</span>
             <span class="tier-sub">{{ grp.name }}</span>
-            <span v-if="getTierDraftCount(grp) > 0" class="tier-draft-chip">
-              작성 {{ getTierDraftCount(grp) }}
+            <span v-if="tierDraftCountMap.get(grp.tier)" class="tier-draft-chip">
+              작성 {{ tierDraftCountMap.get(grp.tier) }}
             </span>
           </button>
         </nav>
@@ -203,13 +202,14 @@
             :key="u.name"
             type="button"
             @click="selectUniversity(u)"
+            :disabled="isSubmitting"
             :class="['univ-chip-btn', { active: currentUniv.name === u.name }]"
           >
             <span class="univ-chip-name">{{ u.name }}</span>
             <span v-if="u.name === '명지대학교'" class="split-indicator-pill">25년~ 오전/오후</span>
             <span v-else-if="u.sessions.length > 1" class="split-indicator-pill">{{ u.sessions.length }}개 세션</span>
-            <span v-if="getUnivDraftCount(u.name) > 0" class="univ-draft-count">
-              {{ getUnivDraftCount(u.name) }}건 작성
+            <span v-if="univDraftCountMap.get(u.name)" class="univ-draft-count">
+              {{ univDraftCountMap.get(u.name) }}건 작성
             </span>
           </button>
         </div>
@@ -228,6 +228,7 @@
                 <button
                   type="button"
                   @click="activeSessionFilter = 'ALL'"
+                  :disabled="isSubmitting"
                   :class="['session-btn', { active: activeSessionFilter === 'ALL' }]"
                 >
                   전체
@@ -237,6 +238,7 @@
                   :key="sess"
                   type="button"
                   @click="activeSessionFilter = sess"
+                  :disabled="isSubmitting"
                   :class="['session-btn', { active: activeSessionFilter === sess }]"
                 >
                   {{ sess }}
@@ -246,8 +248,8 @@
 
             <div class="toolbar-actions">
               <div class="nav-btn-group">
-                <button type="button" @click="navigateUniv(-1)" class="btn-step-univ">◀ 이전 대학</button>
-                <button type="button" @click="navigateUniv(1)" class="btn-step-univ">다음 대학 ▶</button>
+                <button type="button" @click="navigateUniv(-1)" :disabled="isSubmitting" class="btn-step-univ">◀ 이전 대학</button>
+                <button type="button" @click="navigateUniv(1)" :disabled="isSubmitting" class="btn-step-univ">다음 대학 ▶</button>
               </div>
               <button
                 type="button"
@@ -331,6 +333,7 @@
                           v-model.number="row.eng_score"
                           @input="onScoreChange(row)"
                           @wheel="$event.target.blur()"
+                          :disabled="isSubmitting"
                           placeholder="미응시"
                           class="score-input"
                         />
@@ -349,6 +352,7 @@
                           v-model.number="row.math_score"
                           @input="onScoreChange(row)"
                           @wheel="$event.target.blur()"
+                          :disabled="isSubmitting"
                           placeholder="미응시"
                           class="score-input"
                         />
@@ -368,6 +372,7 @@
                             v-model.number="row.both_score"
                             @input="onScoreChange(row)"
                             @wheel="$event.target.blur()"
+                            :disabled="isSubmitting"
                             placeholder="미응시"
                             class="score-input"
                           />
@@ -377,6 +382,7 @@
                           v-if="canAutoSum(row)"
                           type="button"
                           @click="applyAutoSum(row)"
+                          :disabled="isSubmitting"
                           class="btn-autosum"
                           title="영어 + 수학 자동 합산"
                         >
@@ -391,6 +397,7 @@
                         type="text"
                         v-model="row.memo"
                         @input="onScoreChange(row)"
+                        :disabled="isSubmitting"
                         placeholder="예: 시간 부족 등 (선택)"
                         maxlength="80"
                         class="memo-input"
@@ -801,6 +808,13 @@ function onNameEnter() {
   }
   const exactMatch = studentList.value.find(s => s === trimmed)
   if (exactMatch) {
+    const hasLongerSibling = studentList.value.some(s => s !== exactMatch && s.startsWith(exactMatch))
+    if (hasLongerSibling && selectedStudent.value !== exactMatch) {
+      nameError.value = ''
+      nameSuggestions.value = findMatchingSuggestions(trimmed)
+      nameHint.value = `'${trimmed}' 외에 비슷한 이름이 있습니다. 아래 버튼을 눌러 본인을 선택해 주세요.`
+      return
+    }
     switchActiveStudent(exactMatch)
   } else {
     nameHint.value = ''
@@ -874,6 +888,7 @@ const allUniversitiesFlat = computed(() => {
 })
 
 function selectTier(grp) {
+  if (isSubmitting.value) return
   activeTier.value = grp.tier
   if (grp.universities.length > 0) {
     selectUniversity(grp.universities[0])
@@ -881,12 +896,14 @@ function selectTier(grp) {
 }
 
 function selectUniversity(univ) {
+  if (isSubmitting.value) return
   currentUniv.value = univ
   activeSessionFilter.value = 'ALL'
   rebuildRows()
 }
 
 function navigateUniv(delta) {
+  if (isSubmitting.value) return
   const all = allUniversitiesFlat.value
   const idx = all.findIndex(u => u.name === currentUniv.value.name)
   if (idx === -1) return
@@ -949,29 +966,38 @@ function isValidNum(val) {
   return val !== null && val !== '' && val !== undefined && !isNaN(Number(val))
 }
 
+function normScoreStr(val) {
+  return isValidNum(val) ? String(Number(val)) : ''
+}
+
 function hasAnyScore(row) {
   return isValidNum(row.eng_score) || isValidNum(row.math_score) || isValidNum(row.both_score)
 }
 
-function hasUnsavedChangesInRow(row) {
-  if (!row.justSubmitted || !row.submittedSnapshot) return hasAnyScore(row)
+function isMatchingSubmittedSnapshot(row) {
   const snap = row.submittedSnapshot
+  if (!snap) return false
   return (
-    String(row.eng_score ?? '') !== String(snap.eng_score ?? '') ||
-    String(row.math_score ?? '') !== String(snap.math_score ?? '') ||
-    String(row.both_score ?? '') !== String(snap.both_score ?? '') ||
-    (row.memo || '').trim() !== (snap.memo || '').trim()
+    normScoreStr(row.eng_score) === normScoreStr(snap.eng_score) &&
+    normScoreStr(row.math_score) === normScoreStr(snap.math_score) &&
+    normScoreStr(row.both_score) === normScoreStr(snap.both_score) &&
+    (row.memo || '').trim() === (snap.memo || '').trim()
   )
 }
 
+function hasUnsavedChangesInRow(row) {
+  if (!row.submittedSnapshot) return hasAnyScore(row)
+  return !isMatchingSubmittedSnapshot(row)
+}
+
 function onScoreChange(row) {
-  if (row.justSubmitted && hasUnsavedChangesInRow(row)) {
-    row.justSubmitted = false
+  if (row.submittedSnapshot) {
+    row.justSubmitted = isMatchingSubmittedSnapshot(row)
   }
 
-  const nextMap = new Map(draftStore.value)
+  const map = draftStore.value
   if (hasAnyScore(row) || (row.memo && row.memo.trim()) || row.justSubmitted) {
-    nextMap.set(row.key, {
+    map.set(row.key, {
       key: row.key,
       univName: row.univName,
       univKey: row.univKey,
@@ -984,15 +1010,12 @@ function onScoreChange(row) {
       submittedSnapshot: row.submittedSnapshot
     })
   } else {
-    nextMap.delete(row.key)
+    map.delete(row.key)
   }
-  draftStore.value = nextMap
 }
 
 function canAutoSum(row) {
-  const e = Number(row.eng_score)
-  const m = Number(row.math_score)
-  return isValidNum(row.eng_score) && e > 0 && isValidNum(row.math_score) && m > 0 && !isValidNum(row.both_score)
+  return isValidNum(row.eng_score) && isValidNum(row.math_score) && !isValidNum(row.both_score)
 }
 
 function getSumValue(row) {
@@ -1036,12 +1059,12 @@ const pendingItemsList = computed(() => {
   const items = []
   for (const draft of draftStore.value.values()) {
     // 이미 방금 저장 완료되었고 수정이 없는 행은 제외
-    if (draft.justSubmitted && draft.submittedSnapshot) {
+    if (draft.submittedSnapshot) {
       const snap = draft.submittedSnapshot
       const unchanged =
-        String(draft.eng_score ?? '') === String(snap.eng_score ?? '') &&
-        String(draft.math_score ?? '') === String(snap.math_score ?? '') &&
-        String(draft.both_score ?? '') === String(snap.both_score ?? '') &&
+        normScoreStr(draft.eng_score) === normScoreStr(snap.eng_score) &&
+        normScoreStr(draft.math_score) === normScoreStr(snap.math_score) &&
+        normScoreStr(draft.both_score) === normScoreStr(snap.both_score) &&
         (draft.memo || '').trim() === (snap.memo || '').trim()
       if (unchanged) continue
     }
@@ -1094,21 +1117,25 @@ const pendingItemsSummary = computed(() => {
   })
 })
 
-function getUnivDraftCount(univName) {
-  let cnt = 0
+const univDraftCountMap = computed(() => {
+  const map = new Map()
   for (const item of pendingItemsList.value) {
-    if (item.univName === univName) cnt++
+    map.set(item.univName, (map.get(item.univName) || 0) + 1)
   }
-  return cnt
-}
+  return map
+})
 
-function getTierDraftCount(grp) {
-  let cnt = 0
-  for (const u of grp.universities) {
-    cnt += getUnivDraftCount(u.name)
+const tierDraftCountMap = computed(() => {
+  const map = new Map()
+  for (const grp of UNIVERSITY_GROUPS) {
+    let cnt = 0
+    for (const u of grp.universities) {
+      cnt += univDraftCountMap.value.get(u.name) || 0
+    }
+    map.set(grp.tier, cnt)
   }
-  return cnt
-}
+  return map
+})
 
 function resetAllDrafts() {
   if (!confirm('작성 중인 모든 점수를 지우고 초기화하시겠습니까?')) return
@@ -1169,7 +1196,7 @@ async function submitAllPendingScores() {
       body: JSON.stringify(payload)
     })
 
-    const data = await res.json()
+    const data = await res.json().catch(() => ({}))
     if (!res.ok) {
       showConfirmModal.value = false
       submitBanner.value = {
@@ -1181,10 +1208,10 @@ async function submitAllPendingScores() {
 
     // 현재 세션에서 저장 완료된 행 마킹 (동일 학생 유지 시)
     if (selectedStudent.value === submittingStudent) {
-      const nextMap = new Map(draftStore.value)
-      for (const [k, d] of nextMap.entries()) {
+      const map = draftStore.value
+      for (const [k, d] of map.entries()) {
         if (isValidNum(d.eng_score) || isValidNum(d.math_score) || isValidNum(d.both_score)) {
-          nextMap.set(k, {
+          map.set(k, {
             ...d,
             justSubmitted: true,
             submittedSnapshot: {
@@ -1196,7 +1223,6 @@ async function submitAllPendingScores() {
           })
         }
       }
-      draftStore.value = nextMap
       rebuildRows()
     }
 

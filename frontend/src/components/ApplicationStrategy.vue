@@ -1,4 +1,5 @@
 <template>
+  <div class="strategy-root">
   <div class="strategy-container">
     <!-- 서버 깨어남(Cold Start) 대기 안내 배너 -->
     <div v-if="isInitialLoading" class="wakeup-banner">
@@ -371,7 +372,7 @@
                 </div>
               </div>
               <div class="track-card-right">
-                <span class="track-quota-chip">정원 <strong>{{ opt.quota }}</strong>명</span>
+                <span class="track-quota-chip">정원 <strong>{{ opt.quota }}</strong></span>
                 <span v-if="currentAppliedTrackType === opt.type" class="track-applied-tag">현재 담김 ✓</span>
               </div>
             </button>
@@ -473,164 +474,10 @@
       </div>
     </div>
 
-    <!-- 🖨️ 지원 대학:학과 리스트 출력 및 PNG 저장 모달 -->
-    <div
-      v-if="showPrintSlipModal"
-      class="modal-backdrop slip-modal-backdrop"
-      @click.self="closePrintModal"
-    >
-      <div class="modal-box slip-modal-box">
-        <div class="modal-header slip-modal-header">
-          <div class="slip-modal-title-wrap">
-            <span class="slip-header-icon"><Printer :size="20" :stroke-width="1.8" /></span>
-            <div>
-              <h3>지원 대학 · 학과 리스트 출력 및 PNG 저장</h3>
-              <p class="slip-header-sub">
-                서강대 ~ 서울여대 순서대로 정렬된 <strong>{{ selectedStudent }}</strong> 학생의 원서 지원표입니다.
-              </p>
-            </div>
-          </div>
-          <button @click="closePrintModal" class="close-btn">&times;</button>
-        </div>
-
-        <!-- 옵션 컨트롤 툴바 -->
-        <div class="slip-modal-toolbar">
-          <div class="toolbar-group">
-            <label class="toolbar-label">출력 범위:</label>
-            <div class="toolbar-toggle-btns">
-              <button
-                type="button"
-                :class="['toggle-btn', { active: printViewMode === 'applied' }]"
-                @click="printViewMode = 'applied'"
-              >
-                지원 대학만 ({{ studentApplications.length }}개교)
-              </button>
-              <button
-                type="button"
-                :class="['toggle-btn', { active: printViewMode === 'all25' }]"
-                @click="printViewMode = 'all25'"
-              >
-                주요 대학 전체 양식 ({{ TARGET_UNIV_ORDER_LIST.length }}개교)
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div class="modal-body slip-modal-body">
-          <!-- 복사 완료 피드백 알림 -->
-          <div v-if="copySlipSuccess" class="copy-success-alert">
-            {{ copySlipSuccess }}
-          </div>
-
-          <!-- 실제 인쇄 및 화면에 표시되는 상담표 시트 (Canvas 및 window.print 타겟) -->
-          <div class="slip-print-container">
-            <div class="print-slip-sheet" id="printSlipSheet">
-              <!-- 슬립 상단 헤더 -->
-              <div class="slip-header">
-                <div class="slip-top-line">
-                  <span class="slip-category-pill">2026학년도 편입학 원서접수 상담표</span>
-                  <span class="slip-today-date">출력일자: {{ todayFormattedStr }}</span>
-                </div>
-                <h2 class="slip-sheet-title">지원 대학 · 학과 리스트</h2>
-                <div class="slip-meta-cards">
-                  <div class="slip-meta-item">
-                    <span class="lbl">학생 이름</span>
-                    <strong class="val student">{{ selectedStudent }}</strong>
-                  </div>
-                  <div class="slip-meta-item">
-                    <span class="lbl">지원 대학 수</span>
-                    <strong class="val count">{{ studentApplications.length }}개교</strong>
-                  </div>
-                  <div class="slip-meta-item" v-if="studentProfile && studentProfile.pref_major_1">
-                    <span class="lbl">1순위 희망</span>
-                    <span class="val">{{ studentProfile.pref_major_1 }}</span>
-                  </div>
-                  <div class="slip-meta-item" v-if="studentProfile && studentProfile.pref_major_2">
-                    <span class="lbl">2순위 희망</span>
-                    <span class="val">{{ studentProfile.pref_major_2 }}</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 지원 대학 : 지원 학과 리스트 테이블 -->
-              <div class="slip-table-wrap">
-                <table class="slip-table">
-                  <thead>
-                    <tr>
-                      <th class="th-num">No.</th>
-                      <th class="th-univ">지원 학교</th>
-                      <th class="th-sep"></th>
-                      <th class="th-major">지원 학과</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr
-                      v-for="(row, idx) in printDisplayList"
-                      :key="row.id"
-                      :class="['slip-row', { 'row-empty': !row.isApplied }]"
-                    >
-                      <td class="td-num">{{ String(idx + 1).padStart(2, '0') }}</td>
-                      <td class="td-univ">
-                        <strong>{{ row.displayUniv }}</strong>
-                      </td>
-                      <td class="td-sep">:</td>
-                      <td class="td-major">
-                        <span :class="['major-name', { 'applied-txt': row.isApplied, 'unapplied-txt': !row.isApplied, 'closed-app-txt': row.is_closed }]">
-                          {{ row.displayMajor }}
-                        </span>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-
-              <!-- 슬립 하단 안내 문구 -->
-              <div class="slip-footer">
-                <div class="slip-footer-left">
-                  <span>※ 본 문서는 편입학 상담 및 원서 지원용 참고 자료입니다.</span>
-                  <span>※ 접수 전 각 대학별 세부 전형일정 및 공식 모집요강을 반드시 확인하시기 바랍니다.</span>
-                </div>
-                <div class="slip-footer-brand">
-                  ScoreFinder 원서 전략
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="modal-footer slip-modal-footer">
-          <div class="footer-left-info">
-            <span class="info-tip" style="display: flex; align-items: center; gap: 6px;">
-              <Info :size="14" :stroke-width="2" />
-              <span>PNG 이미지를 저장하거나 출력하여 학생 상담 및 원서 접수 시 활용하세요.</span>
-            </span>
-          </div>
-          <div class="footer-right-actions">
-            <button @click="copyTextList" class="btn-slip-action text" title="카카오톡 전송용 텍스트 복사">
-              <MessageSquare :size="13" :stroke-width="2" />
-              <span>텍스트 복사</span>
-            </button>
-            <button @click="copySlipToClipboard" class="btn-slip-action copy" title="클립보드에 이미지 복사 (Ctrl+V)">
-              <Copy :size="13" :stroke-width="2" />
-              <span>이미지 복사</span>
-            </button>
-            <button @click="printSlip" class="btn-slip-action print" title="브라우저 인쇄">
-              <Printer :size="13" :stroke-width="2" />
-              <span>프린트 (인쇄)</span>
-            </button>
-            <button @click="downloadSlipAsPNG" class="btn-slip-action primary" title="고화질 PNG 이미지 파일로 다운로드">
-              <Download :size="13" :stroke-width="2" />
-              <span>PNG 이미지 저장</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
     <!-- ================================================================= -->
     <!-- 탭 1: 학교별 모집요강 현황판 (빠른 대학 칩 + 학점은행제 지원자격) -->
     <!-- ================================================================= -->
-    <div v-if="currentTab === 'univ'" class="content-section">
+    <div v-show="currentTab === 'univ'" class="content-section">
       <!-- 1) 빠른 대학 선택 카드 -->
       <div class="univ-picker-card">
         <div class="univ-picker-top">
@@ -1265,7 +1112,7 @@
     <!-- ================================================================= -->
     <!-- 탭 2: 학생별 지원 현황 및 빠른 담기 -->
     <!-- ================================================================= -->
-    <div v-if="currentTab === 'student'" class="content-section">
+    <div v-show="currentTab === 'student'" class="content-section">
       <div class="student-quick-bar">
         <div class="student-bar-top">
           <div class="student-nav-group">
@@ -3282,10 +3129,165 @@
       </div>
     </transition>
   </div>
+
+  <!-- 🖨️ 지원 대학:학과 리스트 출력 및 PNG 저장 모달 (인쇄 시 .strategy-container 숨김 영향 받지 않도록 바깥 배치) -->
+  <div
+    v-if="showPrintSlipModal"
+    class="modal-backdrop slip-modal-backdrop"
+    @click.self="closePrintModal"
+  >
+    <div class="modal-box slip-modal-box">
+      <div class="modal-header slip-modal-header">
+        <div class="slip-modal-title-wrap">
+          <span class="slip-header-icon"><Printer :size="20" :stroke-width="1.8" /></span>
+          <div>
+            <h3>지원 대학 · 학과 리스트 출력 및 PNG 저장</h3>
+            <p class="slip-header-sub">
+              서강대 ~ 서울여대 순서대로 정렬된 <strong>{{ selectedStudent }}</strong> 학생의 원서 지원표입니다.
+            </p>
+          </div>
+        </div>
+        <button @click="closePrintModal" class="close-btn">&times;</button>
+      </div>
+
+      <!-- 옵션 컨트롤 툴바 -->
+      <div class="slip-modal-toolbar">
+        <div class="toolbar-group">
+          <label class="toolbar-label">출력 범위:</label>
+          <div class="toolbar-toggle-btns">
+            <button
+              type="button"
+              :class="['toggle-btn', { active: printViewMode === 'applied' }]"
+              @click="printViewMode = 'applied'"
+            >
+              지원 대학만 ({{ studentApplications.length }}개교)
+            </button>
+            <button
+              type="button"
+              :class="['toggle-btn', { active: printViewMode === 'all25' }]"
+              @click="printViewMode = 'all25'"
+            >
+              주요 대학 전체 양식 ({{ TARGET_UNIV_ORDER_LIST.length }}개교)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-body slip-modal-body">
+        <!-- 복사 완료 피드백 알림 -->
+        <div v-if="copySlipSuccess" class="copy-success-alert">
+          {{ copySlipSuccess }}
+        </div>
+
+        <!-- 실제 인쇄 및 화면에 표시되는 상담표 시트 (Canvas 및 window.print 타겟) -->
+        <div class="slip-print-container">
+          <div class="print-slip-sheet" id="printSlipSheet">
+            <!-- 슬립 상단 헤더 -->
+            <div class="slip-header">
+              <div class="slip-top-line">
+                <span class="slip-category-pill">2026학년도 편입학 원서접수 상담표</span>
+                <span class="slip-today-date">출력일자: {{ todayFormattedStr }}</span>
+              </div>
+              <h2 class="slip-sheet-title">지원 대학 · 학과 리스트</h2>
+              <div class="slip-meta-cards">
+                <div class="slip-meta-item">
+                  <span class="lbl">학생 이름</span>
+                  <strong class="val student">{{ selectedStudent }}</strong>
+                </div>
+                <div class="slip-meta-item">
+                  <span class="lbl">지원 대학 수</span>
+                  <strong class="val count">{{ studentApplications.length }}개교</strong>
+                </div>
+                <div class="slip-meta-item" v-if="studentProfile && studentProfile.pref_major_1">
+                  <span class="lbl">1순위 희망</span>
+                  <span class="val">{{ studentProfile.pref_major_1 }}</span>
+                </div>
+                <div class="slip-meta-item" v-if="studentProfile && studentProfile.pref_major_2">
+                  <span class="lbl">2순위 희망</span>
+                  <span class="val">{{ studentProfile.pref_major_2 }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 지원 대학 : 지원 학과 리스트 테이블 -->
+            <div class="slip-table-wrap">
+              <table class="slip-table">
+                <thead>
+                  <tr>
+                    <th class="th-num">No.</th>
+                    <th class="th-univ">지원 학교</th>
+                    <th class="th-sep"></th>
+                    <th class="th-major">지원 학과</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr
+                    v-for="(row, idx) in printDisplayList"
+                    :key="row.id"
+                    :class="['slip-row', { 'row-empty': !row.isApplied }]"
+                  >
+                    <td class="td-num">{{ String(idx + 1).padStart(2, '0') }}</td>
+                    <td class="td-univ">
+                      <strong>{{ row.displayUniv }}</strong>
+                    </td>
+                    <td class="td-sep">:</td>
+                    <td class="td-major">
+                      <span :class="['major-name', { 'applied-txt': row.isApplied, 'unapplied-txt': !row.isApplied, 'closed-app-txt': row.is_closed }]">
+                        {{ row.displayMajor }}
+                      </span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- 슬립 하단 안내 문구 -->
+            <div class="slip-footer">
+              <div class="slip-footer-left">
+                <span>※ 본 문서는 편입학 상담 및 원서 지원용 참고 자료입니다.</span>
+                <span>※ 접수 전 각 대학별 세부 전형일정 및 공식 모집요강을 반드시 확인하시기 바랍니다.</span>
+              </div>
+              <div class="slip-footer-brand">
+                ScoreFinder 원서 전략
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer slip-modal-footer">
+        <div class="footer-left-info">
+          <span class="info-tip" style="display: flex; align-items: center; gap: 6px;">
+            <Info :size="14" :stroke-width="2" />
+            <span>PNG 이미지를 저장하거나 출력하여 학생 상담 및 원서 접수 시 활용하세요.</span>
+          </span>
+        </div>
+        <div class="footer-right-actions">
+          <button @click="copyTextList" class="btn-slip-action text" title="카카오톡 전송용 텍스트 복사">
+            <MessageSquare :size="13" :stroke-width="2" />
+            <span>텍스트 복사</span>
+          </button>
+          <button @click="copySlipToClipboard" class="btn-slip-action copy" title="클립보드에 이미지 복사 (Ctrl+V)">
+            <Copy :size="13" :stroke-width="2" />
+            <span>이미지 복사</span>
+          </button>
+          <button @click="printSlip" class="btn-slip-action print" title="브라우저 인쇄">
+            <Printer :size="13" :stroke-width="2" />
+            <span>프린트 (인쇄)</span>
+          </button>
+          <button @click="downloadSlipAsPNG" class="btn-slip-action primary" title="고화질 PNG 이미지 파일로 다운로드">
+            <Download :size="13" :stroke-width="2" />
+            <span>PNG 이미지 저장</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div>
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, computed, watch, onMounted, onActivated, onUnmounted, nextTick } from 'vue'
 import {
   FileSpreadsheet,
   School,
@@ -3298,7 +3300,6 @@ import {
   Copy,
   Edit3,
   Archive,
-  Award,
   ClipboardList,
   FileEdit,
   Pin,
@@ -3364,13 +3365,56 @@ function getKauIntegratedSubMajors(univ, major) {
   return KAU_INTEGRATED_SUBMAJORS[major] || ''
 }
 
-function getCombinedApplicants(dept) {
-  if (!dept) return []
+const EMPTY_DEPT_STATS = Object.freeze({ combined: [], total: 0, bac: 0, gen: 0, spe: 0, rural: 0 })
+
+const deptStatsMap = computed(() => {
+  const map = new Map()
+  const addDept = (dept) => {
+    if (!dept || map.has(dept)) return
+    const direct = Array.isArray(dept.applicants) ? dept.applicants : []
+    const sub = Array.isArray(dept.sub_group_applicants) ? dept.sub_group_applicants : []
+    const combined = sub.length === 0 ? direct : (direct.length === 0 ? sub : [...direct, ...sub])
+    let bac = 0
+    let gen = 0
+    let spe = 0
+    let rural = 0
+    for (let i = 0; i < combined.length; i++) {
+      const t = combined[i].type
+      if (t === '학사') bac++
+      else if (t === '일반') gen++
+      else if (t === '특성화' || t === '재직자') spe++
+      else if (t === '농어촌') rural++
+    }
+    map.set(dept, { combined, total: combined.length, bac, gen, spe, rural })
+  }
+  departmentRows.value.forEach(addDept)
+  formMajorList.value.forEach(addDept)
+  return map
+})
+
+function getDeptStats(dept) {
+  if (!dept) return EMPTY_DEPT_STATS
+  const cached = deptStatsMap.value.get(dept)
+  if (cached) return cached
   const direct = Array.isArray(dept.applicants) ? dept.applicants : []
   const sub = Array.isArray(dept.sub_group_applicants) ? dept.sub_group_applicants : []
-  if (sub.length === 0) return direct
-  if (direct.length === 0) return sub
-  return [...direct, ...sub]
+  const combined = sub.length === 0 ? direct : (direct.length === 0 ? sub : [...direct, ...sub])
+  let bac = 0
+  let gen = 0
+  let spe = 0
+  let rural = 0
+  for (let i = 0; i < combined.length; i++) {
+    const t = combined[i].type
+    if (t === '학사') bac++
+    else if (t === '일반') gen++
+    else if (t === '특성화' || t === '재직자') spe++
+    else if (t === '농어촌') rural++
+  }
+  return { combined, total: combined.length, bac, gen, spe, rural }
+}
+
+function getCombinedApplicants(dept) {
+  return getDeptStats(dept).combined
 }
 
 function isKyonggiColGroup(univ, college, groupObj) {
@@ -3537,14 +3581,22 @@ function cleanUnivForMatching(name) {
   return String(name).replace(/\(.*?\)/g, '').replace(/대학교|대학/g, '').trim()
 }
 
+const newUnivNormalizedSet = computed(() => {
+  const s = new Set()
+  for (const nu of newUnivSet.value) {
+    s.add(nu)
+    const c = cleanUnivForMatching(nu)
+    if (c) s.add(c)
+  }
+  return s
+})
+
 function isNewQuotaUniv(univName) {
   if (!univName) return false
-  if (newUnivSet.value.has(univName)) return true
+  const set = newUnivNormalizedSet.value
+  if (set.has(univName)) return true
   const cTarget = cleanUnivForMatching(univName)
-  for (const nu of newUnivSet.value) {
-    if (nu === univName || cleanUnivForMatching(nu) === cTarget) return true
-  }
-  return false
+  return Boolean(cTarget && set.has(cTarget))
 }
 
 // 학점은행제 지원자격 상태
@@ -3559,7 +3611,7 @@ const studentSearch = ref('')
 const selectedStudent = ref('')
 const studentApplications = ref([])
 const studentScoreData = ref(null)
-const isLoadingScore = ref(false)
+let studentReqSeq = 0
 
 // 3. 빠른 담기 패널 상태
 const formUniv = ref('가천대학교')
@@ -3575,6 +3627,7 @@ const globalDeptFilter = ref('ALL')
 const globalSearchResults = ref([])
 const isSearchingGlobal = ref(false)
 let globalSearchTimer = null
+let globalSearchReqSeq = 0
 
 // 3-1. 기출문제 성적 상태
 const studentPastExams = ref([])
@@ -3619,6 +3672,16 @@ const studentProfile = ref({
   gpa_score: '',
   track: '학사'
 })
+const savedStudentProfileSnapshot = ref('')
+function getProfileSnapshot(profile = studentProfile.value) {
+  return JSON.stringify({
+    pref_major_1: String(profile?.pref_major_1 || '').trim(),
+    pref_major_2: String(profile?.pref_major_2 || '').trim(),
+    dislike_major: String(profile?.dislike_major || '').trim(),
+    toeic_score: String(profile?.toeic_score || '').trim(),
+    gpa_score: String(profile?.gpa_score || '').trim()
+  })
+}
 const isSavingProfile = ref(false)
 const profileSaveMsg = ref('')
 let profileSaveTimer = null
@@ -3743,11 +3806,6 @@ const downwardApplications = computed(() => {
   return sortedStudentApplications.value.filter(a => !isUnifiedUniv(a.univ) && a.memo === '하향')
 })
 
-// 🌟 상/하향 구분 없는 통합(전체 너비) 원서
-const unifiedApplications = computed(() => {
-  return sortedStudentApplications.value.filter(a => isUnifiedUniv(a.univ))
-})
-
 // 🌟 학과 이름 중 띄어쓰기가 있는 경우 첫 띄어쓰기 기준으로 줄바꿈
 function formatMajorDisplay(major) {
   if (!major) return ''
@@ -3793,14 +3851,19 @@ async function moveAppToTier(app, targetTier) {
   if (!app || isUnifiedUniv(app.univ)) return
   const newMemo = targetTier === 'downward' ? '하향' : '상향'
   if (app.memo === newMemo) return
+  const prevMemo = app.memo
   app.memo = newMemo
   try {
-    await fetch(`${API_BASE}/api/applications/${app.id}/result`, {
+    const res = await fetch(`${API_BASE}/api/applications/${app.id}/result`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ memo: newMemo })
     })
+    if (!res.ok) {
+      app.memo = prevMemo
+    }
   } catch (err) {
+    app.memo = prevMemo
     console.error('지원 구분(상향/하향) 저장 실패:', err)
   }
 }
@@ -3821,15 +3884,20 @@ async function onDrop(event, targetTier) {
 async function toggleAppTier(app) {
   if (isUnifiedUniv(app.univ)) return
   const newMemo = (app.memo === '하향') ? '상향' : '하향'
+  const prevMemo = app.memo
   // 로컬 즉시 반영
   app.memo = newMemo
   try {
-    await fetch(`${API_BASE}/api/applications/${app.id}/result`, {
+    const res = await fetch(`${API_BASE}/api/applications/${app.id}/result`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ memo: newMemo })
     })
+    if (!res.ok) {
+      app.memo = prevMemo
+    }
   } catch (err) {
+    app.memo = prevMemo
     console.error('지원 구분(▲/▼) 저장 실패:', err)
   }
 }
@@ -3838,7 +3906,7 @@ const closedApplicationsCount = computed(() => {
   return studentApplications.value.filter(a => a.is_closed).length
 })
 
-function isAppTrackMismatch(app) {
+function computeAppTrackMismatch(app) {
   if (!app || app.is_closed || !app.is_quota_released) return false
   const type = (app.apply_type || studentProfile.value?.track || '학사').trim()
   if (type === '일반') {
@@ -3860,8 +3928,24 @@ function isAppTrackMismatch(app) {
   return false
 }
 
+const appTrackMismatchSet = computed(() => {
+  const s = new Set()
+  for (const app of studentApplications.value) {
+    if (app && app.id != null && computeAppTrackMismatch(app)) {
+      s.add(app.id)
+    }
+  }
+  return s
+})
+
+function isAppTrackMismatch(app) {
+  if (!app) return false
+  if (app.id != null) return appTrackMismatchSet.value.has(app.id)
+  return computeAppTrackMismatch(app)
+}
+
 const trackMismatchApplicationsCount = computed(() => {
-  return studentApplications.value.filter(a => isAppTrackMismatch(a)).length
+  return appTrackMismatchSet.value.size
 })
 
 const convertibleAppsCount = computed(() => {
@@ -3926,7 +4010,7 @@ async function confirmTrackSwitch() {
         include_special_tracks: trackSwitchIncludeSpecial.value
       })
     })
-    const data = await res.json()
+    const data = await res.json().catch(() => ({}))
     if (!res.ok) {
       alert(data?.detail || '지원 구분 전환에 실패했습니다.')
       return
@@ -4042,11 +4126,14 @@ const printDisplayList = computed(() => {
     })
 
     appliedList.filter(a => !matchedAppIds.has(a.id)).forEach((app, idx) => {
-      const meta = getUnivMeta(app.univ)
+      let majorLabel = app.major
+      if (app.apply_type && app.apply_type !== '일반' && app.apply_type !== '학사') {
+        majorLabel += ` [${app.apply_type}]`
+      }
       result.push({
         id: app.id || `extra-${idx}`,
         displayUniv: app.univ,
-        displayMajor: app.is_closed ? `${app.major} (올해 미선발)` : app.major,
+        displayMajor: app.is_closed ? `${majorLabel} (올해 미선발)` : majorLabel,
         isApplied: true,
         is_closed: app.is_closed,
         rank: 900 + idx
@@ -4070,26 +4157,23 @@ const filteredUnivListTab1 = computed(() => {
 // 미모집/개편 과거 학과 관련 상태 (모바일에선 초기 접힘, 데스크톱에선 초기 펼침)
 const isClosedTab1Open = ref(false)
 const isClosedTab2Open = ref(!(typeof window !== 'undefined' && window.innerWidth <= 768))
-const selectedClosedDeptId = ref(null)
-
-function toggleClosedDetail(id) {
-  selectedClosedDeptId.value = selectedClosedDeptId.value === id ? null : id
-}
 
 function alertClosedDepartment() {
   alert('해당 학과는 이번 모집요강에서 선발하지 않는 과거 학과이므로 원서에 담을 수 없습니다.')
 }
 
+const tab1HasTrackGroupUniv = computed(() => departmentRows.value.some(d => !!d.track_group))
+const formHasTrackGroupUniv = computed(() => formMajorList.value.some(d => !!d.track_group))
+
 // Tab 1: 현행 모집 학과만 상단 테이블에 표시 (계열(유형2) 통합 더미 행 제외)
 const activeDepartments = computed(() => {
-  const hasTrackGroupUniv = departmentRows.value.some(d => !!d.track_group)
   const list = departmentRows.value.filter(d => {
     if (d.is_closed) return false
     if (d.college === '계열(유형2) 통합선발') return false
     if (deptFilter.value !== 'ALL' && d.dept !== deptFilter.value) return false
     return true
   })
-  if (hasTrackGroupUniv) {
+  if (tab1HasTrackGroupUniv.value) {
     return [...list].sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0))
   }
   return list
@@ -4123,7 +4207,7 @@ const groupedTab1Departments = computed(() => {
     }]
   }
 
-  const hasTrackGroupUniv = departmentRows.value.some(d => !!d.track_group)
+  const hasTrackGroupUniv = tab1HasTrackGroupUniv.value
   const groups = []
   const groupMap = new Map()
 
@@ -4189,7 +4273,7 @@ const groupedTab1Departments = computed(() => {
 
 // Tab 1: 계열(유형2) 통합선발 인라인 섹션 (계열 행 바로 아래 소속 단과대/학과 배치)
 const groupedTab1Sections = computed(() => {
-  const hasTrackGroupUniv = departmentRows.value.some(d => !!d.track_group)
+  const hasTrackGroupUniv = tab1HasTrackGroupUniv.value
   const integratedRows = departmentRows.value
     .filter(d => !d.is_closed && d.college === '계열(유형2) 통합선발' && (deptFilter.value === 'ALL' || d.dept === deptFilter.value))
     .sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0))
@@ -4215,7 +4299,7 @@ const filteredStudentList = computed(() => {
 // Tab 2: 현행 모집 학과만 탐색 및 담기 목록에 표시 (계열(유형2) 통합 더미 행 제외)
 const filteredFormMajors = computed(() => {
   const kw = majorKeyword.value.trim().toLowerCase()
-  const hasTrackGroupUniv = formMajorList.value.some(d => !!d.track_group)
+  const hasTrackGroupUniv = formHasTrackGroupUniv.value
   const base = formMajorList.value.filter(d => {
     if (d.is_closed) return false
     if (d.college === '계열(유형2) 통합선발') return false
@@ -4263,7 +4347,7 @@ const groupedFormMajors = computed(() => {
     }]
   }
 
-  const hasTrackGroupUniv = formMajorList.value.some(d => !!d.track_group)
+  const hasTrackGroupUniv = formHasTrackGroupUniv.value
   const groups = []
   const groupMap = new Map()
 
@@ -4322,7 +4406,7 @@ const groupedFormMajors = computed(() => {
 const groupedFormSections = computed(() => {
   const kw = majorKeyword.value.trim().toLowerCase()
   const shouldSort = stealthPlacementMode.value === 2 && placementSortMode.value !== 'default'
-  const hasTrackGroupUniv = !shouldSort && formMajorList.value.some(d => !!d.track_group)
+  const hasTrackGroupUniv = !shouldSort && formHasTrackGroupUniv.value
 
   const integratedRows = formMajorList.value
     .filter(d => !d.is_closed && d.college === '계열(유형2) 통합선발' && (formDeptFilter.value === 'ALL' || d.dept === formDeptFilter.value))
@@ -4360,6 +4444,7 @@ const trackModalOptions = computed(() => {
   const ruralQuota = d.rural ?? d.rural_quota ?? 0
   const speQuota = d.spe ?? d.spe_quota ?? 0
   const workerQuota = d.worker ?? d.worker_quota ?? 0
+  const oppQuota = d.opp ?? d.opp_quota ?? 0
   const groupGenQuota = d.general_group_quota ?? (d.is_general_group ? (d.general_group_quota || 0) : 0)
   const groupBacQuota = d.bachelor_group_quota ?? (d.is_bachelor_group ? (d.bachelor_group_quota || 0) : 0)
   const ruralGroupQuota = d.rural_group_quota ?? 0
@@ -4473,6 +4558,26 @@ const trackModalOptions = computed(() => {
     })
   }
 
+  if (workerQuota > 0) {
+    opts.push({
+      type: '재직자',
+      label: '재직자전형',
+      quota: `${workerQuota}명`,
+      badgeClass: 'type-worker',
+      desc: '정원외 재직자 특별전형'
+    })
+  }
+
+  if (oppQuota > 0) {
+    opts.push({
+      type: '기회균형',
+      label: '기회균형',
+      quota: `${oppQuota}명`,
+      badgeClass: 'type-opp',
+      desc: '정원외 기회균형 특별전형'
+    })
+  }
+
   if (opts.length === 0) {
     opts.push(
       { type: '일반', label: '일반편입', quota: '0명', badgeClass: 'type-gen', desc: '일반편입학' },
@@ -4487,9 +4592,7 @@ const trackModalOptions = computed(() => {
 // 현재 모달 대상 학과의 학생 기존 지원 전형
 const currentAppliedTrackType = computed(() => {
   if (!trackSelectTarget.value) return null
-  const existing = studentApplications.value.find(
-    a => a.univ === trackSelectTarget.value.univ && a.major === trackSelectTarget.value.major
-  )
+  const existing = appliedAppMap.value.get(`${trackSelectTarget.value.univ}\0${trackSelectTarget.value.major}`)
   return existing ? (existing.apply_type || studentProfile.value?.track || '학사') : null
 })
 
@@ -4518,6 +4621,7 @@ function openTrackSelectModalFromApp(app) {
         rural: 0,
         spe: 0,
         worker: 0,
+        opp: 0,
         college: app.major,
         general_group_quota: 0,
         bachelor_group_quota: 0,
@@ -4536,6 +4640,7 @@ function openTrackSelectModalFromApp(app) {
       rural: app.rural_quota ?? 0,
       spe: app.spe_quota ?? 0,
       worker: app.worker_quota ?? 0,
+      opp: app.opp_quota ?? 0,
       college: app.college,
       track_group: app.track_group,
       general_group_quota: app.general_group_quota ?? 0,
@@ -4565,9 +4670,7 @@ async function selectTrackAndApply(type) {
 async function removeTargetApplication() {
   if (!trackSelectTarget.value) return
   const dept = trackSelectTarget.value
-  const existing = studentApplications.value.find(
-    a => a.univ === dept.univ && a.major === dept.major
-  )
+  const existing = appliedAppMap.value.get(`${dept.univ}\0${dept.major}`)
   if (existing) {
     await handleRemoveApplication(existing.id)
   }
@@ -4636,6 +4739,16 @@ function getAvailableTracks(d) {
     tracks.push({ type: '특성화', label: '특성화', quotaText: `계${d.specialized_group_quota}명`, badgeClass: 'type-spe' })
   }
 
+  if (d.worker > 0 || d.worker_quota > 0) {
+    const wq = d.worker ?? d.worker_quota
+    tracks.push({ type: '재직자', label: '재직자', quotaText: `${wq}명`, badgeClass: 'type-worker' })
+  }
+
+  if (d.opp > 0 || d.opp_quota > 0) {
+    const oq = d.opp ?? d.opp_quota
+    tracks.push({ type: '기회균형', label: '기회균형', quotaText: `${oq}명`, badgeClass: 'type-opp' })
+  }
+
   if (tracks.length === 0) {
     tracks.push(
       { type: '일반', label: '일반', quotaText: '선발', badgeClass: 'type-gen' },
@@ -4647,9 +4760,7 @@ function getAvailableTracks(d) {
 
 async function handleRemoveApplicationByDept(d) {
   if (!selectedStudent.value || isSavingApp.value) return
-  const existing = studentApplications.value.find(
-    a => a.univ === d.univ && a.major === d.major
-  )
+  const existing = appliedAppMap.value.get(`${d.univ}\0${d.major}`)
   if (existing) {
     await handleRemoveApplication(existing.id)
   }
@@ -4709,19 +4820,27 @@ function onGlobalKeywordInput() {
 async function triggerGlobalSearch() {
   const kw = globalKeyword.value.trim()
   if (!kw) {
+    globalSearchReqSeq++
     globalSearchResults.value = []
+    isSearchingGlobal.value = false
     return
   }
+  const reqSeq = ++globalSearchReqSeq
   isSearchingGlobal.value = true
   try {
     const res = await fetch(`${API_BASE}/api/quota/search-majors?keyword=${encodeURIComponent(kw)}&dept=${globalDeptFilter.value}`)
     if (res.ok) {
-      globalSearchResults.value = await res.json()
+      const data = await res.json()
+      if (reqSeq === globalSearchReqSeq && globalKeyword.value.trim() === kw) {
+        globalSearchResults.value = data
+      }
     }
   } catch (err) {
     console.error('전체 대학 학과 검색 실패:', err)
   } finally {
-    isSearchingGlobal.value = false
+    if (reqSeq === globalSearchReqSeq) {
+      isSearchingGlobal.value = false
+    }
   }
 }
 
@@ -4752,6 +4871,14 @@ const getPastTooltip = (pastList) => {
 }
 
 const appliedUnivSet = computed(() => new Set(studentApplications.value.map(a => a.univ)))
+
+const appliedAppMap = computed(() => {
+  const map = new Map()
+  for (const a of studentApplications.value) {
+    map.set(`${a.univ}\0${a.major}`, a)
+  }
+  return map
+})
 
 const sortedUnivList = computed(() => {
   return [...univList.value].sort((a, b) => a.localeCompare(b, 'ko'))
@@ -4790,27 +4917,23 @@ const currentUnivPastExamStats = computed(() => {
 })
 
 function isMajorApplied(univ, major) {
-  return studentApplications.value.some(a => a.univ === univ && a.major === major)
+  return appliedAppMap.value.has(`${univ}\0${major}`)
 }
 
 function getGenCount(dept) {
-  return getCombinedApplicants(dept).filter(a => a.type === '일반').length
+  return getDeptStats(dept).gen
 }
 
 function getBacCount(dept) {
-  return getCombinedApplicants(dept).filter(a => a.type === '학사').length
+  return getDeptStats(dept).bac
 }
 
 function getSpeCount(dept) {
-  return getCombinedApplicants(dept).filter(a => a.type === '특성화' || a.type === '재직자').length
+  return getDeptStats(dept).spe
 }
 
 function getRuralCount(dept) {
-  return getCombinedApplicants(dept).filter(a => a.type === '농어촌').length
-}
-
-function getOppCount(dept) {
-  return getCombinedApplicants(dept).filter(a => a.type === '기회균형').length
+  return getDeptStats(dept).rural
 }
 
 function getDeptPillClass(dept) {
@@ -4840,7 +4963,7 @@ function getTypeBadgeClass(type) {
 }
 
 function getAppliedMajorType(univ, major) {
-  const found = studentApplications.value.find(a => a.univ === univ && a.major === major)
+  const found = appliedAppMap.value.get(`${univ}\0${major}`)
   return found ? (found.apply_type || studentProfile.value?.track || '학사') : null
 }
 
@@ -4853,7 +4976,10 @@ async function getDepartmentsCached(univ, forceRefresh = false) {
     return deptPromiseCache[univ]
   }
   const promise = fetch(`${API_BASE}/api/quota/departments?univ=${encodeURIComponent(univ)}`)
-    .then(res => res.json())
+    .then(res => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      return res.json()
+    })
     .then(data => {
       deptCache[univ] = data
       delete deptPromiseCache[univ]
@@ -4926,15 +5052,21 @@ async function selectTab1Univ(univ) {
   ])
 }
 
-async function fetchStudentMonthlyScores() {
-  if (!selectedStudent.value) {
+async function fetchStudentMonthlyScores(targetStudent = selectedStudent.value, reqSeq = studentReqSeq) {
+  if (!targetStudent) {
     studentScoreData.value = null
     return
   }
-  isLoadingScore.value = true
   try {
-    const res = await fetch(`${API_BASE}/api/student-monthly-scores?student_name=${encodeURIComponent(selectedStudent.value)}`)
+    const res = await fetch(`${API_BASE}/api/student-monthly-scores?student_name=${encodeURIComponent(targetStudent)}`)
+    if (!res.ok) {
+      if (reqSeq === studentReqSeq && selectedStudent.value === targetStudent) {
+        studentScoreData.value = null
+      }
+      return
+    }
     const data = await res.json()
+    if (reqSeq !== studentReqSeq || selectedStudent.value !== targetStudent) return
     if (data && data.status === 'success') {
       studentScoreData.value = data
     } else {
@@ -4942,14 +5074,14 @@ async function fetchStudentMonthlyScores() {
     }
   } catch (err) {
     console.error('학생 월별 성적 조회 실패:', err)
-    studentScoreData.value = null
-  } finally {
-    isLoadingScore.value = false
+    if (reqSeq === studentReqSeq && selectedStudent.value === targetStudent) {
+      studentScoreData.value = null
+    }
   }
 }
 
-async function fetchStudentNote() {
-  if (!selectedStudent.value) {
+async function fetchStudentNote(targetStudent = selectedStudent.value, reqSeq = studentReqSeq) {
+  if (!targetStudent) {
     studentNoteText.value = ''
     savedStudentNote.value = ''
     savedNoteUpdatedAt.value = ''
@@ -4961,11 +5093,14 @@ async function fetchStudentNote() {
       gpa_score: '',
       track: '학사'
     }
+    savedStudentProfileSnapshot.value = getProfileSnapshot()
     return
   }
   try {
-    const res = await fetch(`${API_BASE}/api/student-notes?student_name=${encodeURIComponent(selectedStudent.value)}`)
+    const res = await fetch(`${API_BASE}/api/student-notes?student_name=${encodeURIComponent(targetStudent)}`)
+    if (!res.ok) return
     const data = await res.json()
+    if (reqSeq !== studentReqSeq || selectedStudent.value !== targetStudent) return
     // 💡 기존 저장된 메모를 입력창에 기본으로 불러와 바로 수정 가능하도록 설정
     studentNoteText.value = data.memo || ''
     savedStudentNote.value = data.memo || ''
@@ -4978,6 +5113,7 @@ async function fetchStudentNote() {
       gpa_score: data.gpa_score || '',
       track: data.apply_track === '일반' ? '일반' : '학사'
     }
+    savedStudentProfileSnapshot.value = getProfileSnapshot()
   } catch (err) {
     console.error('학생 비고 및 정보 조회 실패:', err)
   }
@@ -5015,6 +5151,7 @@ async function saveStudentNote(isAuto = false) {
     if (res.ok) {
       savedStudentNote.value = textToSave
       studentNoteText.value = textToSave
+      savedStudentProfileSnapshot.value = getProfileSnapshot()
       const now = new Date()
       savedNoteUpdatedAt.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`
       noteSaveMsg.value = isAuto ? '자동 저장됨 ✓' : '저장됨 ✓'
@@ -5090,6 +5227,7 @@ async function saveStudentProfile() {
       })
     })
     if (res.ok) {
+      savedStudentProfileSnapshot.value = getProfileSnapshot()
       profileSaveMsg.value = '저장됨 ✓'
       if (profileSaveTimer) clearTimeout(profileSaveTimer)
       profileSaveTimer = setTimeout(() => {
@@ -5104,19 +5242,29 @@ async function saveStudentProfile() {
 }
 
 function autoSaveStudentProfile() {
+  if (!selectedStudent.value || isSavingProfile.value) return
+  if (getProfileSnapshot() === savedStudentProfileSnapshot.value) return
   saveStudentProfile()
 }
 
-async function fetchSimilarSeniors() {
-  if (!selectedStudent.value) {
+async function fetchSimilarSeniors(targetStudent = selectedStudent.value, reqSeq = studentReqSeq) {
+  if (!targetStudent) {
     similarSeniorsList.value = []
     similarSeniorsTarget.value = null
     return
   }
   isLoadingSimilar.value = true
   try {
-    const res = await fetch(`${API_BASE}/api/similar-senior-destinations?student_name=${encodeURIComponent(selectedStudent.value)}`)
+    const res = await fetch(`${API_BASE}/api/similar-senior-destinations?student_name=${encodeURIComponent(targetStudent)}`)
+    if (!res.ok) {
+      if (reqSeq === studentReqSeq && selectedStudent.value === targetStudent) {
+        similarSeniorsList.value = []
+        similarSeniorsTarget.value = null
+      }
+      return
+    }
     const data = await res.json()
+    if (reqSeq !== studentReqSeq || selectedStudent.value !== targetStudent) return
     if (data && data.status === 'success') {
       similarSeniorsList.value = data.similar_seniors || []
       similarSeniorsTarget.value = data.target || null
@@ -5126,19 +5274,21 @@ async function fetchSimilarSeniors() {
     }
   } catch (err) {
     console.error('유사 지난 합격생 조회 실패:', err)
-    similarSeniorsList.value = []
-    similarSeniorsTarget.value = null
+    if (reqSeq === studentReqSeq && selectedStudent.value === targetStudent) {
+      similarSeniorsList.value = []
+      similarSeniorsTarget.value = null
+    }
   } finally {
-    isLoadingSimilar.value = false
+    if (reqSeq === studentReqSeq && selectedStudent.value === targetStudent) {
+      isLoadingSimilar.value = false
+    }
   }
 }
 
 async function quickApplySimilar(univ, major) {
   if (isSavingApp.value || !selectedStudent.value) return
 
-  const existing = studentApplications.value.find(
-    a => a.univ === univ && a.major === major
-  )
+  const existing = appliedAppMap.value.get(`${univ}\0${major}`)
 
   if (existing) {
     await handleRemoveApplication(existing.id)
@@ -5179,21 +5329,25 @@ async function quickApplySimilar(univ, major) {
 async function fetchAllowedStudents() {
   try {
     const res = await fetch(`${API_BASE}/all-students-2026`)
+    if (!res.ok) return
     const data = await res.json()
     if (Array.isArray(data) && data.length > 0) {
       studentList.value = data
       const preferred = props.initialStudent && data.includes(props.initialStudent)
         ? props.initialStudent
         : data[0]
+      const reqSeq = ++studentReqSeq
       selectedStudent.value = preferred
       await Promise.all([
-        fetchStudentApplications(),
-        fetchStudentMonthlyScores(),
-        fetchStudentNote(),
-        fetchSimilarSeniors(),
-        fetchStudentPastExams()
+        fetchStudentApplications(preferred, reqSeq),
+        fetchStudentMonthlyScores(preferred, reqSeq),
+        fetchStudentNote(preferred, reqSeq),
+        fetchSimilarSeniors(preferred, reqSeq),
+        fetchStudentPastExams({ targetStudent: preferred })
       ])
-      syncPlacementTrackFromStudent()
+      if (reqSeq === studentReqSeq && selectedStudent.value === preferred) {
+        syncPlacementTrackFromStudent()
+      }
     }
   } catch (err) {
     console.error('학생 명단 로드 실패:', err)
@@ -5214,40 +5368,44 @@ watch(
 
 async function selectStudent(name) {
   if (!name) return
-  // 💡 이전 학생의 작성 중이던 미저장 메모가 있다면 학생 전환 전 자동 보관하여 유실 방지
-  if (selectedStudent.value && selectedStudent.value !== name) {
-    const currentDraft = (studentNoteText.value || '').trim()
-    const savedNote = (savedStudentNote.value || '').trim()
-    if (currentDraft && currentDraft !== savedNote) {
-      try {
-        await fetch(`${API_BASE}/api/student-notes`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            student_name: selectedStudent.value,
-            memo: currentDraft,
-            pref_major_1: studentProfile.value.pref_major_1,
-            pref_major_2: studentProfile.value.pref_major_2,
-            dislike_major: studentProfile.value.dislike_major,
-            toeic_score: studentProfile.value.toeic_score,
-            gpa_score: studentProfile.value.gpa_score
-          })
+  const prevStudent = selectedStudent.value
+  const prevDraft = (studentNoteText.value || '').trim()
+  const prevSaved = (savedStudentNote.value || '').trim()
+  const prevProfile = { ...studentProfile.value }
+  const prevProfileDirty = getProfileSnapshot(prevProfile) !== savedStudentProfileSnapshot.value
+  // 💡 이전 학생의 작성 중이던 미저장 메모/희망정보가 있다면 학생 전환 전 자동 보관하여 유실 방지
+  if (prevStudent && prevStudent !== name && ((prevDraft && prevDraft !== prevSaved) || prevProfileDirty)) {
+    try {
+      await fetch(`${API_BASE}/api/student-notes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          student_name: prevStudent,
+          memo: prevDraft || prevSaved,
+          pref_major_1: prevProfile.pref_major_1,
+          pref_major_2: prevProfile.pref_major_2,
+          dislike_major: prevProfile.dislike_major,
+          toeic_score: prevProfile.toeic_score,
+          gpa_score: prevProfile.gpa_score
         })
-      } catch (err) {
-        console.warn('학생 전환 전 이전 메모 자동 저장 실패:', err)
-      }
+      })
+    } catch (err) {
+      console.warn('학생 전환 전 이전 메모 자동 저장 실패:', err)
     }
   }
+  const reqSeq = ++studentReqSeq
   changingAppTarget.value = null
   selectedStudent.value = name
   await Promise.all([
-    fetchStudentApplications(),
-    fetchStudentMonthlyScores(),
-    fetchStudentNote(),
-    fetchSimilarSeniors(),
-    fetchStudentPastExams()
+    fetchStudentApplications(name, reqSeq),
+    fetchStudentMonthlyScores(name, reqSeq),
+    fetchStudentNote(name, reqSeq),
+    fetchSimilarSeniors(name, reqSeq),
+    fetchStudentPastExams({ targetStudent: name })
   ])
-  syncPlacementTrackFromStudent()
+  if (reqSeq === studentReqSeq && selectedStudent.value === name) {
+    syncPlacementTrackFromStudent()
+  }
 }
 
 function onSelectStudentChange() {
@@ -5261,17 +5419,10 @@ function selectFirstMatchingStudent() {
   }
 }
 
-function moveStudent(step) {
-  if (!studentList.value.length) return
-  const currentList = filteredStudentList.value.length > 0 ? filteredStudentList.value : studentList.value
-  const idx = currentList.indexOf(selectedStudent.value)
-  const nextIdx = (idx + step + currentList.length) % currentList.length
-  selectStudent(currentList[nextIdx])
-}
-
 async function fetchUnivStatus() {
   try {
     const res = await fetch(`${API_BASE}/api/quota/univ-status`)
+    if (!res.ok) return
     const data = await res.json()
     if (data && data.new_univ_list) {
       newUnivList.value = data.new_univ_list
@@ -5288,6 +5439,7 @@ async function fetchUnivList() {
       fetch(`${API_BASE}/api/quota/univ-list`),
       fetchUnivStatus()
     ])
+    if (!resList.ok) return
     const data = await resList.json()
     if (data && data.length > 0) {
       univList.value = data
@@ -5324,7 +5476,6 @@ async function fetchUnivDepartments(force = false) {
 async function selectFormUniv(univ) {
   formUniv.value = univ
   majorKeyword.value = ''
-  selectedClosedDeptId.value = null
   await fetchFormMajors()
   nextTick(() => {
     if (majorSearchInput.value) majorSearchInput.value.focus()
@@ -5350,11 +5501,18 @@ async function fetchFormMajors(force = false) {
   }
 }
 
-async function fetchStudentApplications() {
-  if (!selectedStudent.value) return
+async function fetchStudentApplications(targetStudent = selectedStudent.value, reqSeq = studentReqSeq) {
+  if (!targetStudent) {
+    studentApplications.value = []
+    return
+  }
   try {
-    const res = await fetch(`${API_BASE}/api/applications?student_name=${encodeURIComponent(selectedStudent.value)}`)
-    studentApplications.value = await res.json()
+    const res = await fetch(`${API_BASE}/api/applications?student_name=${encodeURIComponent(targetStudent)}`)
+    if (!res.ok) return
+    const data = await res.json()
+    if (reqSeq === studentReqSeq && selectedStudent.value === targetStudent) {
+      studentApplications.value = data
+    }
   } catch (err) {
     console.error('학생 원서 목록 조회 실패:', err)
   }
@@ -5394,7 +5552,11 @@ async function toggleApplication(deptItem) {
     isSavingApp.value = true
     const replaceTrack = resolveDefaultApplyType(deptItem)
     try {
-      await fetch(`${API_BASE}/api/applications/${oldApp.id}`, { method: 'DELETE' })
+      const delRes = await fetch(`${API_BASE}/api/applications/${oldApp.id}`, { method: 'DELETE' })
+      if (!delRes.ok) {
+        throw new Error('기존 원서 삭제 실패')
+      }
+      delete deptCache[oldApp.univ]
       const res = await fetch(`${API_BASE}/api/applications`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -5406,13 +5568,15 @@ async function toggleApplication(deptItem) {
         })
       })
       if (res.ok) {
-        delete deptCache[oldApp.univ]
         delete deptCache[deptItem.univ]
         changingAppTarget.value = null
         await fetchStudentApplications()
         if (selectedUniv.value === deptItem.univ) await fetchUnivDepartments(true)
         if (formUniv.value === deptItem.univ) await fetchFormMajors(true)
         alert(`[${deptItem.univ}] 지원 학과가 '${oldApp.major}'에서 '${deptItem.major}'(으)로 성공적으로 변경되었습니다.`)
+      } else {
+        await fetchStudentApplications()
+        alert('새 학과 원서 저장에 실패했습니다. 기존 원서만 삭제되었을 수 있으니 목록을 확인해 주세요.')
       }
     } catch (err) {
       console.error('학과 변경 실패:', err)
@@ -5423,9 +5587,7 @@ async function toggleApplication(deptItem) {
     return
   }
 
-  const existing = studentApplications.value.find(
-    a => a.univ === deptItem.univ && a.major === deptItem.major
-  )
+  const existing = appliedAppMap.value.get(`${deptItem.univ}\0${deptItem.major}`)
 
   if (existing) {
     await handleRemoveApplication(existing.id)
@@ -5503,6 +5665,7 @@ async function handleRemoveApplication(appId) {
 async function undoRemoveApplication() {
   if (!undoToast.value.appData || isSavingApp.value) return
   const app = undoToast.value.appData
+  const targetStudent = app.student_name || selectedStudent.value
   if (undoToast.value.timer) clearTimeout(undoToast.value.timer)
   undoToast.value.show = false
   isSavingApp.value = true
@@ -5511,17 +5674,18 @@ async function undoRemoveApplication() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        student_name: app.student_name || selectedStudent.value,
+        student_name: targetStudent,
         univ: app.univ,
         major: app.department || app.major,
-        apply_tier: app.apply_tier || 'upward',
         apply_type: app.apply_type || '학사',
         memo: app.memo || ''
       })
     })
     if (res.ok) {
       delete deptCache[app.univ]
-      await fetchStudentApplications()
+      if (selectedStudent.value === targetStudent) {
+        await fetchStudentApplications()
+      }
       if (selectedUniv.value === app.univ) {
         await fetchUnivDepartments(true)
       }
@@ -5541,14 +5705,13 @@ async function applyWithSpecificType(deptItem, type) {
   if (deptItem.is_closed || isSavingApp.value || !selectedStudent.value) return
   hoveredMajorId.value = null
 
-  const existing = studentApplications.value.find(
-    a => a.univ === deptItem.univ && a.major === deptItem.major
-  )
+  const existing = appliedAppMap.value.get(`${deptItem.univ}\0${deptItem.major}`)
 
   if (existing) {
     if (existing.apply_type === type) {
       await handleRemoveApplication(existing.id)
     } else {
+      const prevType = existing.apply_type
       existing.apply_type = type
       try {
         const patchRes = await fetch(`${API_BASE}/api/applications/${existing.id}/result`, {
@@ -5556,14 +5719,19 @@ async function applyWithSpecificType(deptItem, type) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ apply_type: type })
         })
-        delete deptCache[existing.univ]
-        if (selectedUniv.value === existing.univ) await fetchUnivDepartments(true)
-        if (formUniv.value === existing.univ) await fetchFormMajors(true)
-        if (patchRes.ok && (type === '일반' || type === '학사')) {
-          await fetchStudentNote()
-          syncPlacementTrackFromStudent()
+        if (patchRes.ok) {
+          delete deptCache[existing.univ]
+          if (selectedUniv.value === existing.univ) await fetchUnivDepartments(true)
+          if (formUniv.value === existing.univ) await fetchFormMajors(true)
+          if (type === '일반' || type === '학사') {
+            await fetchStudentNote()
+            syncPlacementTrackFromStudent()
+          }
+        } else {
+          existing.apply_type = prevType
         }
       } catch (err) {
+        existing.apply_type = prevType
         console.error('전형 변경 실패:', err)
       }
     }
@@ -5595,42 +5763,6 @@ async function applyWithSpecificType(deptItem, type) {
   }
 }
 
-async function cycleApplyType(app) {
-  const current = app.apply_type || '학사'
-  let next = '일반'
-  if (current === '학사') {
-    next = '일반'
-  } else if (current === '일반') {
-    next = '특성화'
-  } else if (current === '특성화') {
-    next = '농어촌'
-  } else if (current === '농어촌') {
-    next = '기회균형'
-  } else {
-    next = '학사'
-  }
-
-  app.apply_type = next
-  try {
-    const patchRes = await fetch(`${API_BASE}/api/applications/${app.id}/result`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ apply_type: next })
-    })
-    delete deptCache[app.univ]
-    if (selectedUniv.value === app.univ) {
-      await fetchUnivDepartments(true)
-    }
-    if (patchRes.ok && (next === '일반' || next === '학사')) {
-      await fetchStudentNote()
-      syncPlacementTrackFromStudent()
-    }
-  } catch (err) {
-    console.error('전형 변경 실패:', err)
-  }
-}
-
-
 async function uploadQuotaFile() {
   const fileEl = quotaFileInput.value
   if (!fileEl || !fileEl.files || fileEl.files.length === 0) {
@@ -5647,7 +5779,7 @@ async function uploadQuotaFile() {
       method: 'POST',
       body: formData
     })
-    const result = await res.json()
+    const result = await res.json().catch(() => ({}))
     if (res.ok) {
       alert(result.message)
       showQuotaModal.value = false
@@ -5669,8 +5801,7 @@ async function uploadQuotaFile() {
 let lastStrategyPastExamFetchAt = 0
 let strategyPastExamReqSeq = 0
 
-async function fetchStudentPastExams({ quiet = false } = {}) {
-  const targetStudent = selectedStudent.value
+async function fetchStudentPastExams({ quiet = false, targetStudent = selectedStudent.value } = {}) {
   if (!targetStudent) {
     studentPastExams.value = []
     return
@@ -5765,7 +5896,7 @@ async function savePastExamScore() {
       newPastExam.value.memo = ''
       showAddPastExamModal.value = false
     } else {
-      const errData = await res.json()
+      const errData = await res.json().catch(() => ({}))
       alert('저장 실패: ' + (errData.detail || '오류가 발생했습니다.'))
     }
   } catch (err) {
@@ -5813,7 +5944,7 @@ async function uploadPastExamExcelFile() {
       method: 'POST',
       body: formData
     })
-    const result = await res.json()
+    const result = await res.json().catch(() => ({}))
     if (res.ok) {
       alert(result.message)
       showPastExamExcelModal.value = false
@@ -5834,31 +5965,6 @@ function getSubjClass(subj) {
   if (subj === '수학') return 'subj-math'
   if (subj === '영+수') return 'subj-both'
   return 'subj-eng'
-}
-
-function getUnivExamSummary(univ) {
-  if (!univ) return ''
-  // 단국대학교(천안)은 기출점수가 없음 (죽전만 노출)
-  if (univ.includes('단국') && univ.includes('천안')) {
-    return ''
-  }
-  const uClean = univ.replace(/대학교|대학/g, '').split('(')[0].trim()
-  const matches = studentPastExams.value.filter(s => {
-    if (s.univ && s.univ.includes('천안')) return false
-    const sUniv = (s.univ || '').replace(/대학교|대학/g, '').split('(')[0].trim()
-    return s.univ === univ || sUniv === uClean || univ.includes(sUniv) || s.univ.includes(uClean)
-  }).sort((a, b) => b.exam_year - a.exam_year)
-
-  if (matches.length === 0) return ''
-  return matches.map(m => {
-    const yr = String(m.exam_year).slice(-2) + "'"
-    const subj = m.subject_type ? `[${m.subject_type}] ` : ''
-    let str = `${yr} ${subj}${m.my_score}점`
-    if (m.score_gap !== null && m.score_gap !== undefined) {
-      str += `(${m.score_gap >= 0 ? '+' : ''}${m.score_gap})`
-    }
-    return str
-  }).slice(0, 2).join(' / ')
 }
 
 /* =====================================================================
@@ -6261,7 +6367,7 @@ const placementLookup = computed(() => {
   return { exactMap, normMap, byUnivDeptType }
 })
 
-function getPlacementRank(univ, major, dept = '', applyType = '일반') {
+function computePlacementRank(univ, major, dept = '', applyType = '일반') {
   if (!univ || !major || placementRankList.value.length === 0) return null
   const uClean = cleanUnivForPlacement(univ)
   const dClean = normalizeDeptForRank(dept)
@@ -6319,6 +6425,46 @@ function getPlacementRank(univ, major, dept = '', applyType = '일반') {
     }
   }
   return null
+}
+
+const resolvedPlacementRankMap = computed(() => {
+  const map = new Map()
+  if (stealthPlacementMode.value !== 2 || placementRankList.value.length === 0) return map
+  const resolveAndSet = (univ, major, dept, applyType) => {
+    if (!univ || !major) return
+    const dClean = normalizeDeptForRank(dept)
+    const tClean = normalizeApplyTypeForRank(applyType)
+    const key = `${univ}\0${major}\0${dClean}\0${tClean}`
+    if (!map.has(key)) {
+      map.set(key, computePlacementRank(univ, major, dept, applyType))
+    }
+  }
+  const activeTrack = placementApplyType.value
+  for (const d of formMajorList.value) {
+    resolveAndSet(d.univ, d.major, d.dept, activeTrack)
+  }
+  for (const d of globalSearchResults.value) {
+    resolveAndSet(d.univ, d.major, d.dept, activeTrack)
+  }
+  const fallbackTrack = studentProfile.value?.track || '학사'
+  for (const app of studentApplications.value) {
+    resolveAndSet(app.univ, app.major, '', activeTrack)
+    resolveAndSet(app.univ, app.major, '', app.apply_type || fallbackTrack)
+  }
+  return map
+})
+
+function getPlacementRank(univ, major, dept = '', applyType = '일반') {
+  if (!univ || !major || placementRankList.value.length === 0) return null
+  if (stealthPlacementMode.value === 2) {
+    const dClean = normalizeDeptForRank(dept)
+    const tClean = normalizeApplyTypeForRank(applyType)
+    const key = `${univ}\0${major}\0${dClean}\0${tClean}`
+    if (resolvedPlacementRankMap.value.has(key)) {
+      return resolvedPlacementRankMap.value.get(key)
+    }
+  }
+  return computePlacementRank(univ, major, dept, applyType)
 }
 
 function getPlacementTooltip(rankObj) {
@@ -6443,7 +6589,7 @@ async function uploadPlacementExcelFile() {
       method: 'POST',
       body: formData
     })
-    const data = await res.json()
+    const data = await res.json().catch(() => ({}))
     if (res.ok) {
       placementModalStatus.value = data.message || '엑셀 업로드가 완료되었습니다.'
       fileEl.value = ''
@@ -6519,7 +6665,7 @@ async function submitPlacementPaste() {
         replace_all: placementReplaceAll.value
       })
     })
-    const data = await res.json()
+    const data = await res.json().catch(() => ({}))
     if (res.ok) {
       placementModalStatus.value = data.message || `${items.length}건 저장 완료`
       placementPasteText.value = ''
@@ -6592,6 +6738,8 @@ function handleStrategyVisibilityRefresh() {
   }
 }
 
+let hasMountedStrategy = false
+
 onMounted(async () => {
   window.addEventListener('keydown', handleStealthKeydown)
   window.addEventListener('focus', refreshStrategyPastExamsOnFocus)
@@ -6600,11 +6748,35 @@ onMounted(async () => {
   try {
     await Promise.all([
       fetchAllowedStudents(),
-      fetchUnivList(),
-      fetchPlacementRanks()
+      fetchUnivList()
     ])
   } finally {
     isInitialLoading.value = false
+    hasMountedStrategy = true
+  }
+})
+
+onActivated(async () => {
+  if (!hasMountedStrategy) return
+  const targetStudent = selectedStudent.value
+  const reqSeq = studentReqSeq
+  const beforeApps = JSON.stringify(
+    studentApplications.value.map(a => [a.id, a.univ, a.major, a.apply_type, a.apply_tier, a.pass_status])
+  )
+  await Promise.all([
+    targetStudent ? fetchStudentApplications(targetStudent, reqSeq) : Promise.resolve(),
+    targetStudent ? fetchStudentNote(targetStudent, reqSeq) : Promise.resolve(),
+    targetStudent ? fetchStudentPastExams({ quiet: true, targetStudent }) : Promise.resolve()
+  ])
+  const afterApps = JSON.stringify(
+    studentApplications.value.map(a => [a.id, a.univ, a.major, a.apply_type, a.apply_tier, a.pass_status])
+  )
+  if (beforeApps !== afterApps) {
+    Object.keys(deptCache).forEach(k => delete deptCache[k])
+    await Promise.all([
+      selectedUniv.value ? fetchUnivDepartments(true) : Promise.resolve(),
+      formUniv.value ? fetchFormMajors(true) : Promise.resolve()
+    ])
   }
 })
 
@@ -6612,6 +6784,13 @@ onUnmounted(() => {
   window.removeEventListener('keydown', handleStealthKeydown)
   window.removeEventListener('focus', refreshStrategyPastExamsOnFocus)
   document.removeEventListener('visibilitychange', handleStrategyVisibilityRefresh)
+  if (globalSearchTimer) clearTimeout(globalSearchTimer)
+  if (noteSaveTimer) clearTimeout(noteSaveTimer)
+  if (profileSaveTimer) clearTimeout(profileSaveTimer)
+  if (trackSwitchFeedbackTimer) clearTimeout(trackSwitchFeedbackTimer)
+  if (undoToast.value.timer) clearTimeout(undoToast.value.timer)
+  if (copySlipTimer) clearTimeout(copySlipTimer)
+  if (popoverLeaveTimer) clearTimeout(popoverLeaveTimer)
 })
 </script>
 

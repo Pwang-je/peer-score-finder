@@ -34,27 +34,23 @@
       </button>
     </div>
 
-    <!-- 화면 A: 신규 원서 지원 현황 및 전략 관리 컴포넌트 -->
-    <ApplicationStrategy
-      v-if="currentMainView === 'strategy'"
-      :initial-tab="strategyTargetTab"
-      :initial-student="strategyTargetStudent"
-    />
-
-    <!-- 화면 C: 학생 기출 성적 직접 입력 컴포넌트 -->
-    <PastExamScoreInput v-else-if="currentMainView === 'past_exam'" />
-
-    <!-- 화면 D: 2026 편입 전형 결과 및 합격 현황판 컴포넌트 -->
-    <AdmissionResultsBoard
-      v-else-if="currentMainView === 'results_board'"
-      @select-student="openStudentStrategy"
-    />
-
-    <!-- 화면 E: 2027 편입학 대학별 원서접수 · 제출서류 가이드 컴포넌트 -->
-    <ApplicationDocsGuide v-else-if="currentMainView === 'docs_guide'" />
+    <!-- 화면 A~E: 탭 컴포넌트 KeepAlive 유지 -->
+    <KeepAlive>
+      <ApplicationStrategy
+        v-if="currentMainView === 'strategy'"
+        :initial-tab="strategyTargetTab"
+        :initial-student="strategyTargetStudent"
+      />
+      <PastExamScoreInput v-else-if="currentMainView === 'past_exam'" />
+      <AdmissionResultsBoard
+        v-else-if="currentMainView === 'results_board'"
+        @select-student="openStudentStrategy"
+      />
+      <ApplicationDocsGuide v-else-if="currentMainView === 'docs_guide'" />
+    </KeepAlive>
 
     <!-- 화면 B: 기존 Peer Analyzer 성적 및 지원 가능 대학 분석 대시보드 -->
-    <template v-else>
+    <div v-show="currentMainView === 'analysis'">
       <!-- 헤더 섹션 -->
       <header class="app-header">
         <!-- 헤더 우측 상단 관리자 업로드 버튼 -->
@@ -413,7 +409,7 @@
               <button
                 type="button"
                 class="btn-go-strategy"
-                @click="currentMainView = 'strategy'"
+                @click="openStudentStrategy(form.student_name)"
                 title="원서 지원 전략 탭으로 이동"
               >
                 <span>원서 전략 관리 이동 ➔</span>
@@ -571,8 +567,8 @@
             >
               <span class="m-tier-name">{{ grp.tier }}</span>
               <span class="m-tier-sub">{{ grp.name }}</span>
-              <span v-if="getTierScoreCount(grp) > 0" class="m-tier-count-chip">
-                {{ getTierScoreCount(grp) }}
+              <span v-if="tierScoreCountMap.get(grp.tier)" class="m-tier-count-chip">
+                {{ tierScoreCountMap.get(grp.tier) }}
               </span>
             </button>
           </div>
@@ -772,8 +768,8 @@
           <div v-else-if="result.match_mode === 'single_month'" class="matching-mode-banner single">
             <div class="mode-badge-wrap">
               <span class="mode-icon"><Bookmark :size="15" :stroke-width="2" /></span>
-              <span class="mode-title">{{ currentMonth }}월 단일 시험 매칭</span>
-              <span class="mode-desc">선택된 {{ currentMonth }}월 시험 성적을 기준으로 매칭된 결과입니다.</span>
+              <span class="mode-title">{{ lastAnalyzedMonth || form.month || manualMonth }}월 단일 시험 매칭</span>
+              <span class="mode-desc">선택된 {{ lastAnalyzedMonth || form.month || manualMonth }}월 시험 성적을 기준으로 매칭된 결과입니다.</span>
             </div>
           </div>
 
@@ -913,7 +909,7 @@
           </div>
         </section>
       </main>
-    </template>
+    </div>
   </div>
 </template>
 
@@ -924,7 +920,6 @@ import ApplicationStrategy from "./components/ApplicationStrategy.vue";
 import PastExamScoreInput from "./components/PastExamScoreInput.vue";
 import AdmissionResultsBoard from "./components/AdmissionResultsBoard.vue";
 import ApplicationDocsGuide from "./components/ApplicationDocsGuide.vue";
-import { ref } from 'vue'
 import {
   FileSpreadsheet,
   FileText,
@@ -944,6 +939,43 @@ Chart.register(...registerables);
 const API_BASE_URL = (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'))
   ? 'http://127.0.0.1:8000'
   : 'https://peer-score-finder.onrender.com';
+
+const STANDARD_TAKEN_UNIV_ORDER = [
+  '서강대학교', '성균관대학교', '한양대학교',
+  '중앙대학교', '경희대학교', '한국외국어대학교(T1 A형)', '한국외국어대학교(T2 B형)', '서울시립대학교',
+  '건국대학교', '동국대학교', '홍익대학교',
+  '국민대학교', '숭실대학교', '세종대학교', '단국대학교(오전)', '단국대학교(오후)', '단국대학교',
+  '광운대학교', '명지대학교', '명지대학교(오전)', '명지대학교(오후)', '가톨릭대학교', '상명대학교',
+  '인하대학교', '인천대학교', '가천대학교(A형)', '가천대학교(B형)', '가천대학교', '경기대학교', '아주대학교',
+  '이화여자대학교', '숙명여자대학교(A형)', '숙명여자대학교(B형)', '숙명여자대학교', '동덕여자대학교',
+  '덕성여자대학교(1교시)', '덕성여자대학교(2교시)', '덕성여자대학교(3교시)', '덕성여자대학교',
+  '서울여자대학교(오전)', '서울여자대학교(오후)', '서울여자대학교',
+  '한성대학교', '한국항공대학교'
+];
+
+const STANDARD_ALL_UNIV_ORDER = [
+  '서강대학교', '성균관대학교', '한양대학교',
+  '중앙대학교', '경희대학교', '한국외국어대학교(T1 A형)', '한국외국어대학교(T2 B형)', '서울시립대학교',
+  '건국대학교', '동국대학교', '홍익대학교',
+  '국민대학교', '숭실대학교', '세종대학교', '단국대학교(오전)', '단국대학교(오후)',
+  '광운대학교', '명지대학교', '명지대학교(오전)', '명지대학교(오후)', '가톨릭대학교', '상명대학교',
+  '인하대학교', '인천대학교', '가천대학교(A형)', '가천대학교(B형)', '경기대학교', '아주대학교',
+  '이화여자대학교', '숙명여자대학교(A형)', '숙명여자대학교(B형)', '동덕여자대학교',
+  '덕성여자대학교(1교시)', '덕성여자대학교(2교시)', '덕성여자대학교(3교시)',
+  '서울여자대학교(오전)', '서울여자대학교(오후)',
+  '한성대학교', '한국항공대학교'
+];
+
+const isHanyangErica = (name) => /ERICA|에리카/i.test(name || '');
+const stripParens = (name) => (name || '').replace(/\(.*?\)/, '').trim();
+const matchTierUniv = (u, target) => {
+  if (!u || !target) return false;
+  if (u === target) return true;
+  if (isHanyangErica(u) !== isHanyangErica(target)) return false;
+  const uBase = stripParens(u);
+  const targetBase = stripParens(target);
+  return uBase === targetBase || u.startsWith(targetBase) || target.startsWith(uBase);
+};
 
 // 대학 라인(그룹) 정의 상수 (서성한, 중경외시, 건동홍, 국숭세단 등)
 const UNIVERSITY_TIERS = [
@@ -1082,6 +1114,7 @@ export default {
         student_name: ''
       },
       manualMonth: '',
+      lastAnalyzedMonth: '',
       weights: {
         grammar: 1.0,
         vocabulary: 1.0,
@@ -1154,26 +1187,14 @@ export default {
     },
     matrixTakenUnivList() {
       if (!this.studentPastExams || !this.studentPastExams.length) return [];
-      const standardOrder = [
-        '서강대학교', '성균관대학교', '한양대학교',
-        '중앙대학교', '경희대학교', '한국외국어대학교(T1 A형)', '한국외국어대학교(T2 B형)', '서울시립대학교',
-        '건국대학교', '동국대학교', '홍익대학교',
-        '국민대학교', '숭실대학교', '세종대학교', '단국대학교(오전)', '단국대학교(오후)', '단국대학교',
-        '광운대학교', '명지대학교', '명지대학교(오전)', '명지대학교(오후)', '가톨릭대학교', '상명대학교',
-        '인하대학교', '인천대학교', '가천대학교(A형)', '가천대학교(B형)', '가천대학교', '경기대학교', '아주대학교',
-        '이화여자대학교', '숙명여자대학교(A형)', '숙명여자대학교(B형)', '숙명여자대학교', '동덕여자대학교',
-        '덕성여자대학교(1교시)', '덕성여자대학교(2교시)', '덕성여자대학교(3교시)', '덕성여자대학교',
-        '서울여자대학교(오전)', '서울여자대학교(오후)', '서울여자대학교',
-        '한성대학교', '한국항공대학교'
-      ];
       const set = new Set();
       for (const sc of this.studentPastExams) {
         if (sc.univ) set.add(sc.univ);
       }
       const list = Array.from(set);
       list.sort((a, b) => {
-        const idxA = standardOrder.findIndex(u => a === u || a.startsWith(u) || u.startsWith(a));
-        const idxB = standardOrder.findIndex(u => b === u || b.startsWith(u) || u.startsWith(b));
+        const idxA = STANDARD_TAKEN_UNIV_ORDER.findIndex(u => a === u || a.startsWith(u) || u.startsWith(a));
+        const idxB = STANDARD_TAKEN_UNIV_ORDER.findIndex(u => b === u || b.startsWith(u) || u.startsWith(b));
         if (idxA !== -1 && idxB !== -1) return idxA - idxB;
         if (idxA !== -1) return -1;
         if (idxB !== -1) return 1;
@@ -1185,26 +1206,17 @@ export default {
       return this.matrixTakenUnivList.length;
     },
     matrixUnivColumns() {
-      const standardOrder = [
-        '서강대학교', '성균관대학교', '한양대학교',
-        '중앙대학교', '경희대학교', '한국외국어대학교(T1 A형)', '한국외국어대학교(T2 B형)', '서울시립대학교',
-        '건국대학교', '동국대학교', '홍익대학교',
-        '국민대학교', '숭실대학교', '세종대학교', '단국대학교(오전)', '단국대학교(오후)',
-        '광운대학교', '명지대학교', '명지대학교(오전)', '명지대학교(오후)', '가톨릭대학교', '상명대학교',
-        '인하대학교', '인천대학교', '가천대학교(A형)', '가천대학교(B형)', '경기대학교', '아주대학교',
-        '이화여자대학교', '숙명여자대학교(A형)', '숙명여자대학교(B형)', '동덕여자대학교',
-        '덕성여자대학교(1교시)', '덕성여자대학교(2교시)', '덕성여자대학교(3교시)',
-        '서울여자대학교(오전)', '서울여자대학교(오후)',
-        '한성대학교', '한국항공대학교'
-      ];
-
       let baseList = [];
       if (this.matrixViewMode === 'taken') {
         baseList = this.matrixTakenUnivList;
       } else {
-        const all = [...standardOrder];
+        const all = [...STANDARD_ALL_UNIV_ORDER];
+        const allSet = new Set(all);
         for (const u of this.matrixTakenUnivList) {
-          if (!all.includes(u)) all.push(u);
+          if (!allSet.has(u)) {
+            allSet.add(u);
+            all.push(u);
+          }
         }
         baseList = all;
       }
@@ -1217,15 +1229,82 @@ export default {
       const grp = UNIVERSITY_TIERS.find(g => g.tier === this.matrixTierFilter);
       if (!grp) return baseList;
 
-      return baseList.filter(u => {
-        return grp.univs.some(target => {
-          if (u === target) return true;
-          // 세션 포함 호환 ("단국대학교(오전)" vs "단국대학교")
-          const uBase = u.replace(/\(.*?\)/, '').trim();
-          const targetBase = target.replace(/\(.*?\)/, '').trim();
-          return uBase === targetBase || u.startsWith(targetBase) || target.startsWith(uBase);
-        });
-      });
+      return baseList.filter(u => grp.univs.some(target => matchTierUniv(u, target)));
+    },
+    tierScoreCountMap() {
+      const map = new Map();
+      if (!this.studentPastExams || !this.studentPastExams.length) return map;
+      for (const grp of UNIVERSITY_TIERS) {
+        let count = 0;
+        for (const s of this.studentPastExams) {
+          if (s.univ && grp.univs.some(target => matchTierUniv(s.univ, target))) {
+            count++;
+          }
+        }
+        map.set(grp.tier, count);
+      }
+      return map;
+    },
+    pastExamCellMap() {
+      const map = new Map();
+      if (!this.studentPastExams || !this.studentPastExams.length || !this.matrixUnivColumns.length) return map;
+      const cols = this.matrixUnivColumns;
+      const colSet = new Set(cols);
+      const hasMyongjiBaseCol = colSet.has('명지대학교');
+      const hasMyongjiAmCol = colSet.has('명지대학교(오전)');
+      const normColMap = new Map();
+      for (const col of cols) {
+        normColMap.set(col.replace(/\s+/g, ''), col);
+      }
+
+      for (const sc of this.studentPastExams) {
+        const yr = Number(sc.exam_year);
+        const sUniv = sc.univ || '';
+        const sNorm = sUniv.replace(/\s+/g, '');
+        let targetCol = null;
+
+        if (colSet.has(sUniv)) {
+          targetCol = sUniv;
+        } else if (normColMap.has(sNorm)) {
+          targetCol = normColMap.get(sNorm);
+        } else if (sNorm.includes('명지')) {
+          if (yr <= 2024) {
+            if (hasMyongjiBaseCol) targetCol = '명지대학교';
+            else if (hasMyongjiAmCol) targetCol = '명지대학교(오전)';
+          } else if (sNorm === '명지대학교' || sNorm === '명지대') {
+            if (hasMyongjiAmCol) targetCol = '명지대학교(오전)';
+            else if (hasMyongjiBaseCol) targetCol = '명지대학교';
+          }
+        }
+
+        if (targetCol) {
+          const key = `${yr}|${targetCol}`;
+          if (!map.has(key)) map.set(key, []);
+          map.get(key).push(sc);
+        }
+      }
+      return map;
+    },
+    pastExamColSummaryMap() {
+      const map = new Map();
+      if (!this.studentPastExams || !this.studentPastExams.length || !this.matrixUnivColumns.length) return map;
+      for (const col of this.matrixUnivColumns) {
+        let sum = 0;
+        let count = 0;
+        for (const yr of this.matrixYears) {
+          const list = this.pastExamCellMap.get(`${yr}|${col}`);
+          if (list && list.length) {
+            for (const cur of list) {
+              sum += Number(cur.my_score) || 0;
+              count++;
+            }
+          }
+        }
+        if (count > 0) {
+          map.set(col, { avg: (sum / count).toFixed(1), count });
+        }
+      }
+      return map;
     }
   },
   watch: {
@@ -1252,7 +1331,20 @@ export default {
         this.studentPastExams = [];
         this.studentApplications = [];
       }
+    },
+    currentMainView(newView) {
+      if (newView === 'analysis' && this.form.student_name) {
+        this.fetchStudentPastExams(this.form.student_name, true);
+        this.fetchStudentApplications(this.form.student_name, true);
+      }
     }
+  },
+  created() {
+    this._availMonthsSeq = 0;
+    this._scoreSeq = 0;
+    this._pastExamsSeq = 0;
+    this._appsSeq = 0;
+    this._predictSeq = 0;
   },
   mounted() {
     this.fetchAllStudents();
@@ -1274,6 +1366,13 @@ export default {
         this.currentMainView = view;
       }
     }
+  },
+  beforeUnmount() {
+    clearTimeout(this.debounceTimer);
+    Object.values(this.chartInstances).forEach(inst => {
+      if (inst && typeof inst.destroy === 'function') inst.destroy();
+    });
+    this.chartInstances = {};
   },
   methods: {
     openStrategyTab() {
@@ -1397,16 +1496,17 @@ export default {
     async onStudentSelectChange() {
       if (this.form.student_name) {
         await this.fetchAvailableMonths(this.form.student_name);
-        this.fetchStudentPastExams(this.form.student_name);
-        this.fetchStudentApplications(this.form.student_name);
       } else {
         this.availableMonths = [];
-        this.loadStudentScore();
+        this.form.month = '';
+        this.studentDBData = { grammar: '-', vocabulary: '-', logic: '-', reading: '-', math_total: '-', total_score: '-' };
       }
     },
     async fetchAvailableMonths(studentName) {
+      const seq = ++this._availMonthsSeq;
       if (!studentName) {
         this.availableMonths = [];
+        this.form.month = '';
         return;
       }
       this.isLoadingAvailableMonths = true;
@@ -1414,29 +1514,38 @@ export default {
         const res = await axios.get(`${API_BASE_URL}/api/student-monthly-scores`, {
           params: { student_name: studentName }
         });
+        if (seq !== this._availMonthsSeq) return;
         if (res.data?.status === 'success') {
           const tested = res.data?.summary?.tested_months || [];
           this.availableMonths = tested;
           if (res.data.is_natural !== undefined) {
             this.isNatural = res.data.is_natural;
           }
-          // 만약 현재 선택된 월에 성적이 없거나 비어있다면, 성적이 존재하는 가장 최근 응시 월로 자동 선택
+          // 성적이 존재하는 가장 최근 응시 월로 자동 선택; 응시 기록이 전혀 없으면 초기화
           if (tested.length > 0) {
             if (!this.form.month || !tested.includes(Number(this.form.month))) {
               this.form.month = tested[tested.length - 1];
             }
+            this.loadStudentScore();
+          } else {
+            this.form.month = '';
+            this.studentDBData = { grammar: '-', vocabulary: '-', logic: '-', reading: '-', math_total: '-', total_score: '-' };
           }
-          this.loadStudentScore();
         } else {
           this.availableMonths = [];
-          this.loadStudentScore();
+          this.form.month = '';
+          this.studentDBData = { grammar: '-', vocabulary: '-', logic: '-', reading: '-', math_total: '-', total_score: '-' };
         }
       } catch (err) {
+        if (seq !== this._availMonthsSeq) return;
         console.error("응시 가능 월 조회 실패:", err);
         this.availableMonths = [];
-        this.loadStudentScore();
+        this.form.month = '';
+        this.studentDBData = { grammar: '-', vocabulary: '-', logic: '-', reading: '-', math_total: '-', total_score: '-' };
       } finally {
-        this.isLoadingAvailableMonths = false;
+        if (seq === this._availMonthsSeq) {
+          this.isLoadingAvailableMonths = false;
+        }
       }
     },
     isMonthDisabled(m) {
@@ -1449,58 +1558,51 @@ export default {
       this.form.month = m;
       this.loadStudentScore();
     },
-    async fetchStudentPastExams(studentName) {
+    async fetchStudentPastExams(studentName, quiet = false) {
+      const seq = ++this._pastExamsSeq;
       if (!studentName) {
         this.studentPastExams = [];
         return;
       }
-      this.isLoadingPastExams = true;
+      if (!quiet) this.isLoadingPastExams = true;
       try {
         const res = await axios.get(`${API_BASE_URL}/api/student-past-exams`, {
           params: { student_name: studentName }
         });
+        if (seq !== this._pastExamsSeq) return;
         this.studentPastExams = res.data?.scores || [];
       } catch (err) {
+        if (seq !== this._pastExamsSeq) return;
         console.error("기출 성적 조회 실패:", err);
-        this.studentPastExams = [];
+        if (!quiet) this.studentPastExams = [];
       } finally {
-        this.isLoadingPastExams = false;
+        if (seq === this._pastExamsSeq) {
+          this.isLoadingPastExams = false;
+        }
       }
     },
-    async fetchStudentApplications(studentName) {
+    async fetchStudentApplications(studentName, quiet = false) {
+      const seq = ++this._appsSeq;
       if (!studentName) {
         this.studentApplications = [];
         return;
       }
-      this.isLoadingApplications = true;
+      if (!quiet) this.isLoadingApplications = true;
       try {
         const res = await axios.get(`${API_BASE_URL}/api/applications`, {
           params: { student_name: studentName }
         });
+        if (seq !== this._appsSeq) return;
         this.studentApplications = res.data || [];
       } catch (err) {
+        if (seq !== this._appsSeq) return;
         console.error("원서 지원 목록 조회 실패:", err);
-        this.studentApplications = [];
+        if (!quiet) this.studentApplications = [];
       } finally {
-        this.isLoadingApplications = false;
+        if (seq === this._appsSeq) {
+          this.isLoadingApplications = false;
+        }
       }
-    },
-    getTierScoreCount(grp) {
-      if (!this.studentPastExams || !this.studentPastExams.length) return 0;
-      return this.studentPastExams.filter(s => {
-        if (!s.univ) return false;
-        return grp.univs.some(target => {
-          if (s.univ === target) return true;
-          const sBase = s.univ.replace(/\(.*?\)/, '').trim();
-          const targetBase = target.replace(/\(.*?\)/, '').trim();
-          return sBase === targetBase || s.univ.startsWith(targetBase) || target.startsWith(sBase);
-        });
-      }).length;
-    },
-    extractSession(univ) {
-      if (!univ) return '';
-      const match = univ.match(/\(([^)]+)\)/);
-      return match ? match[1] : '';
     },
     getSubjBadgeClass(subj) {
       if (subj === '수학') return 'subj-math';
@@ -1508,39 +1610,10 @@ export default {
       return 'subj-eng';
     },
     getCellScores(year, univName) {
-      if (!this.studentPastExams || !this.studentPastExams.length) return [];
-      const yr = Number(year);
-      return this.studentPastExams.filter(s => {
-        if (Number(s.exam_year) !== yr) return false;
-        if (s.univ === univName) return true;
-        const sNorm = (s.univ || '').replace(/\s+/g, '');
-        const uNorm = (univName || '').replace(/\s+/g, '');
-        if (sNorm === uNorm) return true;
-
-        // 명지대학교 호환 처리: 2024년 이하는 단일 공통, 2025년 이상은 오전/오후
-        if (sNorm.includes('명지') && uNorm.includes('명지')) {
-          if (yr <= 2024 && (univName === '명지대학교' || s.univ === '명지대학교')) {
-            return true;
-          }
-          if (yr >= 2025 && univName === '명지대학교(오전)' && s.univ === '명지대학교') {
-            return true;
-          }
-        }
-        return false;
-      });
+      return this.pastExamCellMap.get(`${Number(year)}|${univName}`) || [];
     },
     getColumnSummary(univName) {
-      if (!this.studentPastExams || !this.studentPastExams.length) return null;
-      const matches = [];
-      for (const yr of this.matrixYears) {
-        matches.push(...this.getCellScores(yr, univName));
-      }
-      if (!matches.length) return null;
-      const total = matches.reduce((acc, cur) => acc + (Number(cur.my_score) || 0), 0);
-      return {
-        avg: (total / matches.length).toFixed(1),
-        count: matches.length
-      };
+      return this.pastExamColSummaryMap.get(univName) || null;
     },
     formatMatrixUnivTitle(univ) {
       if (!univ) return { name: '', session: '' };
@@ -1566,10 +1639,12 @@ export default {
     },
     async loadStudentScore() {
       if (!this.form.student_name || !this.form.month) return;
+      const seq = ++this._scoreSeq;
       try {
         const res = await axios.get(`${API_BASE_URL}/get-student-score`, {
           params: { student_name: this.form.student_name, month: this.form.month }
         });
+        if (seq !== this._scoreSeq) return;
 
         if (res.data.is_natural !== undefined) {
           this.isNatural = res.data.is_natural;
@@ -1597,6 +1672,7 @@ export default {
           alert(`${this.form.student_name} 학생은 ${this.form.month}월 데이터가 없습니다.`);
         }
       } catch (e) {
+        if (seq !== this._scoreSeq) return;
         console.error("성적 로드 실패:", e);
       }
     },
@@ -1613,6 +1689,7 @@ export default {
       if (hasManual) {
         if (!this.manualMonth) {
           if (!isDebounce) alert("비교 기준 월을 선택해 주세요!");
+          this.isUpdating = false;
           return;
         }
         m = this.manualMonth;
@@ -1622,9 +1699,8 @@ export default {
         l = Number(this.form.logic) || 0;
         r = Number(this.form.reading) || 0;
 
-        // 🌟 수정 적용된 부분
-        const rawMath = this.studentDBData.math_total;
-        mathScore = (rawMath !== '-' && rawMath !== '' && rawMath !== null && !isNaN(rawMath)) ? Number(rawMath) : 0;
+        const rawMath = this.form.math_total;
+        mathScore = (rawMath !== '' && rawMath !== null && rawMath !== undefined && !isNaN(rawMath)) ? Number(rawMath) : 0;
         isNat = this.manualIsNatural;
       } else {
         if (!this.form.student_name || this.studentDBData.grammar === '-') {
@@ -1634,6 +1710,7 @@ export default {
         }
         if (!this.form.month) {
           if (!isDebounce) alert("모의고사 월을 선택해 주세요!");
+          this.isUpdating = false;
           return;
         }
         m = this.form.month;
@@ -1647,6 +1724,7 @@ export default {
       }
 
       this.currentAnalysisScores = {grammar: g, vocabulary: v, logic: l, reading: r, math: mathScore};
+      const seq = ++this._predictSeq;
 
       try {
         const res = await axios.get(`${API_BASE_URL}/predict`, {
@@ -1666,8 +1744,10 @@ export default {
             w_math: this.weights.math
           }
         });
+        if (seq !== this._predictSeq) return;
 
         if (res.data.status === 'success' || res.data.univ_details || res.data.month_averages) {
+          this.lastAnalyzedMonth = m;
           this.result = res.data;
           this.$nextTick(() => {
             requestAnimationFrame(() => {
@@ -1678,10 +1758,13 @@ export default {
           alert(res.data.message || "결과를 불러올 수 없습니다.");
         }
       } catch (e) {
+        if (seq !== this._predictSeq) return;
         console.error("예측 요청 실패:", e);
         if (!isDebounce) alert("백엔드 분석 에러가 발생했습니다.");
       } finally {
-        this.isUpdating = false;
+        if (seq === this._predictSeq) {
+          this.isUpdating = false;
+        }
       }
     },
     renderCharts(averages, isNat = false) {

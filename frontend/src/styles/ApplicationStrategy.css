@@ -490,7 +490,6 @@
 .highlight-bac { color: var(--track-bac-text); font-weight: 700; }
 .highlight-spe { color: var(--track-spe-text); font-weight: 700; }
 .highlight-rural { color: var(--track-rural-text); font-weight: 700; }
-.highlight-opp { color: var(--track-opp-text); font-weight: 700; }
 .empty-applicant { color: #cbd5e1; font-size: 12px; }
 
 .applicant-tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -737,16 +736,6 @@
 }
 
 .student-nav-group { display: flex; align-items: center; gap: 6px; }
-.nav-arrow-btn {
-  width: 30px;
-  height: 32px;
-  border: 1px solid #cbd5e1;
-  background: #f8fafc;
-  color: #334155;
-  border-radius: 6px;
-  font-size: 11px;
-  cursor: pointer;
-}
 .select-box {
   padding: 6px 12px;
   border: 1px solid #cbd5e1;
@@ -1112,70 +1101,6 @@
 .univ-modern-select:focus {
   border-color: #2563eb;
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
-}
-
-.quick-filter-input-box {
-  position: relative;
-  width: 100%;
-}
-
-.univ-quick-filter-input {
-  width: 100%;
-  height: 38px;
-  padding: 0 30px 0 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  font-size: 13px;
-  background-color: #ffffff;
-  box-sizing: border-box;
-  outline: none;
-}
-.univ-quick-filter-input:focus {
-  border-color: #2563eb;
-}
-
-.univ-filter-results {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-  padding: 8px;
-  background: #ffffff;
-  border: 1px dashed #cbd5e1;
-  border-radius: 6px;
-}
-
-.univ-result-chip {
-  padding: 4px 9px;
-  font-size: 12px;
-  font-weight: 600;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  background: #f8fafc;
-  color: #334155;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-.univ-result-chip:hover {
-  background: #eff6ff;
-  border-color: #2563eb;
-  color: #2563eb;
-}
-.univ-result-chip.active {
-  background: #0f172a;
-  color: #ffffff;
-  border-color: #0f172a;
-}
-.applied-star {
-  color: #f59e0b;
-  font-size: 11px;
-}
-.no-univ-match {
-  font-size: 12px;
-  color: #94a3b8;
-  padding: 4px;
 }
 
 .applied-quick-bar {
@@ -1644,8 +1569,8 @@
   margin-left: auto;
 }
 .btn-del-exam-score:hover {
-  background: #fee2e2;
-  color: #dc2626;
+  background: #dc2626;
+  color: #ffffff;
 }
 
 .tile-score-row {
@@ -1742,80 +1667,9 @@
 .template-download-row {
   margin: 10px 0 6px 0;
 }
-.btn-template-dl {
-  font-size: 12px;
-  font-weight: 600;
-  padding: 6px 12px;
-  background: #f1f5f9;
-  color: #334155;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: all 0.12s ease;
-}
-.btn-template-dl:hover {
-  background: #e2e8f0;
-}
-.file-upload-row {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: 8px;
-}
-.file-input-label {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: #475569;
-}
 .univ-dropdown-wrap.full-width {
   flex: 1;
   width: 100%;
-}
-.btn-del-exam-score:hover {
-  background: #dc2626;
-  color: #ffffff;
-}
-
-.past-exam-empty-banner {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: #64748b;
-  margin-top: 6px;
-  padding: 8px 10px;
-  background: #f8fafc;
-  border-radius: 6px;
-  flex-wrap: wrap;
-}
-
-.btn-open-exam-input {
-  font-size: 11px;
-  font-weight: 700;
-  color: #2563eb;
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 0;
-  text-decoration: underline;
-}
-
-.card-exam-tag {
-  margin-top: 3px;
-  font-size: 11px;
-  font-weight: 600;
-  color: #0369a1;
-  background: #f0f9ff;
-  border: 1px solid #bae6fd;
-  border-radius: 4px;
-  padding: 2px 6px;
-  display: inline-block;
-  line-height: 1.35;
-}
-.exam-tag-label {
-  font-weight: 800;
-  color: #0284c7;
 }
 
 .count-tag { font-size: 12.5px; font-weight: 700; color: #2563eb; white-space: nowrap; flex-shrink: 0; }
@@ -2007,7 +1861,8 @@
 
 .result-right {
   flex-shrink: 0;
-  width: 218px;
+  width: auto;
+  min-width: 218px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -2360,12 +2215,6 @@
   justify-content: center;
   white-space: nowrap;
   text-align: center;
-}
-.past-mini.empty {
-  color: #94a3b8;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  font-weight: 500;
 }
 .past-empty-slot {
   width: 52px;
@@ -3297,13 +3146,6 @@
   flex-shrink: 0;
 }
 
-.header-text {
-  font-size: 13px;
-  font-weight: 700;
-  color: #334155;
-  letter-spacing: -0.01em;
-}
-
 .column-count-chip {
   font-size: 11px;
   font-weight: 600;
@@ -3688,10 +3530,6 @@
 
 .meta-pending {
   color: #b45309;
-}
-
-.meta-quota {
-  color: #64748b;
 }
 
 /* 우측 마이크로 액션 버튼: 깔끔하고 투명한 버튼들 */
@@ -4101,16 +3939,6 @@
   color: #1e293b;
   font-weight: 700;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-}
-.toolbar-checkbox {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #334155;
-  cursor: pointer;
-  user-select: none;
 }
 
 .slip-modal-body {
@@ -4693,12 +4521,6 @@
     gap: 8px;
   }
 
-  .univ-quick-search,
-  .univ-main-select {
-    width: 100%;
-    min-width: 0;
-  }
-
   .applied-quick-bar {
     gap: 4px;
   }
@@ -4826,29 +4648,10 @@
     justify-content: flex-end;
   }
 
-  /* 탭 2: 지원 카드 및 상향/하향 분할 */
-  .app-split-container {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-
+  /* 탭 2: 지원 카드 */
   .app-card {
     padding: 8px 10px;
     gap: 8px;
-  }
-
-  .card-num {
-    width: 16px;
-    font-size: 12px;
-  }
-
-  .card-major {
-    font-size: 13px;
-    word-break: keep-all;
-  }
-
-  .card-meta {
-    font-size: 10.5px;
   }
 
   /* 탭 2: 성적 유사 지난 합격생 추천 */
@@ -5240,13 +5043,6 @@
   line-height: 1.2;
 }
 
-.past-mini.highlight {
-  font-weight: 700;
-  color: var(--result-pass-first-text);
-  background: var(--result-pass-first-bg);
-  border-color: var(--result-pass-first-border);
-}
-
 .closed-item-main .pick-status-btn.disabled {
   width: 72px;
   min-width: 72px;
@@ -5470,18 +5266,6 @@
 }
 
 /* Tab 1 메인 테이블 내 단과대 태그 및 학사 통합 뱃지 */
-.college-sub-tag {
-  font-size: 10.5px;
-  font-weight: 600;
-  color: #64748b;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  padding: 1px 6px;
-  border-radius: 4px;
-  margin-left: 6px;
-  vertical-align: middle;
-}
-
 .badge-tab1-group-bac {
   font-size: 11px;
   font-weight: 800;
@@ -5785,11 +5569,6 @@
   margin-left: 6px;
   padding-left: 10px;
   border-left: 1px solid #cbd5e1;
-}
-
-.tab1-col-apps-wrap.inline-beside {
-  margin-left: 2px;
-  padding-left: 10px;
 }
 
 .tab1-col-apps-label {
@@ -6584,18 +6363,6 @@
   white-space: nowrap;
 }
 
-.badge-tab1-worker {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--track-worker-text);
-  background: var(--track-worker-bg);
-  border: 1px solid var(--track-worker-border);
-  padding: 2px 6px;
-  border-radius: 4px;
-  display: inline-block;
-  white-space: nowrap;
-}
-
 /* Tab 2 이중 정원(개별 + 계열통합) & 계열전용/재직자 뱃지 */
 .quota-pill.has-dual {
   flex-direction: column;
@@ -6628,14 +6395,6 @@
   letter-spacing: -0.4px;
 }
 
-.quota-pill.spe.worker-pill {
-  background: var(--track-worker-bg);
-  color: var(--track-worker-text);
-  border-color: var(--track-worker-border);
-  font-size: 10.5px;
-  letter-spacing: -0.4px;
-}
-
 .tag-type-badge.type-worker,
 .tag-type.tag-worker,
 .popover-track-btn.type-worker {
@@ -6645,11 +6404,6 @@
 }
 .popover-track-btn.type-worker:hover {
   background: var(--track-worker-bg-hover);
-}
-
-.result-right {
-  width: auto;
-  min-width: 218px;
 }
 
 /* ========================================================

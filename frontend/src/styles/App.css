@@ -2976,3 +2976,15 @@
   }
 }
 
+@media print {
+  .dashboard-root {
+    padding: 0 !important;
+    background: #ffffff !important;
+    min-height: auto !important;
+  }
+  .main-mode-nav {
+    display: none !important;
+  }
+}
+
+

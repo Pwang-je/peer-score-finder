@@ -197,7 +197,7 @@
           <div class="univ-title-wrap">
             <h3 class="univ-name">{{ row.item.univ }}</h3>
             <span class="pill-group">{{ row.item.group }}</span>
-            <span :class="['pill-portal', portalClass(row.item.portal)]">{{ row.item.portal }}</span>
+            <span :class="['pill-portal', row.portalCls]">{{ row.item.portal }}</span>
             <span v-if="row.item.isUpdated" class="pill-updated">해제요강 반영</span>
             <span :class="['timeline-status-pill', row.primary.toneClass]">
               {{ row.primary.badgeText }}
@@ -375,7 +375,7 @@
         <div class="table-groups-container">
           <!-- 공통 컬럼 헤더 -->
           <div class="docs-table-head-card">
-            <table class="docs-compare-table is-head-table">
+            <table class="docs-compare-table">
               <colgroup>
                 <col style="width: 195px;" />
                 <template v-if="sortMode === 'doc'">
@@ -450,7 +450,7 @@
                     <td class="sticky-col col-univ">
                       <div class="t-univ-top">
                         <span class="t-univ-name">{{ row.item.univ }}</span>
-                        <span :class="['pill-portal', portalClass(row.item.portal)]">{{ shortenPortal(row.item.portal) }}</span>
+                        <span :class="['pill-portal', row.portalCls]">{{ row.shortPortal }}</span>
                         <span v-if="row.item.isUpdated" class="pill-updated">해제</span>
                       </div>
                       <div class="t-timeline-wrap">
@@ -664,21 +664,26 @@ import {
 
 const WEEKDAYS_KO = ['일', '월', '화', '수', '목', '금', '토'];
 const EVENT_TYPE_PRIORITY = { apply: 0, doc: 1, final: 2 };
+const KST_OFFSET_MS = 9 * 3600000;
+
+function toKstDate(ms) {
+  return new Date(ms + KST_OFFSET_MS);
+}
 
 function calendarDaysDiff(nowMs, targetMs) {
-  const a = new Date(nowMs);
-  const b = new Date(targetMs);
-  const dayA = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
-  const dayB = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
+  const a = toKstDate(nowMs);
+  const b = toKstDate(targetMs);
+  const dayA = Date.UTC(a.getUTCFullYear(), a.getUTCMonth(), a.getUTCDate());
+  const dayB = Date.UTC(b.getUTCFullYear(), b.getUTCMonth(), b.getUTCDate());
   return Math.round((dayB - dayA) / 86400000);
 }
 
 function formatShortDateTime(ms) {
-  const d = new Date(ms);
-  const month = d.getMonth() + 1;
-  const date = d.getDate();
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
+  const d = toKstDate(ms);
+  const month = d.getUTCMonth() + 1;
+  const date = d.getUTCDate();
+  const hh = String(d.getUTCHours()).padStart(2, '0');
+  const mm = String(d.getUTCMinutes()).padStart(2, '0');
   if (hh === '23' && mm === '59') {
     return `${month}. ${date}.`;
   }
@@ -686,8 +691,8 @@ function formatShortDateTime(ms) {
 }
 
 function formatShortDate(ms) {
-  const d = new Date(ms);
-  return `${d.getMonth() + 1}. ${d.getDate()}.`;
+  const d = toKstDate(ms);
+  return `${d.getUTCMonth() + 1}. ${d.getUTCDate()}.`;
 }
 
 function compactKoreanDate(str) {
@@ -737,30 +742,136 @@ function parseScheduleLines(raw) {
     });
 }
 
-function evaluateScheduleEvents(events, filterType, nowMs) {
-  const candidates = (events || [])
-    .filter(ev => !filterType || ev.type === filterType)
+function getPortalClass(portal) {
+  if (portal.includes('진학')) return 'is-jinhak';
+  if (portal.includes('유웨이')) return 'is-uway';
+  return 'is-agency';
+}
+
+function getShortPortal(portal) {
+  const p = String(portal || '');
+  if (p.includes('진학')) return '진학';
+  if (p.includes('유웨이')) return '유웨이';
+  return p;
+}
+
+const PARSED_GUIDES = RECRUIT_GUIDES_2027.map((item, tierIndex) => {
+  const parsedEvents = (item.scheduleEvents || [])
     .map(ev => ({
-      ...ev,
+      type: ev.type,
+      label: ev.label,
       startMs: Date.parse(ev.start),
       endMs: Date.parse(ev.end)
     }))
     .filter(ev => !Number.isNaN(ev.startMs) && !Number.isNaN(ev.endMs));
 
-  const activeOrUpcoming = candidates
-    .filter(ev => nowMs <= ev.endMs)
-    .map(ev => {
+  const searchHaystack = [
+    item.univ,
+    item.group,
+    item.portal,
+    item.applyPeriod,
+    item.applyNote,
+    item.docTarget,
+    item.docPeriod,
+    item.docMethod,
+    item.docDetail,
+    item.finalOriginalsDeadline,
+    item.markingRule.badge,
+    item.markingRule.text,
+    item.filenameRule.badge,
+    item.filenameRule.text,
+    item.blindRule.badge,
+    item.blindRule.text,
+    item.commonDocs.appForm,
+    item.commonDocs.completionForm,
+    item.commonDocs.transcriptRule,
+    item.commonDocs.studyPlan,
+    item.commonDocs.englishTest
+  ]
+    .join(' ')
+    .toLowerCase();
+
+  return {
+    item,
+    tierIndex,
+    parsedEvents,
+    applyLines: parseScheduleLines(item.applyPeriod),
+    docLines: parseScheduleLines(item.docPeriod),
+    finalLines: parseScheduleLines(item.finalOriginalsDeadline),
+    portalCls: getPortalClass(item.portal),
+    shortPortal: getShortPortal(item.portal),
+    searchHaystack
+  };
+});
+
+const STATIC_FILTER_CHIPS = [
+  { key: 'ALL', label: '전체', count: RECRUIT_GUIDES_2027.length, isAlert: false },
+  {
+    key: 'MARKING',
+    label: '★ 여백·상하단 기재',
+    count: RECRUIT_GUIDES_2027.filter(x => x.markingRule.level !== 'none').length,
+    isAlert: true
+  },
+  {
+    key: 'FILENAME',
+    label: '파일명 지정',
+    count: RECRUIT_GUIDES_2027.filter(x => x.filenameRule.level === 'strict').length,
+    isAlert: true
+  },
+  {
+    key: 'BLIND',
+    label: '블라인드·가림 주의',
+    count: RECRUIT_GUIDES_2027.filter(x => x.blindRule.level !== 'none').length,
+    isAlert: false
+  },
+  {
+    key: 'DOC_ALL',
+    label: '지원자 전원 제출',
+    count: RECRUIT_GUIDES_2027.filter(x => x.docTimingCategory === 'all').length,
+    isAlert: false
+  },
+  {
+    key: 'DOC_STAGE1',
+    label: '1단계·대상자만',
+    count: RECRUIT_GUIDES_2027.filter(x => x.docTimingCategory === 'stage1').length,
+    isAlert: false
+  },
+  {
+    key: 'MAIL',
+    label: '등기우편·방문 포함',
+    count: RECRUIT_GUIDES_2027.filter(x => x.docMethodCategory === 'mail' || x.docMethodCategory === 'mixed').length,
+    isAlert: false
+  },
+  {
+    key: 'JINHAK',
+    label: '진학어플라이',
+    count: RECRUIT_GUIDES_2027.filter(x => x.portal.includes('진학')).length,
+    isAlert: false
+  },
+  {
+    key: 'UWAY',
+    label: '유웨이어플라이',
+    count: RECRUIT_GUIDES_2027.filter(x => x.portal.includes('유웨이')).length,
+    isAlert: false
+  }
+];
+
+function evaluateScheduleEvents(parsedEvents, filterType, nowMs) {
+  const activeOrUpcoming = [];
+  for (const ev of parsedEvents) {
+    if (filterType && ev.type !== filterType) continue;
+    if (nowMs <= ev.endMs) {
       const isOngoing = ev.startMs <= nowMs;
-      const targetMs = isOngoing ? ev.endMs : ev.startMs;
-      return {
-        ...ev,
+      activeOrUpcoming.push({
+        type: ev.type,
+        label: ev.label,
         isOngoing,
-        targetMs
-      };
-    });
+        targetMs: isOngoing ? ev.endMs : ev.startMs
+      });
+    }
+  }
 
   if (activeOrUpcoming.length === 0) {
-    const latestEndMs = candidates.reduce((acc, ev) => Math.max(acc, ev.endMs), 0);
     const endedLabel =
       filterType === 'apply'
         ? '원서접수 마감'
@@ -772,7 +883,6 @@ function evaluateScheduleEvents(events, filterType, nowMs) {
     return {
       state: 'ended',
       targetMs: Number.MAX_SAFE_INTEGER,
-      latestEndMs,
       toneClass: 'tone-ended',
       badgeText: endedLabel,
       shortText: shortEnded
@@ -811,7 +921,6 @@ function evaluateScheduleEvents(events, filterType, nowMs) {
     return {
       state: 'ongoing',
       targetMs: best.targetMs,
-      event: best,
       toneClass,
       badgeText: `${best.label} 진행중 · ${dayPart} (${dtStr})`,
       shortText
@@ -831,7 +940,6 @@ function evaluateScheduleEvents(events, filterType, nowMs) {
   return {
     state: 'upcoming',
     targetMs: best.targetMs,
-    event: best,
     toneClass,
     badgeText: `${best.label} ${dayPart} (${dtStr})`,
     shortText
@@ -859,6 +967,7 @@ export default {
       meta: RECRUIT_GUIDE_META,
       criticalAlerts: CRITICAL_ALERTS_SUMMARY,
       guides: RECRUIT_GUIDES_2027,
+      filterChips: STATIC_FILTER_CHIPS,
       alertsCollapsed: true,
       searchQuery: '',
       activeFilter: 'ALL',
@@ -867,41 +976,41 @@ export default {
       expandedIds: {},
       nowMs: Date.now(),
       _clockTimer: null,
-      _visibilityHandler: null
+      _syncNowHandler: null
     };
   },
   mounted() {
-    this._clockTimer = setInterval(() => {
-      this.nowMs = Date.now();
-    }, 30000);
-    this._visibilityHandler = () => {
-      if (!document.hidden) {
-        this.nowMs = Date.now();
+    this._syncNowHandler = () => {
+      if (document.hidden) return;
+      const now = Date.now();
+      if (Math.floor(now / 60000) !== Math.floor(this.nowMs / 60000)) {
+        this.nowMs = now;
       }
     };
-    document.addEventListener('visibilitychange', this._visibilityHandler);
-    window.addEventListener('focus', this._visibilityHandler);
+    this._clockTimer = setInterval(this._syncNowHandler, 30000);
+    document.addEventListener('visibilitychange', this._syncNowHandler);
+    window.addEventListener('focus', this._syncNowHandler);
   },
   beforeUnmount() {
     if (this._clockTimer) {
       clearInterval(this._clockTimer);
       this._clockTimer = null;
     }
-    if (this._visibilityHandler) {
-      document.removeEventListener('visibilitychange', this._visibilityHandler);
-      window.removeEventListener('focus', this._visibilityHandler);
-      this._visibilityHandler = null;
+    if (this._syncNowHandler) {
+      document.removeEventListener('visibilitychange', this._syncNowHandler);
+      window.removeEventListener('focus', this._syncNowHandler);
+      this._syncNowHandler = null;
     }
   },
   computed: {
     formattedNow() {
-      const d = new Date(this.nowMs);
-      const yyyy = d.getFullYear();
-      const mm = String(d.getMonth() + 1).padStart(2, '0');
-      const dd = String(d.getDate()).padStart(2, '0');
-      const day = WEEKDAYS_KO[d.getDay()];
-      const hh = String(d.getHours()).padStart(2, '0');
-      const min = String(d.getMinutes()).padStart(2, '0');
+      const d = toKstDate(this.nowMs);
+      const yyyy = d.getUTCFullYear();
+      const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+      const dd = String(d.getUTCDate()).padStart(2, '0');
+      const day = WEEKDAYS_KO[d.getUTCDay()];
+      const hh = String(d.getUTCHours()).padStart(2, '0');
+      const min = String(d.getUTCMinutes()).padStart(2, '0');
       return `${yyyy}. ${mm}. ${dd}.(${day}) ${hh}:${min}`;
     },
     sortOptions() {
@@ -924,131 +1033,49 @@ export default {
       }
       return '대학 라인순 (기본 편제 순서)';
     },
-    filterChips() {
-      const g = this.guides;
-      return [
-        { key: 'ALL', label: '전체', count: g.length, isAlert: false },
-        {
-          key: 'MARKING',
-          label: '★ 여백·상하단 기재',
-          count: g.filter(x => x.markingRule.level !== 'none').length,
-          isAlert: true
-        },
-        {
-          key: 'FILENAME',
-          label: '파일명 지정',
-          count: g.filter(x => x.filenameRule.level === 'strict').length,
-          isAlert: true
-        },
-        {
-          key: 'BLIND',
-          label: '블라인드·가림 주의',
-          count: g.filter(x => x.blindRule.level !== 'none').length,
-          isAlert: false
-        },
-        {
-          key: 'DOC_ALL',
-          label: '지원자 전원 제출',
-          count: g.filter(x => x.docTimingCategory === 'all').length,
-          isAlert: false
-        },
-        {
-          key: 'DOC_STAGE1',
-          label: '1단계·대상자만',
-          count: g.filter(x => x.docTimingCategory === 'stage1').length,
-          isAlert: false
-        },
-        {
-          key: 'MAIL',
-          label: '등기우편·방문 포함',
-          count: g.filter(x => x.docMethodCategory === 'mail' || x.docMethodCategory === 'mixed').length,
-          isAlert: false
-        },
-        {
-          key: 'JINHAK',
-          label: '진학어플라이',
-          count: g.filter(x => x.portal.includes('진학')).length,
-          isAlert: false
-        },
-        {
-          key: 'UWAY',
-          label: '유웨이어플라이',
-          count: g.filter(x => x.portal.includes('유웨이')).length,
-          isAlert: false
-        }
-      ];
-    },
     filteredGuides() {
-      let list = this.guides;
+      let list = PARSED_GUIDES;
 
       if (this.activeFilter === 'MARKING') {
-        list = list.filter(x => x.markingRule.level !== 'none');
+        list = list.filter(x => x.item.markingRule.level !== 'none');
       } else if (this.activeFilter === 'FILENAME') {
-        list = list.filter(x => x.filenameRule.level === 'strict');
+        list = list.filter(x => x.item.filenameRule.level === 'strict');
       } else if (this.activeFilter === 'BLIND') {
-        list = list.filter(x => x.blindRule.level !== 'none');
+        list = list.filter(x => x.item.blindRule.level !== 'none');
       } else if (this.activeFilter === 'DOC_ALL') {
-        list = list.filter(x => x.docTimingCategory === 'all');
+        list = list.filter(x => x.item.docTimingCategory === 'all');
       } else if (this.activeFilter === 'DOC_STAGE1') {
-        list = list.filter(x => x.docTimingCategory === 'stage1');
+        list = list.filter(x => x.item.docTimingCategory === 'stage1');
       } else if (this.activeFilter === 'MAIL') {
-        list = list.filter(x => x.docMethodCategory === 'mail' || x.docMethodCategory === 'mixed');
+        list = list.filter(x => x.item.docMethodCategory === 'mail' || x.item.docMethodCategory === 'mixed');
       } else if (this.activeFilter === 'JINHAK') {
-        list = list.filter(x => x.portal.includes('진학'));
+        list = list.filter(x => x.item.portal.includes('진학'));
       } else if (this.activeFilter === 'UWAY') {
-        list = list.filter(x => x.portal.includes('유웨이'));
+        list = list.filter(x => x.item.portal.includes('유웨이'));
       }
 
       const q = (this.searchQuery || '').trim().toLowerCase();
       if (!q) return list;
 
-      return list.filter(x => {
-        const hay = [
-          x.univ,
-          x.group,
-          x.portal,
-          x.applyPeriod,
-          x.applyNote,
-          x.docTarget,
-          x.docPeriod,
-          x.docMethod,
-          x.docDetail,
-          x.finalOriginalsDeadline,
-          x.markingRule.badge,
-          x.markingRule.text,
-          x.filenameRule.badge,
-          x.filenameRule.text,
-          x.blindRule.badge,
-          x.blindRule.text,
-          x.commonDocs.appForm,
-          x.commonDocs.completionForm,
-          x.commonDocs.transcriptRule,
-          x.commonDocs.studyPlan,
-          x.commonDocs.englishTest
-        ]
-          .join(' ')
-          .toLowerCase();
-        return hay.includes(q);
-      });
+      return list.filter(x => x.searchHaystack.includes(q));
     },
     sortedAndFilteredGuides() {
       const nowMs = this.nowMs;
       const mode = this.sortMode;
       const primaryFilterType = mode === 'apply' ? 'apply' : mode === 'doc' ? 'doc' : null;
 
-      const enriched = this.filteredGuides.map((item, idx) => {
-        const tierIndex = this.guides.indexOf(item);
-        return {
-          item,
-          tierIndex: tierIndex >= 0 ? tierIndex : idx,
-          primary: evaluateScheduleEvents(item.scheduleEvents, primaryFilterType, nowMs),
-          applyState: evaluateScheduleEvents(item.scheduleEvents, 'apply', nowMs),
-          docState: evaluateScheduleEvents(item.scheduleEvents, 'doc', nowMs),
-          applyLines: parseScheduleLines(item.applyPeriod),
-          docLines: parseScheduleLines(item.docPeriod),
-          finalLines: parseScheduleLines(item.finalOriginalsDeadline)
-        };
-      });
+      const enriched = this.filteredGuides.map(entry => ({
+        item: entry.item,
+        tierIndex: entry.tierIndex,
+        portalCls: entry.portalCls,
+        shortPortal: entry.shortPortal,
+        primary: evaluateScheduleEvents(entry.parsedEvents, primaryFilterType, nowMs),
+        applyState: evaluateScheduleEvents(entry.parsedEvents, 'apply', nowMs),
+        docState: evaluateScheduleEvents(entry.parsedEvents, 'doc', nowMs),
+        applyLines: entry.applyLines,
+        docLines: entry.docLines,
+        finalLines: entry.finalLines
+      }));
 
       if (mode === 'tier') {
         return enriched;
@@ -1075,7 +1102,7 @@ export default {
           {
             key: 'tier-all',
             showHeader: false,
-            themeClass: 'group-neutral',
+            themeClass: '',
             dateLabel: '',
             relLabel: '',
             univSummary: '',
@@ -1100,12 +1127,12 @@ export default {
           dateLabel = '일정 마감';
           relLabel = '종료';
         } else {
-          const d = new Date(row.primary.targetMs);
-          const yyyy = d.getFullYear();
-          const mm = String(d.getMonth() + 1).padStart(2, '0');
-          const dd = String(d.getDate()).padStart(2, '0');
+          const d = toKstDate(row.primary.targetMs);
+          const yyyy = d.getUTCFullYear();
+          const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+          const dd = String(d.getUTCDate()).padStart(2, '0');
           key = `${yyyy}-${mm}-${dd}`;
-          dateLabel = `${d.getMonth() + 1}. ${d.getDate()}.(${WEEKDAYS_KO[d.getDay()]})`;
+          dateLabel = `${d.getUTCMonth() + 1}. ${d.getUTCDate()}.(${WEEKDAYS_KO[d.getUTCDay()]})`;
 
           const days = calendarDaysDiff(nowMs, row.primary.targetMs);
           if (days <= 0) relLabel = '오늘';
@@ -1143,17 +1170,6 @@ export default {
     }
   },
   methods: {
-    portalClass(portal) {
-      if (portal.includes('진학')) return 'is-jinhak';
-      if (portal.includes('유웨이')) return 'is-uway';
-      return 'is-agency';
-    },
-    shortenPortal(portal) {
-      const p = String(portal || '');
-      if (p.includes('진학')) return '진학';
-      if (p.includes('유웨이')) return '유웨이';
-      return p;
-    },
     applyAlertFilter(blockId) {
       if (blockId === 'marking') this.activeFilter = 'MARKING';
       else if (blockId === 'filename') this.activeFilter = 'FILENAME';
