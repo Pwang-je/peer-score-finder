@@ -175,6 +175,8 @@
   padding: 12px 14px;
   border: 1px solid #e2e8f0;
   background: #f8fafc;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .alert-summary-box.tone-critical {
@@ -207,6 +209,7 @@
   font-weight: 800;
   color: #0f172a;
   word-break: keep-all;
+  min-width: 0;
 }
 
 .alert-summary-box.tone-critical .alert-box-title {
@@ -242,6 +245,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 
 .alert-box-list li {
@@ -249,6 +253,7 @@
   line-height: 1.45;
   color: #334155;
   word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 .alert-box-list li strong {
