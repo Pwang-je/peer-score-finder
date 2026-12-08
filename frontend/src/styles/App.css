@@ -2766,6 +2766,10 @@
     margin-bottom: 12px;
   }
 
+  .main-mode-nav > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
   .mode-nav-btn {
     padding: 10px 8px;
     font-size: 13px;

@@ -1658,14 +1658,29 @@ def clean_major_name(s: str) -> str:
     return normalize_major_core(s)
 
 
-def is_major_matched(target_major: str, past_major: str) -> bool:
+SKKU_RENAMED_MAJOR_GROUPS = (
+    {"전자전기정보공학부", "전자전기공학부"},
+    {"컴퓨터공학과", "소프트웨어학과"},
+)
+
+
+def is_major_matched(target_major: str, past_major: str, univ: str = "") -> bool:
     """recruit_quota 학과와 peer_data 과거 학과 간의 동일 전공 매칭 판정"""
     if not target_major or not past_major:
         return False
 
+    t_str = str(target_major).strip()
+    p_str = str(past_major).strip()
+
+    # 성균관대학교 개편 학과명 동치 매칭 (타 대학 컴퓨터공학/소프트웨어 분리 학과 오매칭 방지 위해 성균관대 한정)
+    if univ and "성균관" in univ:
+        for grp in SKKU_RENAMED_MAJOR_GROUPS:
+            if t_str in grp and p_str in grp:
+                return True
+
     # 1. 원본 특수기호/공백만 제거한 단순 비교
-    t_raw = re.sub(r'[*()\[\]·•ㆍ/,\-_~\s]', '', str(target_major).strip())
-    p_raw = re.sub(r'[*()\[\]·•ㆍ/,\-_~\s]', '', str(past_major).strip())
+    t_raw = re.sub(r'[*()\[\]·•ㆍ/,\-_~\s]', '', t_str)
+    p_raw = re.sub(r'[*()\[\]·•ㆍ/,\-_~\s]', '', p_str)
     if t_raw and t_raw == p_raw:
         return True
 
@@ -1894,8 +1909,8 @@ def get_quota_departments(univ: str = "가천대학교"):
             p_eng = p[5] if isinstance(p, tuple) else p["eng_score"]
             p_math = p[6] if isinstance(p, tuple) else p["math_score"]
 
-            direct_match = is_major_matched(d_major, p_major)
-            sub_match = bool(d_sub_group and not direct_match and is_major_matched(d_sub_group, p_major))
+            direct_match = is_major_matched(d_major, p_major, univ=d_univ)
+            sub_match = bool(d_sub_group and not direct_match and is_major_matched(d_sub_group, p_major, univ=d_univ))
             if direct_match or sub_match:
                 matched_past_indices.add(idx_p)
                 key = (p_year, p_name)
@@ -1968,7 +1983,7 @@ def get_quota_departments(univ: str = "가천대학교"):
                 p_eng = p[5] if isinstance(p, tuple) else p["eng_score"]
                 p_math = p[6] if isinstance(p, tuple) else p["math_score"]
 
-                if is_major_matched(d_college, p_major):
+                if is_major_matched(d_college, p_major, univ=d_univ):
                     matched_past_indices.add(idx_p)
                     key = (p_year, p_name)
                     if key not in seen_col_past:
@@ -2327,7 +2342,7 @@ def get_unmatched_diagnosis(univ: str = "이화여자대학교"):
         p_dept = p[2] if isinstance(p, tuple) else p["department"]
         p_major = p[3] if isinstance(p, tuple) else p["major"]
 
-        matched = any(is_major_matched(qm, p_major) for qm in quota_majors)
+        matched = any(is_major_matched(qm, p_major, univ=univ) for qm in quota_majors)
         if matched:
             matched_count += 1
         else:

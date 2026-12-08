@@ -26,6 +26,12 @@
       >
         합격·전형결과 현황판
       </button>
+      <button
+        @click="currentMainView = 'docs_guide'"
+        :class="['mode-nav-btn', { active: currentMainView === 'docs_guide' }]"
+      >
+        접수·서류 가이드
+      </button>
     </div>
 
     <!-- 화면 A: 신규 원서 지원 현황 및 전략 관리 컴포넌트 -->
@@ -43,6 +49,9 @@
       v-else-if="currentMainView === 'results_board'"
       @select-student="openStudentStrategy"
     />
+
+    <!-- 화면 E: 2027 편입학 대학별 원서접수 · 제출서류 가이드 컴포넌트 -->
+    <ApplicationDocsGuide v-else-if="currentMainView === 'docs_guide'" />
 
     <!-- 화면 B: 기존 Peer Analyzer 성적 및 지원 가능 대학 분석 대시보드 -->
     <template v-else>
@@ -914,6 +923,7 @@ import {Chart, registerables} from 'chart.js';
 import ApplicationStrategy from "./components/ApplicationStrategy.vue";
 import PastExamScoreInput from "./components/PastExamScoreInput.vue";
 import AdmissionResultsBoard from "./components/AdmissionResultsBoard.vue";
+import ApplicationDocsGuide from "./components/ApplicationDocsGuide.vue";
 import { ref } from 'vue'
 import {
   FileSpreadsheet,
@@ -1026,6 +1036,7 @@ export default {
     ApplicationStrategy,
     PastExamScoreInput,
     AdmissionResultsBoard,
+    ApplicationDocsGuide,
     FileSpreadsheet,
     FileText,
     AlertTriangle,
@@ -1259,7 +1270,7 @@ export default {
       if (view === 'strategy_student') {
         this.strategyTargetTab = 'student';
         this.currentMainView = 'strategy';
-      } else if (['analysis', 'strategy', 'past_exam', 'results_board'].includes(view)) {
+      } else if (['analysis', 'strategy', 'past_exam', 'results_board', 'docs_guide'].includes(view)) {
         this.currentMainView = view;
       }
     }

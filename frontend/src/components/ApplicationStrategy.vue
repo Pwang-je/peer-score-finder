@@ -6276,6 +6276,11 @@ function getPlacementRank(univ, major, dept = '', applyType = '일반') {
     if (uBase && uBase !== uClean) uCandidates.push(uBase)
   }
 
+  const normCandidates = [mNorm]
+  if (uClean === '성균관' && mNorm === '컴퓨터공학') {
+    normCandidates.push('소프트웨어')
+  }
+
   for (const uk of uCandidates) {
     // 1. 정확 일치
     if (dClean && exactMap.has(`${uk}|${dClean}|${tClean}|${mRaw}`)) {
@@ -6286,12 +6291,13 @@ function getPlacementRank(univ, major, dept = '', applyType = '일반') {
     }
 
     // 2. 정규화(학부/학과/괄호/기호 제거) 일치
-    if (mNorm) {
-      if (dClean && normMap.has(`${uk}|${dClean}|${tClean}|${mNorm}`)) {
-        return normMap.get(`${uk}|${dClean}|${tClean}|${mNorm}`)
+    for (const nc of normCandidates) {
+      if (!nc) continue
+      if (dClean && normMap.has(`${uk}|${dClean}|${tClean}|${nc}`)) {
+        return normMap.get(`${uk}|${dClean}|${tClean}|${nc}`)
       }
-      if (normMap.has(`${uk}||${tClean}|${mNorm}`)) {
-        return normMap.get(`${uk}||${tClean}|${mNorm}`)
+      if (normMap.has(`${uk}||${tClean}|${nc}`)) {
+        return normMap.get(`${uk}||${tClean}|${nc}`)
       }
 
       // 3. 동일 대학·계열·전형구분 내 부분 일치 (예체능 등은 인문/자연 폴백)
@@ -6306,7 +6312,7 @@ function getPlacementRank(univ, major, dept = '', applyType = '일반') {
 
       for (const bucket of buckets) {
         const hit = bucket.find(
-          b => b.mNorm && b.mNorm.length >= 2 && (b.mNorm.includes(mNorm) || mNorm.includes(b.mNorm))
+          b => b.mNorm && b.mNorm.length >= 2 && (b.mNorm.includes(nc) || nc.includes(b.mNorm))
         )
         if (hit) return hit.item
       }
