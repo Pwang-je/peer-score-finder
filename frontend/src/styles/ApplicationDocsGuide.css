@@ -29,9 +29,37 @@
 .docs-title-row {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 6px;
+}
+
+.docs-title-left {
+  display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  margin-bottom: 6px;
+  min-width: 0;
+}
+
+.docs-clock-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 9999px;
+  white-space: nowrap;
+}
+
+.docs-clock-pill strong {
+  color: #0f172a;
+  font-weight: 800;
 }
 
 .docs-title {
@@ -352,6 +380,59 @@
   border-color: #94a3b8;
 }
 
+.sort-bar-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+.sort-label-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+  white-space: nowrap;
+}
+
+.sort-pills-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sort-pill {
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.sort-pill:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.sort-pill.active {
+  background: #1e293b;
+  border-color: #1e293b;
+  color: #ffffff;
+  font-weight: 700;
+}
+
 .filter-chips-row {
   display: flex;
   flex-wrap: wrap;
@@ -414,8 +495,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
   font-size: 12px;
   color: #64748b;
+}
+
+.status-sort-note {
+  color: #475569;
+  word-break: keep-all;
 }
 
 .status-hint {
@@ -455,6 +543,10 @@
 
 .doc-univ-card.has-critical-marking {
   border-color: #fca5a5;
+}
+
+.doc-univ-card.is-all-ended {
+  opacity: 0.78;
 }
 
 .univ-card-header {
@@ -535,6 +627,61 @@
   white-space: nowrap;
 }
 
+/* 다가오는 일정 타임라인 배지 */
+.timeline-status-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+
+.timeline-status-pill.is-compact {
+  font-size: 10.5px;
+  padding: 2px 7px;
+  white-space: normal;
+  line-height: 1.3;
+  border-radius: 6px;
+}
+
+.timeline-status-pill.tone-urgent,
+.box-state-tag.tone-urgent {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
+}
+
+.timeline-status-pill.tone-soon,
+.box-state-tag.tone-soon {
+  background: #fffbeb;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
+.timeline-status-pill.tone-ongoing,
+.box-state-tag.tone-ongoing {
+  background: #f0fdfa;
+  color: #0f766e;
+  border: 1px solid #99f6e4;
+}
+
+.timeline-status-pill.tone-upcoming,
+.box-state-tag.tone-upcoming {
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+
+.timeline-status-pill.tone-ended,
+.box-state-tag.tone-ended {
+  background: #f1f5f9;
+  color: #64748b;
+  border: 1px solid #e2e8f0;
+}
+
 .univ-badges-wrap {
   display: flex;
   align-items: center;
@@ -593,6 +740,24 @@
   min-width: 0;
 }
 
+.core-box.is-ended-box {
+  background: #fafbfc;
+}
+
+.core-box.is-ended-box .core-main-value {
+  color: #64748b;
+  text-decoration: line-through;
+  text-decoration-color: #cbd5e1;
+}
+
+.core-box-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .core-box-label {
   display: flex;
   align-items: center;
@@ -601,6 +766,16 @@
   font-weight: 800;
   color: #475569;
   letter-spacing: -0.01em;
+}
+
+.box-state-tag {
+  display: inline-flex;
+  align-items: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 5px;
+  white-space: nowrap;
 }
 
 .core-main-value {
@@ -841,13 +1016,23 @@
   background: #fffafa;
 }
 
+.docs-compare-table tbody tr.row-ended td {
+  opacity: 0.72;
+}
+
+.docs-compare-table td.is-ended-cell .t-main {
+  color: #64748b;
+  text-decoration: line-through;
+  text-decoration-color: #cbd5e1;
+}
+
 .docs-compare-table .sticky-col {
   position: sticky;
   left: 0;
   z-index: 2;
   background: #ffffff;
   border-right: 1px solid #e2e8f0;
-  min-width: 155px;
+  min-width: 175px;
 }
 
 .docs-compare-table thead th.sticky-col {
@@ -871,6 +1056,14 @@
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+}
+
+.t-timeline-wrap {
+  margin-top: 5px;
+}
+
+.t-cell-state {
+  margin-bottom: 4px;
 }
 
 .t-main {
@@ -971,6 +1164,11 @@
   .controls-right-actions {
     width: 100%;
     justify-content: space-between;
+  }
+
+  .timeline-status-pill {
+    white-space: normal;
+    line-height: 1.3;
   }
 
   .univ-card-header {
