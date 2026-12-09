@@ -2000,20 +2000,21 @@
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
-  border: 1px solid #cbd5e1;
-  background: #e0f2fe;
-  color: #0c4a6e;
+  border: 1px solid #a3e635;
+  background: #d9f99d;
+  color: #1a2e05;
   cursor: default;
-  transition: filter 0.12s ease, box-shadow 0.12s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
 }
 
 .wdc-event-bar.is-clickable {
   cursor: pointer;
 }
 
-.wdc-event-bar.is-clickable:hover {
-  filter: brightness(0.96);
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+.wdc-event-bar:not(.is-ended):hover {
+  background: #bef264;
+  border-color: #65a30d;
+  color: #1a2e05;
 }
 
 .wdc-event-bar.cont-left {
@@ -2028,54 +2029,16 @@
   margin-right: 0;
 }
 
-/* 대학군별 다양한 캘린더 컬러 팔레트 (높은 가독성 파스텔 톤) */
-.wdc-event-bar.tone-blue {
-  background: #dbeafe;
-  border-color: #93c5fd;
-  color: #1e3a8a;
-}
-
-.wdc-event-bar.tone-violet {
-  background: #ede9fe;
-  border-color: #c4b5fd;
-  color: #4c1d95;
-}
-
-.wdc-event-bar.tone-amber {
-  background: #fef3c7;
-  border-color: #fcd34d;
-  color: #78350f;
-}
-
-.wdc-event-bar.tone-teal {
-  background: #ccfbf1;
-  border-color: #5eead4;
-  color: #115e59;
-}
-
-.wdc-event-bar.tone-sky {
-  background: #e0f2fe;
-  border-color: #7dd3fc;
-  color: #0c4a6e;
-}
-
-.wdc-event-bar.tone-rose {
-  background: #ffe4e6;
-  border-color: #fda4af;
-  color: #881337;
-}
-
-.wdc-event-bar.tone-peach {
-  background: #ffedd5;
-  border-color: #fdba74;
-  color: #7c2d12;
-}
-
 /* 마감 지난 일정은 차분한 슬레이트 그레이로 톤 다운 */
 .wdc-event-bar.is-ended {
   background: #f1f5f9;
   border-color: #cbd5e1;
   color: #64748b;
+}
+
+.wdc-event-bar.is-ended.is-clickable:hover {
+  background: #e2e8f0;
+  border-color: #94a3b8;
 }
 
 .wdc-applied-chip {
