@@ -472,6 +472,12 @@
   color: #334155;
 }
 
+.filter-chip.is-focus:not(.active) {
+  background: #f0fdfa;
+  border-color: #99f6e4;
+  color: #0f766e;
+}
+
 .filter-chip.active {
   background: #334155;
   border-color: #334155;
@@ -728,6 +734,18 @@
   border: 1px solid #cbd5e1;
 }
 
+.alert-pill.tone-english-all {
+  background: #f0fdfa;
+  color: #0f766e;
+  border: 1px solid #5eead4;
+}
+
+.alert-pill.tone-english-part {
+  background: #eff6ff;
+  color: #1e40af;
+  border: 1px solid #bfdbfe;
+}
+
 /* 3열 핵심 그리드 */
 .univ-core-grid {
   display: grid;
@@ -961,6 +979,182 @@
   font-weight: 700;
 }
 
+/* 학점은행제(일반 · 학사) · 공인영어 상시 노출 스트립 */
+.credit-bank-strip {
+  padding: 12px 15px;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cb-strip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.cb-strip-title-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cb-icon {
+  color: #334155;
+  flex-shrink: 0;
+}
+
+.cb-strip-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.cb-summary-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  word-break: keep-all;
+}
+
+.cb-summary-pill.is-strict {
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #fca5a5;
+}
+
+.cb-summary-pill.is-alt {
+  background: #fffbeb;
+  color: #92400e;
+  border-color: #fcd34d;
+}
+
+.cb-summary-pill.is-compact {
+  font-size: 10.5px;
+  padding: 1px 6px;
+}
+
+.cb-english-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.cb-english-pill.is-compact {
+  font-size: 10.5px;
+  padding: 1px 6px;
+}
+
+.cb-english-pill.is-eng-all {
+  background: #f0fdfa;
+  color: #0f766e;
+  border: 1px solid #5eead4;
+}
+
+.cb-english-pill.is-eng-part {
+  background: #eff6ff;
+  color: #1e40af;
+  border: 1px solid #bfdbfe;
+}
+
+.cb-english-pill.is-eng-opt {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+.cb-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+}
+
+.cb-col {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cb-track-tag {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+.cb-track-tag.is-gen {
+  background: #f1f5f9;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+}
+
+.cb-track-tag.is-bac {
+  background: #f8fafc;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+
+.cb-track-text {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #1e293b;
+  word-break: keep-all;
+}
+
+.cb-english-line {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 10px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.cb-eng-label {
+  flex-shrink: 0;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #f0fdfa;
+  color: #0f766e;
+  border: 1px solid #99f6e4;
+}
+
+.cb-eng-text {
+  color: #1e293b;
+  word-break: keep-all;
+}
+
 /* 카드 하단 공통서류 토글 & 서랍 */
 .univ-card-footer {
   padding: 8px 14px;
@@ -1038,7 +1232,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  min-width: 1094px;
+  min-width: 1188px;
 }
 
 .docs-table-head-card {
@@ -1378,6 +1572,82 @@
   margin-bottom: 6px;
 }
 
+.t-cb-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.t-cb-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.t-cb-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.t-cb-tag {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 4px;
+  margin-top: 1px;
+}
+
+.t-cb-tag.is-gen {
+  background: #f1f5f9;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+}
+
+.t-cb-tag.is-bac {
+  background: #f8fafc;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+.t-cb-tag.is-eng {
+  background: #f0fdfa;
+  color: #0f766e;
+  border: 1px solid #99f6e4;
+}
+
+.t-cb-val {
+  color: #1e293b;
+  word-break: keep-all;
+}
+
+.t-orig-compact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 6px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed #e2e8f0;
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.t-orig-label {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #475569;
+}
+
+.t-orig-val {
+  color: #1e293b;
+  font-weight: 600;
+  word-break: keep-all;
+}
+
 .t-rule-pills {
   display: flex;
   flex-wrap: wrap;
@@ -1437,6 +1707,10 @@
   }
 
   .univ-core-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cb-grid {
     grid-template-columns: 1fr;
   }
 

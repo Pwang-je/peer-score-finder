@@ -5,8 +5,8 @@
       <div class="docs-header-main">
         <div class="docs-title-row">
           <div class="docs-title-left">
-            <h2 class="docs-title">2027학년도 대학별 원서접수 · 제출서류 가이드</h2>
-            <span class="docs-count-badge">29개교 요강 검증 (숭실대 포함)</span>
+            <h2 class="docs-title">2027학년도 대학별 원서접수 · 학점은행제 · 공인영어 가이드</h2>
+            <span class="docs-count-badge">29개교 일반·학사 요강 검증</span>
           </div>
           <div class="docs-clock-pill" title="현재 접속한 컴퓨터의 날짜·시간을 기준으로 마감일이 빠른 순으로 정렬됩니다">
             <Clock :size="13" :stroke-width="2.1" />
@@ -14,18 +14,18 @@
           </div>
         </div>
         <p class="docs-subtitle">
-          컴퓨터 날짜를 기준으로 아직 끝나지 않은 원서접수·서류제출 일정이 마감 순서대로 위에서 아래로 자동 정렬됩니다.
+          일반·학사편입 기준으로 다가오는 일정순 정렬 · 학점은행제(일반/학사) 제출서류 및 공인영어 반영 대학을 한눈에 확인합니다.
         </p>
         <p class="docs-excluded-note">{{ meta.excludedNote }}</p>
       </div>
     </section>
 
-    <!-- 2. 3대 핵심 실수 방지 요약 배너 (접기/펼치기) -->
+    <!-- 2. 필수 체크 TOP 3 배너 (접기/펼치기) -->
     <section class="alerts-banner-card">
       <div class="alerts-banner-header" @click="alertsCollapsed = !alertsCollapsed">
         <div class="alerts-header-left">
           <AlertTriangle :size="16" :stroke-width="2.1" class="alerts-header-icon" />
-          <span class="alerts-header-title">서류 제출 전 필수 체크 TOP 3 (우측 상·하단 기재 · 파일명 지정 · 블라인드 주의)</span>
+          <span class="alerts-header-title">서류 제출 · 학점은행제 필수 체크 TOP 3 (여백 기재 · 파일명 지정 · 학은제 주의)</span>
         </div>
         <button
           type="button"
@@ -54,7 +54,7 @@
               class="alert-filter-link"
               @click="applyAlertFilter(block.id)"
             >
-              해당 대학만 보기
+              {{ block.id === 'credit_bank_tips' ? '주의 대학 보기' : '해당 대학만 보기' }}
             </button>
           </div>
           <ul class="alert-box-list">
@@ -76,7 +76,7 @@
             v-model.trim="searchQuery"
             type="text"
             class="docs-search-input"
-            placeholder="대학명, 접수처(진학/유웨이), 우측 상단, 수험번호, 우편, 백분위 등 검색..."
+            placeholder="대학명, 학점은행제(서약서·80학점·성적증명서만·불가), 공인영어, 우측 상단, 파일명 검색..."
           />
           <button
             v-if="searchQuery"
@@ -154,7 +154,7 @@
           v-for="chip in filterChips"
           :key="chip.key"
           type="button"
-          :class="['filter-chip', { active: activeFilter === chip.key, 'is-alert': chip.isAlert }]"
+          :class="['filter-chip', { active: activeFilter === chip.key, 'is-alert': chip.isAlert, 'is-focus': chip.isFocus }]"
           @click="activeFilter = chip.key"
         >
           <span>{{ chip.label }}</span>
@@ -206,6 +206,12 @@
 
           <div class="univ-badges-wrap">
             <span
+              v-if="row.item.englishTrack.status === 'required_all' || row.item.englishTrack.status === 'required_partial'"
+              :class="['alert-pill', row.item.englishTrack.status === 'required_all' ? 'tone-english-all' : 'tone-english-part']"
+            >
+              {{ row.item.englishTrack.badge }}
+            </span>
+            <span
               v-if="row.item.markingRule.level !== 'none'"
               :class="['alert-pill', row.item.markingRule.level === 'critical' ? 'tone-critical' : 'tone-warning']"
             >
@@ -232,7 +238,7 @@
           </div>
         </div>
 
-        <!-- 3열 핵심 정보 그리드 (서류제출순일 때 서류제출 박스 우선 배치) -->
+        <!-- 3열 핵심 정보 그리드 -->
         <div :class="['univ-core-grid', { 'is-doc-first': sortMode === 'doc' }]">
           <!-- 원서접수 기간 -->
           <div :class="['core-box', 'core-box-apply', { 'is-ended-box': row.applyState.state === 'ended' }]">
@@ -325,6 +331,57 @@
           </div>
         </div>
 
+        <!-- 학점은행제(일반 · 학사) & 공인영어 상시 노출 스트립 -->
+        <div class="credit-bank-strip">
+          <div class="cb-strip-head">
+            <div class="cb-strip-title-wrap">
+              <GraduationCap :size="14" :stroke-width="2" class="cb-icon" />
+              <span class="cb-strip-title">학점은행제 제출서류 (일반 · 학사)</span>
+              <span
+                :class="[
+                  'cb-summary-pill',
+                  {
+                    'is-strict': row.item.creditBankDocs.tags.includes('degree_only_general'),
+                    'is-alt': row.item.creditBankDocs.tags.includes('pledge_or_alt') || row.item.creditBankDocs.tags.includes('extra_deadline')
+                  }
+                ]"
+              >
+                {{ row.item.creditBankDocs.badge }}
+              </span>
+            </div>
+            <div
+              v-if="row.item.englishTrack.status !== 'none'"
+              :class="[
+                'cb-english-pill',
+                row.item.englishTrack.status === 'required_all'
+                  ? 'is-eng-all'
+                  : row.item.englishTrack.status === 'required_partial'
+                  ? 'is-eng-part'
+                  : 'is-eng-opt'
+              ]"
+            >
+              <Globe :size="12" :stroke-width="2" />
+              <span>{{ row.item.englishTrack.badge }}</span>
+            </div>
+          </div>
+
+          <div class="cb-grid">
+            <div class="cb-col">
+              <span class="cb-track-tag is-gen">일반편입 (전문학사 · 학사과정)</span>
+              <p class="cb-track-text">{{ row.item.creditBankDocs.general }}</p>
+            </div>
+            <div class="cb-col">
+              <span class="cb-track-tag is-bac">학사편입 (학사학위)</span>
+              <p class="cb-track-text">{{ row.item.creditBankDocs.bachelor }}</p>
+            </div>
+          </div>
+
+          <div v-if="row.item.englishTrack.status !== 'none'" class="cb-english-line">
+            <span class="cb-eng-label">공인영어 반영</span>
+            <span class="cb-eng-text">{{ row.item.englishTrack.scope }} · <strong>제출:</strong> {{ row.item.englishTrack.deadline }}</span>
+          </div>
+        </div>
+
         <!-- 공통 필수서류 상세 토글 -->
         <div class="univ-card-footer">
           <button
@@ -333,7 +390,7 @@
             @click="toggleDetail(row.item.id)"
           >
             <FileText :size="13" :stroke-width="2" />
-            <span>공통 필수서류 · 성적/수료확인서 상세</span>
+            <span>정규대 공통서류 · 성적/수료확인서 상세</span>
             <ChevronDown
               :size="14"
               :stroke-width="2"
@@ -361,7 +418,7 @@
               <span class="cd-val">{{ row.item.commonDocs.studyPlan }}</span>
             </div>
             <div class="common-doc-item">
-              <span class="cd-label">공인영어 성적표</span>
+              <span class="cd-label">공인영어 세부</span>
               <span class="cd-val">{{ row.item.commonDocs.englishTest }}</span>
             </div>
           </div>
@@ -377,18 +434,18 @@
           <div class="docs-table-head-card">
             <table class="docs-compare-table">
               <colgroup>
-                <col style="width: 195px;" />
+                <col style="width: 185px;" />
                 <template v-if="sortMode === 'doc'">
-                  <col style="width: 280px;" />
-                  <col style="width: 215px;" />
+                  <col style="width: 235px;" />
+                  <col style="width: 190px;" />
                 </template>
                 <template v-else>
-                  <col style="width: 215px;" />
-                  <col style="width: 280px;" />
+                  <col style="width: 190px;" />
+                  <col style="width: 235px;" />
                 </template>
+                <col style="width: 345px;" />
                 <col style="width: 175px;" />
-                <col style="width: 165px;" />
-                <col style="width: 64px;" />
+                <col style="width: 58px;" />
               </colgroup>
               <thead>
                 <tr>
@@ -401,8 +458,8 @@
                     <th :class="['col-apply', { 'is-primary-sort-th': sortMode === 'apply' }]">원서접수 기간</th>
                     <th class="col-submit">서류제출 대상 · 기간 · 방식</th>
                   </template>
-                  <th class="col-orig">최종등록 원본</th>
-                  <th class="col-rules">기재 · 파일 · 블라인드</th>
+                  <th class="col-cb">학점은행제 (일반 · 학사) / 공인영어</th>
+                  <th class="col-rules">최종원본 · 기재/블라인드</th>
                   <th class="col-action">상세</th>
                 </tr>
               </thead>
@@ -426,18 +483,18 @@
 
             <table class="docs-compare-table">
               <colgroup>
-                <col style="width: 195px;" />
+                <col style="width: 185px;" />
                 <template v-if="sortMode === 'doc'">
-                  <col style="width: 280px;" />
-                  <col style="width: 215px;" />
+                  <col style="width: 235px;" />
+                  <col style="width: 190px;" />
                 </template>
                 <template v-else>
-                  <col style="width: 215px;" />
-                  <col style="width: 280px;" />
+                  <col style="width: 190px;" />
+                  <col style="width: 235px;" />
                 </template>
+                <col style="width: 345px;" />
                 <col style="width: 175px;" />
-                <col style="width: 165px;" />
-                <col style="width: 64px;" />
+                <col style="width: 58px;" />
               </colgroup>
               <tbody>
                 <template v-for="row in group.rows" :key="row.item.id">
@@ -528,17 +585,58 @@
                       </td>
                     </template>
 
-                    <td class="col-orig" :title="row.item.finalOriginalsDeadline">
-                      <div class="t-date-stack">
-                        <div v-for="(line, lIdx) in row.finalLines" :key="lIdx" class="t-date-row">
-                          <span v-if="line.label" class="t-date-tag">{{ line.label }}</span>
-                          <span class="t-date-main is-orig">{{ line.dateText }}</span>
-                          <span v-if="line.note" class="t-date-note">({{ line.note }})</span>
+                    <!-- 학점은행제 (일반 · 학사) / 공인영어 열 -->
+                    <td class="col-cb">
+                      <div class="t-cb-badges">
+                        <span
+                          :class="[
+                            'cb-summary-pill is-compact',
+                            {
+                              'is-strict': row.item.creditBankDocs.tags.includes('degree_only_general'),
+                              'is-alt': row.item.creditBankDocs.tags.includes('pledge_or_alt') || row.item.creditBankDocs.tags.includes('extra_deadline')
+                            }
+                          ]"
+                        >
+                          {{ row.item.creditBankDocs.badge }}
+                        </span>
+                        <span
+                          v-if="row.item.englishTrack.status !== 'none'"
+                          :class="[
+                            'cb-english-pill is-compact',
+                            row.item.englishTrack.status === 'required_all'
+                              ? 'is-eng-all'
+                              : row.item.englishTrack.status === 'required_partial'
+                              ? 'is-eng-part'
+                              : 'is-eng-opt'
+                          ]"
+                        >
+                          {{ row.item.englishTrack.badge }}
+                        </span>
+                      </div>
+                      <div class="t-cb-lines">
+                        <div class="t-cb-row">
+                          <span class="t-cb-tag is-gen">일반</span>
+                          <span class="t-cb-val">{{ row.item.creditBankDocs.general }}</span>
+                        </div>
+                        <div class="t-cb-row">
+                          <span class="t-cb-tag is-bac">학사</span>
+                          <span class="t-cb-val">{{ row.item.creditBankDocs.bachelor }}</span>
+                        </div>
+                        <div v-if="row.item.englishTrack.status === 'required_all' || row.item.englishTrack.status === 'required_partial'" class="t-cb-row">
+                          <span class="t-cb-tag is-eng">영어</span>
+                          <span class="t-cb-val">{{ row.item.englishTrack.scope }}</span>
                         </div>
                       </div>
                     </td>
 
-                    <td class="col-rules">
+                    <!-- 최종등록 원본 + 기재/파일/블라인드 -->
+                    <td class="col-rules" :title="row.item.finalOriginalsDeadline">
+                      <div class="t-orig-compact">
+                        <span class="t-orig-label">최종원본:</span>
+                        <span v-for="(line, lIdx) in row.finalLines" :key="lIdx" class="t-orig-val">
+                          <template v-if="line.label">{{ line.label }} </template>{{ line.dateText }}
+                        </span>
+                      </div>
                       <div class="t-rule-pills">
                         <span
                           v-if="row.item.markingRule.level !== 'none'"
@@ -560,13 +658,6 @@
                           :title="row.item.blindRule.text"
                         >
                           {{ row.item.blindRule.badge }}
-                        </span>
-                        <span
-                          v-if="row.item.markingRule.level === 'none' && row.item.filenameRule.level !== 'strict' && row.item.blindRule.level === 'none'"
-                          class="t-muted"
-                          :title="row.item.filenameRule.text"
-                        >
-                          특이사항 없음 ({{ row.item.filenameRule.badge }})
                         </span>
                       </div>
                     </td>
@@ -592,6 +683,10 @@
                           <div class="tdn-item">
                             <span class="cd-label">서류제출 방법</span>
                             <span class="cd-val">{{ row.item.docDetail }}</span>
+                          </div>
+                          <div v-if="row.item.englishTrack.status !== 'none'" class="tdn-item">
+                            <span class="cd-label">공인영어 반영·기한</span>
+                            <span class="cd-val">{{ row.item.englishTrack.scope }} ({{ row.item.englishTrack.deadline }})</span>
                           </div>
                           <div v-if="row.item.markingRule.level !== 'none'" class="tdn-item">
                             <span class="cd-label">여백 기재</span>
@@ -624,7 +719,7 @@
                             <span class="cd-val">{{ row.item.commonDocs.studyPlan }}</span>
                           </div>
                           <div class="common-doc-item">
-                            <span class="cd-label">공인영어 성적표</span>
+                            <span class="cd-label">공인영어 세부</span>
                             <span class="cd-val">{{ row.item.commonDocs.englishTest }}</span>
                           </div>
                         </div>
@@ -650,6 +745,8 @@ import {
   Clock,
   FileCheck2,
   FileText,
+  Globe,
+  GraduationCap,
   LayoutGrid,
   RotateCcw,
   Search,
@@ -755,6 +852,16 @@ function getShortPortal(portal) {
   return p;
 }
 
+function hasCreditBankCaution(item) {
+  const tags = (item.creditBankDocs && item.creditBankDocs.tags) || [];
+  return (
+    tags.includes('degree_only_general') ||
+    tags.includes('credit_cert_rejected') ||
+    tags.includes('pledge_or_alt') ||
+    tags.includes('extra_deadline')
+  );
+}
+
 const PARSED_GUIDES = RECRUIT_GUIDES_2027.map((item, tierIndex) => {
   const parsedEvents = (item.scheduleEvents || [])
     .map(ev => ({
@@ -776,6 +883,12 @@ const PARSED_GUIDES = RECRUIT_GUIDES_2027.map((item, tierIndex) => {
     item.docMethod,
     item.docDetail,
     item.finalOriginalsDeadline,
+    item.englishTrack.badge,
+    item.englishTrack.scope,
+    item.englishTrack.deadline,
+    item.creditBankDocs.badge,
+    item.creditBankDocs.general,
+    item.creditBankDocs.bachelor,
     item.markingRule.badge,
     item.markingRule.text,
     item.filenameRule.badge,
@@ -805,54 +918,73 @@ const PARSED_GUIDES = RECRUIT_GUIDES_2027.map((item, tierIndex) => {
 });
 
 const STATIC_FILTER_CHIPS = [
-  { key: 'ALL', label: '전체', count: RECRUIT_GUIDES_2027.length, isAlert: false },
+  { key: 'ALL', label: '전체', count: RECRUIT_GUIDES_2027.length, isAlert: false, isFocus: false },
+  {
+    key: 'ENGLISH_REQ',
+    label: '공인영어 반영·필수',
+    count: RECRUIT_GUIDES_2027.filter(
+      x => x.englishTrack.status === 'required_all' || x.englishTrack.status === 'required_partial'
+    ).length,
+    isAlert: false,
+    isFocus: true
+  },
+  {
+    key: 'CB_DEGREE_ONLY',
+    label: '학은제 70학점 불가(학위만)',
+    count: RECRUIT_GUIDES_2027.filter(x => x.creditBankDocs.tags.includes('degree_only_general')).length,
+    isAlert: true,
+    isFocus: false
+  },
+  {
+    key: 'CB_PLEDGE',
+    label: '학은제 서약서·추가제출',
+    count: RECRUIT_GUIDES_2027.filter(
+      x => x.creditBankDocs.tags.includes('pledge_or_alt') || x.creditBankDocs.tags.includes('extra_deadline')
+    ).length,
+    isAlert: false,
+    isFocus: true
+  },
+  {
+    key: 'CB_TRANSCRIPT_ONLY',
+    label: '학은제 성적증명서만(일반)',
+    count: RECRUIT_GUIDES_2027.filter(x => x.creditBankDocs.tags.includes('no_cert_70')).length,
+    isAlert: false,
+    isFocus: false
+  },
   {
     key: 'MARKING',
     label: '★ 여백·상하단 기재',
     count: RECRUIT_GUIDES_2027.filter(x => x.markingRule.level !== 'none').length,
-    isAlert: true
+    isAlert: true,
+    isFocus: false
   },
   {
     key: 'FILENAME',
     label: '파일명 지정',
     count: RECRUIT_GUIDES_2027.filter(x => x.filenameRule.level === 'strict').length,
-    isAlert: true
-  },
-  {
-    key: 'BLIND',
-    label: '블라인드·가림 주의',
-    count: RECRUIT_GUIDES_2027.filter(x => x.blindRule.level !== 'none').length,
-    isAlert: false
-  },
-  {
-    key: 'DOC_ALL',
-    label: '지원자 전원 제출',
-    count: RECRUIT_GUIDES_2027.filter(x => x.docTimingCategory === 'all').length,
-    isAlert: false
-  },
-  {
-    key: 'DOC_STAGE1',
-    label: '1단계·대상자만',
-    count: RECRUIT_GUIDES_2027.filter(x => x.docTimingCategory === 'stage1').length,
-    isAlert: false
+    isAlert: true,
+    isFocus: false
   },
   {
     key: 'MAIL',
     label: '등기우편·방문 포함',
     count: RECRUIT_GUIDES_2027.filter(x => x.docMethodCategory === 'mail' || x.docMethodCategory === 'mixed').length,
-    isAlert: false
+    isAlert: false,
+    isFocus: false
   },
   {
     key: 'JINHAK',
     label: '진학어플라이',
     count: RECRUIT_GUIDES_2027.filter(x => x.portal.includes('진학')).length,
-    isAlert: false
+    isAlert: false,
+    isFocus: false
   },
   {
     key: 'UWAY',
     label: '유웨이어플라이',
     count: RECRUIT_GUIDES_2027.filter(x => x.portal.includes('유웨이')).length,
-    isAlert: false
+    isAlert: false,
+    isFocus: false
   }
 ];
 
@@ -963,6 +1095,8 @@ export default {
     Clock,
     FileCheck2,
     FileText,
+    Globe,
+    GraduationCap,
     LayoutGrid,
     RotateCcw,
     Search,
@@ -1043,16 +1177,28 @@ export default {
     filteredGuides() {
       let list = PARSED_GUIDES;
 
-      if (this.activeFilter === 'MARKING') {
+      if (this.activeFilter === 'ENGLISH_REQ') {
+        list = list.filter(
+          x =>
+            x.item.englishTrack.status === 'required_all' ||
+            x.item.englishTrack.status === 'required_partial'
+        );
+      } else if (this.activeFilter === 'CB_DEGREE_ONLY') {
+        list = list.filter(x => x.item.creditBankDocs.tags.includes('degree_only_general'));
+      } else if (this.activeFilter === 'CB_PLEDGE') {
+        list = list.filter(
+          x =>
+            x.item.creditBankDocs.tags.includes('pledge_or_alt') ||
+            x.item.creditBankDocs.tags.includes('extra_deadline')
+        );
+      } else if (this.activeFilter === 'CB_TRANSCRIPT_ONLY') {
+        list = list.filter(x => x.item.creditBankDocs.tags.includes('no_cert_70'));
+      } else if (this.activeFilter === 'CB_CAUTION') {
+        list = list.filter(x => hasCreditBankCaution(x.item));
+      } else if (this.activeFilter === 'MARKING') {
         list = list.filter(x => x.item.markingRule.level !== 'none');
       } else if (this.activeFilter === 'FILENAME') {
         list = list.filter(x => x.item.filenameRule.level === 'strict');
-      } else if (this.activeFilter === 'BLIND') {
-        list = list.filter(x => x.item.blindRule.level !== 'none');
-      } else if (this.activeFilter === 'DOC_ALL') {
-        list = list.filter(x => x.item.docTimingCategory === 'all');
-      } else if (this.activeFilter === 'DOC_STAGE1') {
-        list = list.filter(x => x.item.docTimingCategory === 'stage1');
       } else if (this.activeFilter === 'MAIL') {
         list = list.filter(x => x.item.docMethodCategory === 'mail' || x.item.docMethodCategory === 'mixed');
       } else if (this.activeFilter === 'JINHAK') {
@@ -1180,7 +1326,7 @@ export default {
     applyAlertFilter(blockId) {
       if (blockId === 'marking') this.activeFilter = 'MARKING';
       else if (blockId === 'filename') this.activeFilter = 'FILENAME';
-      else if (blockId === 'blind') this.activeFilter = 'BLIND';
+      else if (blockId === 'credit_bank_tips') this.activeFilter = 'CB_CAUTION';
       this.searchQuery = '';
     },
     resetFilters() {
