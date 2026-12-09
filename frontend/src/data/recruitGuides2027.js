@@ -66,6 +66,14 @@ export const RECRUIT_GUIDES_2027 = [
     docMethod: '온라인 PDF',
     docDetail: '1개 PDF 파일 업로드 (30MB 이하, 우편제출 불가 / 2027. 1. 10. 이후 발급본)',
     finalOriginalsDeadline: '2027. 2. 5.(금) ~ 2. 26.(금) 18:00 (등기우편 소인 또는 방문)',
+    submissionChecklist: {
+      appFormStatus: 'none',
+      appFormBadge: '입학원서 미제출',
+      items: [
+        '① 수료·졸업·학위(예정)증명서 (일반 학은제 65↑은 학점인정증명서)',
+        '② 전 학년 성적증명서 (2027. 1. 10. 이후 발급 · 모든 전적대)'
+      ]
+    },
     englishTrack: {
       status: 'none',
       badge: '공인영어 없음',
@@ -108,6 +116,16 @@ export const RECRUIT_GUIDES_2027 = [
     docMethod: '온라인 PDF',
     docDetail: '1개 PDF 파일 업로드 (10MB 이하 / 입학원서<서식1> 온라인 입력 후 출력 포함)',
     finalOriginalsDeadline: '2027. 2. 24.(수)까지 등기우편 제출 (입학처 안내 확인)',
+    submissionChecklist: {
+      appFormStatus: 'required',
+      appFormBadge: '① 입학원서 포함',
+      items: [
+        '① 입학원서 <서식1> (온라인 입력 후 출력)',
+        '② 학력증명서 (일반 학은제 70↑은 성적증명서만 제출)',
+        '③ 성적증명서 (전적대 포함 모두)',
+        '④ (선택) 실적증빙자료 목록표<서식2> + 증빙 5매 이내'
+      ]
+    },
     englishTrack: {
       status: 'optional',
       badge: '어학 선택 실적만',
@@ -116,8 +134,8 @@ export const RECRUIT_GUIDES_2027 = [
     },
     creditBankDocs: {
       badge: '일반 70학점 성적서만 / 학사 학위서',
-      general: '[학사과정 70학점↑] 학력증명서 제출 불필요 · 국평원 성적증명서(총 취득학점 70학점↑ 기재) / [전문학사] 전문학사학위(예정)증명서 + 성적 (전적대 포함 모두)',
-      bachelor: '학사학위(예정)증명서 + 성적증명서 (※ 학력인정(예정)증명서 제출 시 입학개시일 전까지 학사학위증명서 필수)',
+      general: '입학원서<서식1> + [학사과정 70학점↑] 학력증명서 불필요 · 국평원 성적증명서(70학점↑) / [전문학사] 전문학사학위(예정)증명서 + 성적(전적대 모두)',
+      bachelor: '입학원서<서식1> + 학사학위(예정)증명서 + 성적증명서 (※ 학력인정서 제출 시 입학일 전 학위증명서 필수)',
       tags: ['no_cert_70']
     },
     commonDocs: {
@@ -156,8 +174,18 @@ export const RECRUIT_GUIDES_2027 = [
     docPeriod: '2027. 1. 13.(수) ~ 1. 15.(금) 17:00',
     docMethodCategory: 'online_pdf',
     docMethod: '온라인 PDF',
-    docDetail: '1개 PDF(10MB 이하) 온라인 업로드 + 학업계획서 입력 (자연계열 공인영어 성적표 포함)',
-    finalOriginalsDeadline: '2027. 2. 5.(금) ~ 2. 25.(목) 도착 등기우편',
+    docDetail: '1개 PDF(10MB 이하) 온라인 업로드 + 학업계획서 입력 (자연계열 공인영어 성적표 포함 / 최종원본 시 입학원서 동봉)',
+    finalOriginalsDeadline: '2027. 2. 5.(금) ~ 2. 25.(목) 도착 등기우편 (★ 입학원서 출력·동봉 필수)',
+    submissionChecklist: {
+      appFormStatus: 'final_only',
+      appFormBadge: '최종만 입학원서',
+      items: [
+        '① 학업계획서 (온라인 입력)',
+        '② 학력증명서 (수료·졸업·학위/학점인정)',
+        '③ 성적증명서 (2개교↑ 모두 제출)',
+        '④ (자연계열) 공인영어성적표 (※ 2.5~2.25 최종등록 원본 우편 시 입학원서 출력·동봉)'
+      ]
+    },
     englishTrack: {
       status: 'required_partial',
       badge: '자연계열 공인영어 필수',
@@ -171,7 +199,7 @@ export const RECRUIT_GUIDES_2027 = [
       tags: []
     },
     commonDocs: {
-      appForm: '일반·학사는 불필요 (온라인 접수 대체)',
+      appForm: '2단계 업로드 시 불필요 · ★ 최종등록 원본 우편(2. 5.~2. 25.) 시 입학원서 출력·동봉 필수',
       completionForm: '본교 수료예정확인서 양식(p.22) 있음',
       transcriptRule: '평점·이수학점 기재 · 2개교↑ 시 최근 2개 대학까지만 반영 (모두 제출)',
       studyPlan: '온라인 입력 (일반·학사, 1단계 합격 후 1. 13.~1. 15.)',
@@ -200,6 +228,16 @@ export const RECRUIT_GUIDES_2027 = [
     docMethod: '온라인 PDF (2파일 구분)',
     docDetail: '필수서류(업로드Ⅰ) / 선택서류(업로드Ⅱ) 구분하여 각 50MB 이하 PDF 업로드 + 학업계획서 입력',
     finalOriginalsDeadline: '2027. 2. 28.(일) 우편발송 접수일까지 (등기우편 필수)',
+    submissionChecklist: {
+      appFormStatus: 'none',
+      appFormBadge: '입학원서 미제출',
+      items: [
+        '① 학업계획서 (온라인 입력)',
+        '② 전적대학 성적증명서 (일반 학은제는 성적서만 제출)',
+        '③ 전적대학 학력 관련 증명서 (학사 학은제는 학사학위서)',
+        '④ (해당학과) 공인어학성적표 · (선택) 학업능력 입증서류+요약서'
+      ]
+    },
     englishTrack: {
       status: 'required_partial',
       badge: '일부학과 공인어학 필수(30%)',
@@ -241,8 +279,18 @@ export const RECRUIT_GUIDES_2027 = [
     docPeriod: '지원자 전체: 12. 8.(화) ~ 12. 11.(금) 17:00 | 학은제 예정자 학위서: 12. 14.~12. 28. 17:00',
     docMethodCategory: 'online_pdf',
     docMethod: '온라인 PDF',
-    docDetail: '유웨이 온라인 업로드 (서류형 전자정보·스포츠지도 지원자는 학업계획서·증빙서류 포함)',
-    finalOriginalsDeadline: '2027. 2. 19.(금) ~ 2. 23.(화) 우편발송',
+    docDetail: '유웨이 온라인 업로드 (서류형 전자정보·스포츠지도 지원자는 학업계획서·증빙서류 포함 / 최종원본 시 입학원서 동봉)',
+    finalOriginalsDeadline: '2027. 2. 19.(금) ~ 2. 23.(화) 우편발송 (★ 입학원서 1부 동봉 필수)',
+    submissionChecklist: {
+      appFormStatus: 'final_only',
+      appFormBadge: '최종만 입학원서',
+      items: [
+        '① 공인영어성적표 (지원자 전원, ~12. 11.)',
+        '② 학력증명서 (학은제는 반드시 학위서, ~12. 28. 추가)',
+        '③ 성적증명서 (2개교↑ 모두 제출)',
+        '④ (서류형) 학업계획서·증빙 (※ 2.19~2.23 최종등록 원본 우편 시 입학원서 1부 동봉)'
+      ]
+    },
     englishTrack: {
       status: 'required_all',
       badge: '공인영어 전원 필수',
@@ -256,7 +304,7 @@ export const RECRUIT_GUIDES_2027 = [
       tags: ['degree_only_general', 'credit_cert_rejected', 'extra_deadline']
     },
     commonDocs: {
-      appForm: '온라인 입력 대체 (출력본 제출 안내 없음)',
+      appForm: '초기 업로드 시 불필요 · ★ 최종등록 원본 우편(2. 19.~2. 23.) 시 입학원서 1부 동봉 필수',
       completionForm: '본교 2학년 수료예정확인서 양식(p.33) 있음',
       transcriptRule: '백분위 점수 반영 · 2개교↑ 시 재학한 모든 대학 성적증명서 제출 (반영은 최종 소속대)',
       studyPlan: '서류형(전자정보대학·스포츠지도학과) 지원자만 온라인 입력',
@@ -293,6 +341,15 @@ export const RECRUIT_GUIDES_2027 = [
     docMethod: '온라인 PDF',
     docDetail: '입학원서 포함 전체 서류를 1개 PDF 파일로 병합해 원서접수 사이트 업로드 (우편·방문 불가)',
     finalOriginalsDeadline: '2027. 2. 22.(월) ~ 2. 24.(수) 등기우편 소인 유효 (방문 불가)',
+    submissionChecklist: {
+      appFormStatus: 'required',
+      appFormBadge: '① 입학원서 포함',
+      items: [
+        '① 입학원서 1부 (공통필수)',
+        '② 대학 성적증명서 1부',
+        '③ 학력증명서 1부 (학은제는 반드시 학위수여·예정증명서)'
+      ]
+    },
     englishTrack: {
       status: 'none',
       badge: '공인영어 없음',
@@ -301,8 +358,8 @@ export const RECRUIT_GUIDES_2027 = [
     },
     creditBankDocs: {
       badge: '70학점 불가(학위만) · 학점인정서 불가',
-      general: '★ 70학점 수료 지원 불가! 반드시 (전문)학사학위수여(예정)증명서 + 성적증명서 제출 (※ 학점인정증명서 인정 불가)',
-      bachelor: '학사학위수여(예정)증명서 + 성적증명서 (※ 학점인정증명서 인정 불가)',
+      general: '입학원서 1부 + ★ 70학점 수료 지원 불가! (전문)학사학위수여(예정)증명서 + 성적증명서 필수 (※ 학점인정증명서 인정 불가)',
+      bachelor: '입학원서 1부 + 학사학위수여(예정)증명서 + 성적증명서 (※ 학점인정증명서 인정 불가)',
       tags: ['degree_only_general', 'credit_cert_rejected']
     },
     commonDocs: {
@@ -339,6 +396,16 @@ export const RECRUIT_GUIDES_2027 = [
     docMethod: '온라인 PDF (≤5MB)',
     docDetail: '원서접수 사이트 업로드 (5MB 이하 PDF) + 학업계획서 온라인 입력 (마감까지 수정 가능)',
     finalOriginalsDeadline: '최종등록자 등기우편 제출 (합격자 안내문 공지)',
+    submissionChecklist: {
+      appFormStatus: 'none',
+      appFormBadge: '입학원서 미제출',
+      items: [
+        '① 공인영어성적표 (음악 제외 전원, 12. 8.~12. 10.)',
+        '② 학업계획서 (온라인 입력, 2단계 1. 12.~1. 15.)',
+        '③ 학력증명서 (수료·졸업·학위; 일반 학은제는 확정 성적서)',
+        '④ 모든 전적대학 성적증명서 (2026. 12. 11. 이후 발급)'
+      ]
+    },
     englishTrack: {
       status: 'required_all',
       badge: '공인영어 전원 필수',
@@ -381,6 +448,16 @@ export const RECRUIT_GUIDES_2027 = [
     docMethod: '온라인 PDF',
     docDetail: '원서접수 사이트 PDF 업로드 + 성적·학업계획서 입력 (우편·방문 불가)',
     finalOriginalsDeadline: '국내: 2027. 2. 19.(금) 소인 | 해외: 2027. 2. 22.(월) 도착 우편',
+    submissionChecklist: {
+      appFormStatus: 'none',
+      appFormBadge: '입학원서 미제출',
+      items: [
+        '① 학업계획서 (온라인 입력)',
+        '② 전적대학 전 학년 성적증명서 (모든 전적대)',
+        '③ 학력증명서 (수료·졸업·학위/70↑ 학점)',
+        '④ (국제학부만) 공인어학성적표'
+      ]
+    },
     englishTrack: {
       status: 'required_partial',
       badge: '국제학부만 공인영어 필수',
@@ -423,6 +500,15 @@ export const RECRUIT_GUIDES_2027 = [
     docMethod: '온라인 PDF',
     docDetail: '진학어플라이 PDF 업로드 + 학업계획서 온라인 입력 (마감일 기준 3개월 이내 발급본)',
     finalOriginalsDeadline: '2027. 2. 19.(금)까지 등기우편 제출 (추후 안내)',
+    submissionChecklist: {
+      appFormStatus: 'none',
+      appFormBadge: '입학원서 미제출',
+      items: [
+        '① 전적·최종대 전 학년 성적증명서 (백분위)',
+        '② 학력증명서 (일반 학은제 성적서만)',
+        '③ 학업계획서 (온라인 입력) ※ 모든 장 우측 상단 기재'
+      ]
+    },
     englishTrack: {
       status: 'none',
       badge: '공인영어 없음',
@@ -469,6 +555,15 @@ export const RECRUIT_GUIDES_2027 = [
     docMethod: '온라인 PDF (1개 합본)',
     docDetail: '입학원서 출력본 포함 순서대로 1개 PDF(50MB 내외 권장) 병합 업로드 (ZIP·암호 불가)',
     finalOriginalsDeadline: '2027. 2. 24.(수) 우편 소인 유효 (봉투 라벨지 부착 등기우편)',
+    submissionChecklist: {
+      appFormStatus: 'required',
+      appFormBadge: '① 입학원서 포함',
+      items: [
+        '① 입학원서 (진학어플라이 출력)',
+        '② 졸업·수료·(전문)학사학위/학점인정증명서',
+        '③ 성적증명서 (정렬 1→2→3 1개 PDF)'
+      ]
+    },
     englishTrack: {
       status: 'none',
       badge: '공인영어 없음',
@@ -477,8 +572,8 @@ export const RECRUIT_GUIDES_2027 = [
     },
     creditBankDocs: {
       badge: '학사과정 70학점 인정서 / 전문학사 성적만',
-      general: '[학사과정 70학점↑] 학점인정증명서(마감일까지 70학점↑ 취득본) + 성적증명서 / [전문학사] 전문학사학위(수여예정)증명서 + 학은제 성적증명서만 제출(백분위 기재)',
-      bachelor: '학사학위(수여예정)증명서 + 학점은행제 성적증명서 (100점 만점 환산점수 기재)',
+      general: '입학원서 + [학사과정 70학점↑] 학점인정증명서(마감일까지 70학점↑ 취득본) + 성적증명서 / [전문학사] 전문학사학위(수여예정)증명서 + 학은제 성적증명서만 제출(백분위 기재)',
+      bachelor: '입학원서 + 학사학위(수여예정)증명서 + 학점은행제 성적증명서 (100점 만점 환산점수 기재)',
       tags: []
     },
     commonDocs: {
@@ -511,6 +606,16 @@ export const RECRUIT_GUIDES_2027 = [
     docMethod: '등기우편 (방문 불가)',
     docDetail: '발송용 봉투표지 부착 후 등기·택배 등 조회 가능 우편 제출 (세종캠 어학성적표만 접수 시 ≤10MB PDF)',
     finalOriginalsDeadline: '원서접수/서류제출 시 원본 우편 제출 (예정자 보완서류는 추후 합격자 안내문 참조)',
+    submissionChecklist: {
+      appFormStatus: 'required',
+      appFormBadge: '① 편입학원서 포함',
+      items: [
+        '① 편입학원서 1부 (원서접수 사이트 출력)',
+        '② 전적대학 전 학년 성적증명서 원본 1부',
+        '③ 학력증명서 (수료·졸업·학위/학점인정) 원본 1부',
+        '④ (세종캠 인문·자연) 공인영어성적표 PDF (접수 시)'
+      ]
+    },
     englishTrack: {
       status: 'required_partial',
       badge: '세종캠퍼스 전원 공인영어',
@@ -519,8 +624,8 @@ export const RECRUIT_GUIDES_2027 = [
     },
     creditBankDocs: {
       badge: '70학점 학점인정서 + 전 장 우측상단 기재',
-      general: '[학사과정 70학점↑] 학점인정증명서(70학점↑) + 국평원·전적대 성적증명서 / [전문학사] 전문학사학위(수여예정)증명서 + 성적 (※ 각 장 우측 상단 자필 기재 필수)',
-      bachelor: '학사학위(수여예정)증명서 + 국평원·전적대 성적증명서',
+      general: '편입학원서 + [학사과정 70학점↑] 학점인정증명서(70학점↑) + 국평원·전적대 성적증명서 / [전문학사] 전문학사학위(수여예정)증명서 + 성적 (※ 각 장 우측 상단 자필 기재 필수)',
+      bachelor: '편입학원서 + 학사학위(수여예정)증명서 + 국평원·전적대 성적증명서',
       tags: []
     },
     commonDocs: {
@@ -557,6 +662,14 @@ export const RECRUIT_GUIDES_2027 = [
     docMethod: '온라인 PDF',
     docDetail: '원본 스캔 PDF 병합 업로드 (2027년 1월 이후 발급분 / 기졸업·기수료자는 이전 발급 가능)',
     finalOriginalsDeadline: '2027. 2. 23.(화) 17:00까지 우편 소인 (수료·학위예정자 등 최종등록자)',
+    submissionChecklist: {
+      appFormStatus: 'none',
+      appFormBadge: '입학원서 미제출',
+      items: [
+        '① 전적대학 성적증명서 (일반 학은제 80↑ 성적서만)',
+        '② 학력증명서 (수료·졸업·학위 ※ 입학원서 본교 출력)'
+      ]
+    },
     englishTrack: {
       status: 'none',
       badge: '공인영어 없음',
@@ -603,6 +716,14 @@ export const RECRUIT_GUIDES_2027 = [
     docMethod: '온라인 PDF',
     docDetail: 'A4 스캔 PDF 온라인 업로드 (우편·방문 불가 / 2026. 12. 9. 이후 발급본만 인정)',
     finalOriginalsDeadline: '2027. 2. 24.(수) 우편 소인 유효 (발송용 봉투표지 부착 등기우편)',
+    submissionChecklist: {
+      appFormStatus: 'none',
+      appFormBadge: '입학원서 미제출',
+      items: [
+        '① 학력증명서 (일반 학은제 70↑ 제출 불필요)',
+        '② 전 학년 성적증명서 (백분위·총취득학점 기재)'
+      ]
+    },
     englishTrack: {
       status: 'none',
       badge: '공인영어 없음',
@@ -650,6 +771,14 @@ export const RECRUIT_GUIDES_2027 = [
     docMethod: '혼합 (온라인 PDF / 등기우편)',
     docDetail: '온라인 대상자는 1개 PDF(페이지당 1장 스캔, 2027. 1. 1. 이후 발급) · 우편 대상자는 봉투표지 부착 등기',
     finalOriginalsDeadline: '2027. 2. 19.(금) ~ 2. 23.(화) 등기우편 (예정자 최종증명서·성적표)',
+    submissionChecklist: {
+      appFormStatus: 'none',
+      appFormBadge: '입학원서 미제출',
+      items: [
+        '① 성적증명서 (일반 학은제 70↑ 성적서·수강확인서)',
+        '② 학력증명서 (수료·졸업·전문학사 ※ 학점인정서 불인정)'
+      ]
+    },
     englishTrack: {
       status: 'none',
       badge: '공인영어 없음',
@@ -697,6 +826,15 @@ export const RECRUIT_GUIDES_2027 = [
     docMethod: '온라인 PDF',
     docDetail: '진학어플라이 PDF 파일 업로드 (우편·방문 불가 / 12. 1. 이후 발급본)',
     finalOriginalsDeadline: '최종등록자 추후 합격자 안내문 공지 (2027. 2. 28. 전적대 제적 기준)',
+    submissionChecklist: {
+      appFormStatus: 'none',
+      appFormBadge: '입학원서 미제출',
+      items: [
+        '① 학력증명서 (일반 학은제 80↑ 학점인정증명서)',
+        '② 전 학년 성적증명서',
+        '③ (실적/면접 등 해당전형) 자기소개서'
+      ]
+    },
     englishTrack: {
       status: 'none',
       badge: '공인영어 없음(인문·자연)',
@@ -739,6 +877,15 @@ export const RECRUIT_GUIDES_2027 = [
     docMethod: '등기우편 (방문 불가)',
     docDetail: '본교 입학처(화도관 109호) 등기우편 제출 (방문 제출 불가 · 입학원서 출력본 포함)',
     finalOriginalsDeadline: '2027. 2. 19.(금) 등기우편 소인 유효 (예정자 추가 최종서류)',
+    submissionChecklist: {
+      appFormStatus: 'required',
+      appFormBadge: '① 입학원서 포함',
+      items: [
+        '① 입학원서 (접수 완료 후 사이트 출력)',
+        '② 학력증명서 (학위·졸업·수료 또는 70↑ 학점인정증명서)',
+        '③ 성적증명서 (모든 전적대 · 백분율 기재)'
+      ]
+    },
     englishTrack: {
       status: 'none',
       badge: '공인영어 없음',
@@ -747,8 +894,8 @@ export const RECRUIT_GUIDES_2027 = [
     },
     creditBankDocs: {
       badge: '70학점 인정서 + 모든 전적대 성적',
-      general: '[학사과정 70학점↑] 학점인정증명서(70학점↑, 수료증명서 대체) + 국평원·모든 전적대 성적 / [전문학사] 전문학사학위수여(예정)증명서 + 성적 모두',
-      bachelor: '학사학위수여(예정)증명서 + 국평원·모든 전적대 성적증명서',
+      general: '입학원서 + [학사과정 70학점↑] 학점인정증명서(70학점↑, 수료증명서 대체) + 국평원·모든 전적대 성적 / [전문학사] 전문학사학위수여(예정)증명서 + 성적 모두',
+      bachelor: '입학원서 + 학사학위수여(예정)증명서 + 국평원·모든 전적대 성적증명서',
       tags: []
     },
     commonDocs: {
@@ -781,6 +928,15 @@ export const RECRUIT_GUIDES_2027 = [
     docMethod: '온라인 ZIP',
     docDetail: '제출서류 순서대로 1개 ZIP 파일 압축 업로드 (입학원서 출력 스캔 포함)',
     finalOriginalsDeadline: '2027. 2. 19.(금) 우체국 소인 유효 (입학원서 동봉 등기우편)',
+    submissionChecklist: {
+      appFormStatus: 'required',
+      appFormBadge: '① 입학원서 포함',
+      items: [
+        '① 입학원서 1부',
+        '② 전적대학 성적증명서 1부 (일반 학은제 70↑은 성적서만)',
+        '③ 학력증명서 (수료·학위; 70↑ 일반 학은제 생략)'
+      ]
+    },
     englishTrack: {
       status: 'none',
       badge: '공인영어 없음',
@@ -789,8 +945,8 @@ export const RECRUIT_GUIDES_2027 = [
     },
     creditBankDocs: {
       badge: '70학점 성적서만 / 학사 인정서 불가',
-      general: '[학사과정 70학점↑] 성적증명서로 70학점↑ 확인 (학위·학력인정증명서 미제출) + 백분위 기재 / [전문학사] 전문학사학위수여(예정)증명서 + 성적',
-      bachelor: '학사학위수여(예정)증명서 + 성적증명서 (※ 학력인정증명서 대체 불가)',
+      general: '입학원서 + [학사과정 70학점↑] 성적증명서로 70학점↑ 확인 (학위·학력인정증명서 미제출) + 백분위 기재 / [전문학사] 전문학사학위수여(예정)증명서 + 성적',
+      bachelor: '입학원서 + 학사학위수여(예정)증명서 + 성적증명서 (※ 학력인정증명서 대체 불가)',
       tags: ['no_cert_70', 'bachelor_degree_only']
     },
     commonDocs: {
@@ -823,6 +979,14 @@ export const RECRUIT_GUIDES_2027 = [
     docMethod: '온라인 PDF (1개 합본)',
     docDetail: '저용량 1개 PDF 합본 업로드 (우편·방문 제출 불가 / 암호 해제 필수)',
     finalOriginalsDeadline: '2027. 2. 22.(월) 도착분 (예정자 최종서류 방문 또는 우편)',
+    submissionChecklist: {
+      appFormStatus: 'none',
+      appFormBadge: '입학원서 미제출',
+      items: [
+        '① 학력증명서 (졸업·수료·학위·70↑ 학점인정)',
+        '② 최종대학 전 학년 성적증명서 (백분위 기재)'
+      ]
+    },
     englishTrack: {
       status: 'none',
       badge: '공인영어 없음',
@@ -865,6 +1029,15 @@ export const RECRUIT_GUIDES_2027 = [
     docMethod: '온라인 PDF',
     docDetail: '유웨이 온라인 업로드 (입학원서 출력 스캔 포함 / 2개월 이내 2026. 10. 7. 이후 발급분)',
     finalOriginalsDeadline: '2027. 2. 24.(수)까지 (최종 등록 시 업로드 서류 원본 제출)',
+    submissionChecklist: {
+      appFormStatus: 'required',
+      appFormBadge: '① 입학원서 포함',
+      items: [
+        '① 입학원서 (인터넷 원서접수 후 출력) 1부',
+        '② 전적대학 졸업(예정)·학위(수여예정)·일반 80↑ 학점인정증명서 1부',
+        '③ 성적증명서 1부 (2026. 10. 7. 이후 발급)'
+      ]
+    },
     englishTrack: {
       status: 'none',
       badge: '공인영어 없음(일반·학사)',
@@ -873,8 +1046,8 @@ export const RECRUIT_GUIDES_2027 = [
     },
     creditBankDocs: {
       badge: '일반 학사과정 80학점↑ / 학사 학위만',
-      general: '[학사과정 80학점↑] 70학점 불가 · 학점인정증명서(80학점↑) 또는 학사학위(예정)증명서 + 성적 / [전문학사] 전문학사학위 수여(예정)증명서 + 성적',
-      bachelor: '학사학위(예정)증명서 + 성적증명서 (※ 학점인정(예정)증명서 대체 불가)',
+      general: '입학원서 + [학사과정 80학점↑] 70학점 불가 · 학점인정증명서(80학점↑) 또는 학사학위(예정)증명서 + 성적 / [전문학사] 전문학사학위 수여(예정)증명서 + 성적',
+      bachelor: '입학원서 + 학사학위(예정)증명서 + 성적증명서 (※ 학점인정(예정)증명서 대체 불가)',
       tags: ['bachelor_degree_only']
     },
     commonDocs: {
@@ -908,6 +1081,16 @@ export const RECRUIT_GUIDES_2027 = [
     docMethod: '온라인 ZIP',
     docDetail: '서류 1개 항목당 1개 PDF로 스캔 후 전체를 수험번호9자리.zip으로 압축 업로드',
     finalOriginalsDeadline: '2027. 2. 26.(금)까지 원본 우편 제출',
+    submissionChecklist: {
+      appFormStatus: 'required',
+      appFormBadge: '① 입학원서 포함',
+      items: [
+        '① 입학원서 (01.입학원서.pdf 출력 스캔)',
+        '② 학력증명서 (졸업·수료·학위·70↑ 인정 또는 [서식5] 서약서)',
+        '③ 성적증명서',
+        '④ (학사 1단계 합격자) 학업계획서 (1. 20.~1. 22.)'
+      ]
+    },
     englishTrack: {
       status: 'none',
       badge: '공인영어 없음(인문·자연)',
@@ -916,8 +1099,8 @@ export const RECRUIT_GUIDES_2027 = [
     },
     creditBankDocs: {
       badge: '★ 예정서 미발급 시 [서식5] 서약서',
-      general: '[학사과정 70학점↑] 학점인정증명서(70학점↑) 또는 학사학위(예정)증명서 + 성적 (전적대 학점을 학은제에서 인정받았으면 학은제 서류만 제출 Q5) / [전문학사] 전문학사학위(예정)증명서 + 성적. ★ 예정서 미발급 시 [서식5] 학점은행제 학위/학점인정 확인 서약서 제출',
-      bachelor: '학사학위(예정)증명서 + 성적증명서 (※ 미발급 시 [서식5] 서약서 제출 후 ~2. 26. 최종 우편)',
+      general: '입학원서 + [학사과정 70학점↑] 학점인정증명서(70학점↑) 또는 학사학위(예정)증명서 + 성적 (전적대 학점을 학은제에서 인정받았으면 학은제 서류만 제출 Q5) / [전문학사] 전문학사학위(예정)증명서 + 성적. ★ 예정서 미발급 시 [서식5] 학점은행제 학위/학점인정 확인 서약서 제출',
+      bachelor: '입학원서 + 학사학위(예정)증명서 + 성적증명서 (※ 미발급 시 [서식5] 서약서 제출 후 ~2. 26. 최종 우편)',
       tags: ['pledge_or_alt']
     },
     commonDocs: {
@@ -958,6 +1141,15 @@ export const RECRUIT_GUIDES_2027 = [
     docMethod: '등기우편·방문 제출',
     docDetail: '원본 서류 방문 또는 등기우편 제출 (입학원서 출력본 포함, 마감 시한까지 지원자격 충족)',
     finalOriginalsDeadline: '2027. 2. 19.(금) (수료/졸업 예정자 최종서류)',
+    submissionChecklist: {
+      appFormStatus: 'required',
+      appFormBadge: '① 입학원서 포함',
+      items: [
+        '① 입학원서 1부',
+        '② 성적증명서 1부 (일반 80↑ 성적확인)',
+        '③ 학력증명서 (수료·학위수여(예정)증명서)'
+      ]
+    },
     englishTrack: {
       status: 'none',
       badge: '공인영어 없음',
@@ -966,8 +1158,8 @@ export const RECRUIT_GUIDES_2027 = [
     },
     creditBankDocs: {
       badge: '일반 학사과정 80학점↑(성적서 확인)',
-      general: '[학사과정 80학점↑] 70학점 불가 · 성적증명서(80학점↑)로 2학년 수료 확인 + 백분위 성적 / [전문학사] 전문학사학위수여(예정)증명서 + 성적',
-      bachelor: '학사학위수여(예정)증명서 + 성적증명서 (2월 말까지 취득 필수)',
+      general: '입학원서 + [학사과정 80학점↑] 70학점 불가 · 성적증명서(80학점↑)로 2학년 수료 확인 + 백분위 성적 / [전문학사] 전문학사학위수여(예정)증명서 + 성적',
+      bachelor: '입학원서 + 학사학위수여(예정)증명서 + 성적증명서 (2월 말까지 취득 필수)',
       tags: ['no_cert_70']
     },
     commonDocs: {
@@ -1000,7 +1192,16 @@ export const RECRUIT_GUIDES_2027 = [
     docMethodCategory: 'online_pdf',
     docMethod: '온라인 PDF (탭별)',
     docDetail: '원서접수 대행사 사이트 내 서류 항목(탭)별 PDF 업로드 (기한 내 수정 가능)',
-    finalOriginalsDeadline: '2027. 2. 12.(금)~2. 19.(금) 최종성적 / ~2. 22.(월) 수료·졸업증명서 온라인 업로드',
+    finalOriginalsDeadline: '2027. 2. 12.(금)~2. 19.(금) 최종성적 / ~2. 22.(월) 수료·졸업증명서 온라인 업로드 (종이원본 대상자만 입학원서 동봉)',
+    submissionChecklist: {
+      appFormStatus: 'final_only',
+      appFormBadge: '최종 해당자만 원서',
+      items: [
+        '① 학력증명서 ((전문)학사학위(예정) 또는 온라인 서약서)',
+        '② 성적증명서',
+        '③ 공인어학성적표 (조형·스포츠·공연 제외) ※ 최종 종이원본 대상자만 입학원서 동봉'
+      ]
+    },
     englishTrack: {
       status: 'required_all',
       badge: '공인영어 필수 (인문·자연)',
@@ -1014,7 +1215,7 @@ export const RECRUIT_GUIDES_2027 = [
       tags: ['degree_only_general', 'credit_cert_rejected', 'pledge_or_alt']
     },
     commonDocs: {
-      appForm: '불필요 (온라인 접수 대체 / 개명 시 불일치 확인서+초본)',
+      appForm: '초기 업로드 시 불필요 (최종 종이원본 우편 대상자만 입학원서 동봉 / 개명 시 초본)',
       completionForm: '입학홈피 양식 <수료(졸업)예정확인서> + 재학/휴학증명서 함께 제출',
       transcriptRule: '평점 백분율 반영 · 전적대 성적증명서 제출',
       studyPlan: '없음',
@@ -1044,8 +1245,17 @@ export const RECRUIT_GUIDES_2027 = [
     docPeriod: '2027. 1. 8.(금) ~ 1. 19.(화) 16:00',
     docMethodCategory: 'online_pdf',
     docMethod: '온라인 PDF',
-    docDetail: '원서접수 시스템 온라인 PDF 업로드 (우편·방문 불가 / 미제출 시 불합격)',
+    docDetail: '원서접수 시스템 온라인 PDF 업로드 (편입학원서 출력 스캔 포함 / 우편·방문 불가 / 미제출 시 불합격)',
     finalOriginalsDeadline: '최종 합격 후 입학 전까지 원본 제출 (합격자 안내문 공지)',
+    submissionChecklist: {
+      appFormStatus: 'required',
+      appFormBadge: '① 편입학원서 포함',
+      items: [
+        '① 편입학원서 1부 (인터넷접수 후 출력)',
+        '② 학력 관련 증명서 1부 (일반 학은제 65↑은 성적확인 가능)',
+        '③ 성적증명서 1부 (최종 소속대학만)'
+      ]
+    },
     englishTrack: {
       status: 'none',
       badge: '공인영어 없음',
@@ -1054,12 +1264,12 @@ export const RECRUIT_GUIDES_2027 = [
     },
     creditBankDocs: {
       badge: '65학점↑ 성적증명서만(최종대만)',
-      general: '[학사과정 65학점↑] 성적증명서(65학점↑)만 제출 (최종 소속대학 성적만 제출) / [전문학사] 전문학사학위(예정)증명서 + 성적',
-      bachelor: '학사학위(예정)증명서 + 최종 성적증명서 (백분위 기재)',
+      general: '편입학원서 + [학사과정 65학점↑] 성적증명서(65학점↑)만 제출 (최종 소속대학 성적만 제출) / [전문학사] 전문학사학위(예정)증명서 + 성적',
+      bachelor: '편입학원서 + 학사학위(예정)증명서 + 최종 성적증명서 (백분위 기재)',
       tags: ['no_cert_70']
     },
     commonDocs: {
-      appForm: '온라인 입력 대체 (출력본 별도 제출 안내 없음)',
+      appForm: '필수 (편입학원서 1부 인터넷 접수 후 출력·업로드)',
       completionForm: '미발급 시 본교 수료예정확인서 양식 확인',
       transcriptRule: '총 취득학점·전체 평점평균 백분위 기재 필수 · 2개교↑ 시 최종 소속 대학 성적증명서만 제출',
       studyPlan: '없음',
@@ -1088,6 +1298,16 @@ export const RECRUIT_GUIDES_2027 = [
     docMethod: '온라인 PDF',
     docDetail: '진학어플라이 PDF 업로드 + 자기소개·학업계획서 온라인 입력 (우편·방문 불가)',
     finalOriginalsDeadline: '2027. 2. 22.(월) 우편 소인 유효 (최종등록자 등기우편 재제출)',
+    submissionChecklist: {
+      appFormStatus: 'none',
+      appFormBadge: '입학원서 미제출',
+      items: [
+        '① 학력증명서 (수료·졸업·학위/학점인정)',
+        '② 성적증명서 (최근 2개교까지 반영)',
+        '③ 자기소개·학업계획서 (온라인 입력)',
+        '④ 공인영어성적표 (전 학과 필수)'
+      ]
+    },
     englishTrack: {
       status: 'required_all',
       badge: '전 학과 공인영어 필수(30%)',
@@ -1134,6 +1354,15 @@ export const RECRUIT_GUIDES_2027 = [
     docMethod: '온라인 PDF',
     docDetail: '진학어플라이 업로드 + 지원동기·학업계획서 온라인 입력 (학력 12. 13. 이후 / 성적 12. 27. 이후 발급본)',
     finalOriginalsDeadline: '2027. 2. 19.(금) 소인 (단, 해외대 최종서류 ~2. 22. 도착, 방문 불가 등기우편)',
+    submissionChecklist: {
+      appFormStatus: 'none',
+      appFormBadge: '입학원서 미제출',
+      items: [
+        '① 지원동기·학업계획서 (온라인 입력)',
+        '② 학력증명서 (수료·졸업·학위/학점인정)',
+        '③ 성적증명서 (국평원 + 모든 전적대)'
+      ]
+    },
     englishTrack: {
       status: 'none',
       badge: '공인영어 없음',
@@ -1176,6 +1405,15 @@ export const RECRUIT_GUIDES_2027 = [
     docMethod: '온라인 PDF (1개 합본)',
     docDetail: '유웨이 원서접수 사이트 온라인 업로드만 실시 (학업계획서 온라인 입력 포함)',
     finalOriginalsDeadline: '2027. 2. 24.(수) 18:00 도착분 (등기우편 또는 방문 제출)',
+    submissionChecklist: {
+      appFormStatus: 'none',
+      appFormBadge: '입학원서 미제출',
+      items: [
+        '① 성적증명서 (국평원 발급본)',
+        '② 학력증명서 (수료·졸업·학위·학점인정)',
+        '③ 학업계획서 (온라인 입력)'
+      ]
+    },
     englishTrack: {
       status: 'none',
       badge: '공인영어 폐지(영어필답)',
@@ -1218,6 +1456,14 @@ export const RECRUIT_GUIDES_2027 = [
     docMethod: '온라인 PDF (1개 합본)',
     docDetail: '진학어플라이 1개 PDF 온라인 업로드 (3개월 이내 발급분, 우편/방문 불가)',
     finalOriginalsDeadline: '2027. 2. 23.(화) 도착분 등기우편',
+    submissionChecklist: {
+      appFormStatus: 'none',
+      appFormBadge: '입학원서 미제출',
+      items: [
+        '① 학력증명서 (70↑ 학점인정/학위)',
+        '② 성적증명서 (국평원 · 파일명 수험번호_이름.pdf)'
+      ]
+    },
     englishTrack: {
       status: 'none',
       badge: '공인영어 없음',
@@ -1264,6 +1510,14 @@ export const RECRUIT_GUIDES_2027 = [
     docMethod: '등기우편 제출',
     docDetail: '원서접수 사이트에서 「제출서류 봉투 표지」 출력·부착 후 등기우편 송부 (3개월 이내 발급분)',
     finalOriginalsDeadline: '2027. 2. 26.(금) (국외대/예정자 최종 졸업·수료서류)',
+    submissionChecklist: {
+      appFormStatus: 'none',
+      appFormBadge: '입학원서 미제출',
+      items: [
+        '① 학력증명서 (70↑ 학점인정/전문·학사 학위)',
+        '② 성적증명서 ※ 봉투 표지 출력·부착 등기우편'
+      ]
+    },
     englishTrack: {
       status: 'none',
       badge: '공인영어 없음(인문·자연)',
@@ -1306,6 +1560,15 @@ export const RECRUIT_GUIDES_2027 = [
     docMethod: '등기우편·방문 제출',
     docDetail: '입학원서 출력본 포함 원본 서류를 발송용 봉투표지 부착해 등기우편 또는 방문 제출',
     finalOriginalsDeadline: '2027. 2. 19.(금) 최종등록 마감 (예정자 최종서류 추후 안내)',
+    submissionChecklist: {
+      appFormStatus: 'required',
+      appFormBadge: '① 입학원서 포함',
+      items: [
+        '① 입학원서 (인터넷 출력본)',
+        '② 최종대학 전 학년 성적증명서 1부 (일반 70↑ 성적확인)',
+        '③ 학력증명서 (수료·졸업·학위수여(예정)증명서)'
+      ]
+    },
     englishTrack: {
       status: 'none',
       badge: '공인영어 없음',
@@ -1314,8 +1577,8 @@ export const RECRUIT_GUIDES_2027 = [
     },
     creditBankDocs: {
       badge: '국평원 발급 + 학력인정서 불가',
-      general: '[학사과정 70학점↑] 국평원 학점인정(또는 학위수여)증명서(70학점↑) + 성적 / [전문학사] 국평원 전문학사학위수여(예정)증명서 + 성적',
-      bachelor: '국평원 학사학위수여(예정)증명서 + 성적증명서 (※ 학력인정(예정)증명서 대체 불가)',
+      general: '입학원서 + [학사과정 70학점↑] 국평원 학점인정(또는 학위수여)증명서(70학점↑) + 성적 / [전문학사] 국평원 전문학사학위수여(예정)증명서 + 성적',
+      bachelor: '입학원서 + 국평원 학사학위수여(예정)증명서 + 성적증명서 (※ 학력인정(예정)증명서 대체 불가)',
       tags: ['bachelor_degree_only']
     },
     commonDocs: {

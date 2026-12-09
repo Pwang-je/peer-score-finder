@@ -76,7 +76,7 @@
             v-model.trim="searchQuery"
             type="text"
             class="docs-search-input"
-            placeholder="대학명, 학점은행제(서약서·80학점·성적증명서만·불가), 공인영어, 우측 상단, 파일명 검색..."
+            placeholder="대학명, 입학원서, 학점은행제(서약서·80학점·성적증명서만·불가), 공인영어, 우측 상단, 파일명 검색..."
           />
           <button
             v-if="searchQuery"
@@ -206,6 +206,15 @@
 
           <div class="univ-badges-wrap">
             <span
+              v-if="row.item.submissionChecklist && row.item.submissionChecklist.appFormStatus !== 'none'"
+              :class="[
+                'alert-pill',
+                row.item.submissionChecklist.appFormStatus === 'required' ? 'tone-app-req' : 'tone-app-final'
+              ]"
+            >
+              {{ row.item.submissionChecklist.appFormBadge }}
+            </span>
+            <span
               v-if="row.item.englishTrack.status === 'required_all' || row.item.englishTrack.status === 'required_partial'"
               :class="['alert-pill', row.item.englishTrack.status === 'required_all' ? 'tone-english-all' : 'tone-english-part']"
             >
@@ -331,8 +340,32 @@
           </div>
         </div>
 
-        <!-- 학점은행제(일반 · 학사) & 공인영어 상시 노출 스트립 -->
+        <!-- 필수 제출서류 + 학점은행제(일반 · 학사) & 공인영어 상시 노출 스트립 -->
         <div class="credit-bank-strip">
+          <div v-if="row.item.submissionChecklist" class="req-checklist-box">
+            <div class="req-checklist-head">
+              <span class="req-checklist-title">
+                <FileCheck2 :size="13" :stroke-width="2" />
+                <span>필수 제출서류 (공통)</span>
+              </span>
+              <span :class="['req-app-pill', `is-${row.item.submissionChecklist.appFormStatus}`]">
+                {{ row.item.submissionChecklist.appFormBadge }}
+              </span>
+            </div>
+            <div class="req-items-list">
+              <span
+                v-for="(docItem, dIdx) in row.item.submissionChecklist.items"
+                :key="dIdx"
+                :class="[
+                  'req-item-chip',
+                  { 'is-appform-item': dIdx === 0 && row.item.submissionChecklist.appFormStatus === 'required' }
+                ]"
+              >
+                {{ docItem }}
+              </span>
+            </div>
+          </div>
+
           <div class="cb-strip-head">
             <div class="cb-strip-title-wrap">
               <GraduationCap :size="14" :stroke-width="2" class="cb-icon" />
@@ -443,7 +476,7 @@
                   <col style="width: 190px;" />
                   <col style="width: 235px;" />
                 </template>
-                <col style="width: 345px;" />
+                <col style="width: 365px;" />
                 <col style="width: 175px;" />
                 <col style="width: 58px;" />
               </colgroup>
@@ -458,7 +491,7 @@
                     <th :class="['col-apply', { 'is-primary-sort-th': sortMode === 'apply' }]">원서접수 기간</th>
                     <th class="col-submit">서류제출 대상 · 기간 · 방식</th>
                   </template>
-                  <th class="col-cb">학점은행제 (일반 · 학사) / 공인영어</th>
+                  <th class="col-cb">필수 제출서류 · 학은제(일반/학사) · 공인영어</th>
                   <th class="col-rules">최종원본 · 기재/블라인드</th>
                   <th class="col-action">상세</th>
                 </tr>
@@ -492,7 +525,7 @@
                   <col style="width: 190px;" />
                   <col style="width: 235px;" />
                 </template>
-                <col style="width: 345px;" />
+                <col style="width: 365px;" />
                 <col style="width: 175px;" />
                 <col style="width: 58px;" />
               </colgroup>
@@ -585,9 +618,15 @@
                       </td>
                     </template>
 
-                    <!-- 학점은행제 (일반 · 학사) / 공인영어 열 -->
+                    <!-- 필수 제출서류 · 학점은행제 (일반 · 학사) / 공인영어 열 -->
                     <td class="col-cb">
                       <div class="t-cb-badges">
+                        <span
+                          v-if="row.item.submissionChecklist"
+                          :class="['req-app-pill is-compact', `is-${row.item.submissionChecklist.appFormStatus}`]"
+                        >
+                          {{ row.item.submissionChecklist.appFormBadge }}
+                        </span>
                         <span
                           :class="[
                             'cb-summary-pill is-compact',
@@ -612,6 +651,10 @@
                         >
                           {{ row.item.englishTrack.badge }}
                         </span>
+                      </div>
+                      <div v-if="row.item.submissionChecklist" class="t-req-checklist">
+                        <span class="t-cb-tag is-req">제출</span>
+                        <span class="t-req-text">{{ row.item.submissionChecklist.items.join(' · ') }}</span>
                       </div>
                       <div class="t-cb-lines">
                         <div class="t-cb-row">
@@ -899,7 +942,9 @@ const PARSED_GUIDES = RECRUIT_GUIDES_2027.map((item, tierIndex) => {
     item.commonDocs.completionForm,
     item.commonDocs.transcriptRule,
     item.commonDocs.studyPlan,
-    item.commonDocs.englishTest
+    item.commonDocs.englishTest,
+    item.submissionChecklist ? item.submissionChecklist.appFormBadge : '',
+    ...((item.submissionChecklist && item.submissionChecklist.items) || [])
   ]
     .join(' ')
     .toLowerCase();
@@ -924,6 +969,15 @@ const STATIC_FILTER_CHIPS = [
     label: '공인영어 반영·필수',
     count: RECRUIT_GUIDES_2027.filter(
       x => x.englishTrack.status === 'required_all' || x.englishTrack.status === 'required_partial'
+    ).length,
+    isAlert: false,
+    isFocus: true
+  },
+  {
+    key: 'APP_FORM_REQ',
+    label: '입학원서 출력 포함',
+    count: RECRUIT_GUIDES_2027.filter(
+      x => x.submissionChecklist && x.submissionChecklist.appFormStatus === 'required'
     ).length,
     isAlert: false,
     isFocus: true
@@ -1182,6 +1236,10 @@ export default {
           x =>
             x.item.englishTrack.status === 'required_all' ||
             x.item.englishTrack.status === 'required_partial'
+        );
+      } else if (this.activeFilter === 'APP_FORM_REQ') {
+        list = list.filter(
+          x => x.item.submissionChecklist && x.item.submissionChecklist.appFormStatus === 'required'
         );
       } else if (this.activeFilter === 'CB_DEGREE_ONLY') {
         list = list.filter(x => x.item.creditBankDocs.tags.includes('degree_only_general'));
