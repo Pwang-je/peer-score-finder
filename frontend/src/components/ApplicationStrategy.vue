@@ -1320,8 +1320,7 @@
                 }]"
               >
                 <span class="wdc-weekday-label">{{ day.weekday }}</span>
-                <span class="wdc-day-num">{{ day.dayNum }}</span>
-                <span class="wdc-date-sub">{{ day.shortDate }}</span>
+                <span class="wdc-date-num">{{ day.shortDate }}</span>
               </div>
             </div>
 
@@ -1347,8 +1346,7 @@
                   v-for="(bar, idx) in weeklyCalendarData.bars"
                   :key="bar.key"
                   type="button"
-                  :class="['wdc-event-bar', `is-${bar.status}`, {
-                    'is-applied': bar.isApplied,
+                  :class="['wdc-event-bar', bar.colorTone, `is-${bar.status}`, {
                     'cont-left': bar.continuesLeft,
                     'cont-right': bar.continuesRight,
                     'is-clickable': !!bar.targetFormUniv
@@ -3802,6 +3800,16 @@ const isCalendarCollapsed = ref(false)
 const calendarNowMs = ref(Date.now())
 let calendarClockTimer = null
 
+const CALENDAR_GROUP_TONE_MAP = {
+  '서성한·이': 'tone-blue',
+  '중경외시': 'tone-violet',
+  '건동홍': 'tone-amber',
+  '국숭세단': 'tone-teal',
+  '광명·경기·인천': 'tone-sky',
+  '여대': 'tone-rose',
+  '기타 수도권': 'tone-peach'
+}
+
 const PARSED_CALENDAR_GUIDES = RECRUIT_GUIDES_2027.map((item, tierIndex) => {
   const parsedEvents = (item.scheduleEvents || [])
     .map(ev => ({
@@ -3815,6 +3823,8 @@ const PARSED_CALENDAR_GUIDES = RECRUIT_GUIDES_2027.map((item, tierIndex) => {
   return {
     id: item.id,
     univ: item.univ,
+    group: item.group || '',
+    colorTone: CALENDAR_GROUP_TONE_MAP[item.group] || 'tone-sky',
     portal: item.portal,
     applyPeriod: item.applyPeriod,
     docPeriod: item.docPeriod,
@@ -3981,6 +3991,7 @@ const weeklyCalendarData = computed(() => {
       rawBars.push({
         key: `${guide.id}-${evType}-${evIdx}`,
         guideUniv: guide.univ,
+        colorTone: guide.colorTone,
         targetFormUniv,
         isApplied,
         startCol,
