@@ -33,6 +33,18 @@
           </button>
         </div>
 
+        <button
+          v-if="viewMode === 'table'"
+          type="button"
+          class="btn-orientation-toggle"
+          @click="toggleMatrixOrientation"
+          :title="matrixOrientation === 'univRows' ? '세로: 학생 / 가로: 학교 형태로 전환' : '세로: 학교 / 가로: 학생 형태로 전환'"
+        >
+          <ArrowLeftRight :size="14" :stroke-width="2" />
+          <span>행/열 전환</span>
+          <span class="orientation-pill">{{ matrixOrientation === 'univRows' ? '세로:학교' : '세로:학생' }}</span>
+        </button>
+
         <button @click="loadData" class="btn-refresh" :disabled="loading" title="최신 상태 새로고침">
           <RotateCw :size="14" :class="{ 'spin': loading }" :stroke-width="2" />
           <span>새로고침</span>
@@ -519,7 +531,9 @@
             <span class="matrix-focus-summary">
               총 <strong>{{ matrixStudentRows.length }}명</strong>
             </span>
-            <span class="matrix-focus-hint">대학 이름 열을 클릭하면 해당 대학 미입력 학생만 따로 볼 수 있습니다</span>
+            <span class="matrix-focus-hint">
+              {{ matrixOrientation === 'univRows' ? '대학 이름 행을 클릭하면 해당 대학 미입력 학생만 따로 볼 수 있습니다' : '대학 이름 열을 클릭하면 해당 대학 미입력 학생만 따로 볼 수 있습니다' }}
+            </span>
           </template>
         </div>
 
@@ -545,11 +559,203 @@
         </div>
       </div>
       <div v-else class="matrix-tip-strip">
-        <span>💡 대학 이름 열을 클릭하면 해당 대학 <strong>미입력(-) 학생</strong>만 바로 모아보고 <code>+추가</code>·<code>지원안함(X)</code> 처리할 수 있습니다.</span>
+        <span>
+          💡 대학 이름 {{ matrixOrientation === 'univRows' ? '행' : '열' }}을 클릭하면 해당 대학 <strong>미입력(-) 학생</strong>만 바로 모아보고 <code>+추가</code>·<code>지원안함(X)</code> 처리할 수 있습니다.
+        </span>
       </div>
 
       <div class="results-table-wrap">
-        <table class="results-table matrix-table">
+        <!-- [방향 A - 기본] 세로: 학교 / 가로: 학생 -->
+        <table v-if="matrixOrientation === 'univRows'" class="results-table matrix-table is-univ-rows">
+          <thead>
+            <tr>
+              <th class="matrix-sticky-univ matrix-col-header">
+                지원 대학 ({{ matrixDisplayUnivRows.length }})
+              </th>
+              <th
+                v-for="st in matrixStudentRows"
+                :key="st.student_name"
+                :class="['matrix-col-header', 'matrix-student-th', { 'is-student-enrolled': st.hasEnrolled }]"
+              >
+                <div class="matrix-student-th-inner">
+                  <div class="matrix-student-info">
+                    <button
+                      type="button"
+                      class="student-name-link"
+                      :title="`${st.student_name} 학생별 지원 현황 페이지로 이동`"
+                      @click.stop="$emit('select-student', st.student_name)"
+                    >
+                      {{ st.student_name }}
+                    </button>
+                    <span v-if="st.enrolledUniv" class="enrolled-indicator" :title="`${st.enrolledUniv} 등록`">🏆</span>
+                  </div>
+                  <div class="matrix-student-meta-row">
+                    <span :class="['type-badge', getStudentTrack(st) === '학사' ? 'bac' : 'gen']">
+                      {{ getStudentTrack(st) }}
+                    </span>
+                    <span :class="['dept-badge', getDeptBadgeClass(st.department)]">
+                      {{ getDeptLabel(st.department, '-') }}
+                    </span>
+                    <span class="matrix-student-app-count">{{ st.totalAppsCount }}곳</span>
+                  </div>
+                </div>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-if="matrixDisplayUnivRows.length === 0 || matrixStudentRows.length === 0">
+              <td :colspan="1 + matrixStudentRows.length" class="empty-state">
+                <Inbox :size="32" :stroke-width="1.5" />
+                <p v-if="focusedUniv">
+                  <strong>{{ focusedUniv }}</strong>에 미입력(-) 학생이 없습니다. (모든 학생 지원 또는 지원안함 완료)
+                </p>
+                <p v-else>일치하는 지원 학생 및 결과가 없습니다.</p>
+                <button
+                  v-if="focusedUniv || onlyZeroApps"
+                  type="button"
+                  class="matrix-empty-reset-btn"
+                  @click="clearMatrixFocus"
+                >
+                  전체 학생 다시 보기
+                </button>
+              </td>
+            </tr>
+
+            <tr
+              v-else
+              v-for="col in matrixDisplayUnivRows"
+              :key="col.univ"
+              :class="['matrix-row', { 'is-univ-row-focused': focusedUniv === col.univ }]"
+            >
+              <!-- 좌측 고정 열: 대학명 + 미입력 카운트 -->
+              <td :class="['matrix-sticky-univ', 'cell-univ-name', { 'is-univ-focused': focusedUniv === col.univ }]">
+                <button
+                  type="button"
+                  class="matrix-univ-row-btn"
+                  @click="toggleMatrixUnivFocus(col.univ)"
+                  :title="`${col.univ} — 클릭하여 미입력(-) 학생만 보기/해제 (미입력 ${col.missingCount}명)`"
+                >
+                  <span class="matrix-univ-name">{{ col.univ }}</span>
+                  <span class="matrix-univ-meta-row">
+                    <span :class="['matrix-univ-missing-pill', { 'is-done': col.missingCount === 0, 'is-active': focusedUniv === col.univ }]">
+                      {{ col.missingCount > 0 ? `미입력 ${col.missingCount}` : '확인완료' }}
+                    </span>
+                  </span>
+                </button>
+              </td>
+
+              <!-- 가로 학생 셀 -->
+              <td
+                v-for="st in matrixStudentRows"
+                :key="st.student_name"
+                :class="['matrix-cell', {
+                  'cell-univ-focused': focusedUniv === col.univ,
+                  'cell-applied': !!st.appsByUniv[col.univ],
+                  'cell-not-applied': !st.appsByUniv[col.univ] && st.notAppliedUnivSet.has(col.univ),
+                  'cell-empty-add': !st.appsByUniv[col.univ] && !st.notAppliedUnivSet.has(col.univ),
+                  'cell-editing': majorEditor.open && majorEditor.studentName === st.student_name && majorEditor.univ === col.univ,
+                  'cell-enrolled': st.appsByUniv[col.univ] && st.appsByUniv[col.univ].is_enrolled,
+                  'cell-stage1-pass': st.appsByUniv[col.univ] && unifiedStatusMap.get(st.appsByUniv[col.univ].id) === '1차합',
+                  'cell-final-pass': st.appsByUniv[col.univ] && (unifiedStatusMap.get(st.appsByUniv[col.univ].id) === '최초합' || unifiedStatusMap.get(st.appsByUniv[col.univ].id) === '추가합'),
+                  'cell-reserve': st.appsByUniv[col.univ] && unifiedStatusMap.get(st.appsByUniv[col.univ].id) === '예비'
+                }]"
+              >
+                <div v-if="st.appsByUniv[col.univ]" class="matrix-cell-content">
+                  <div class="matrix-cell-row">
+                    <button
+                      class="matrix-status-btn"
+                      :data-status="unifiedStatusMap.get(st.appsByUniv[col.univ].id) || getUnifiedStatus(st.appsByUniv[col.univ])"
+                      @click="cycleUnifiedStatus(st.appsByUniv[col.univ])"
+                      title="클릭하여 결과 변경: 대기 ➔ 최초합 ➔ 1차합 ➔ 예비 ➔ 불합"
+                    >
+                      {{ unifiedStatusMap.get(st.appsByUniv[col.univ].id) || getUnifiedStatus(st.appsByUniv[col.univ]) }}
+                    </button>
+
+                    <div class="matrix-waitlist-box">
+                      <input
+                        type="number"
+                        min="1"
+                        max="999"
+                        v-model.number="st.appsByUniv[col.univ].waitlist_no"
+                        @focus="rememberAppState(st.appsByUniv[col.univ])"
+                        @input="onWaitlistInput(st.appsByUniv[col.univ], $event)"
+                        @change="onWaitlistChange(st.appsByUniv[col.univ], $event)"
+                        @keyup.enter="$event.target.blur()"
+                        placeholder="예비"
+                        class="matrix-waitlist-input no-spinner"
+                      />
+                      <span class="matrix-waitlist-unit">번</span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="matrix-major-btn"
+                    :title="`${st.appsByUniv[col.univ].major} (클릭하여 학과·전형 변경 또는 삭제)`"
+                    @click.stop="openMajorEditor($event, { mode: 'edit', app: st.appsByUniv[col.univ], studentDepartment: st.department })"
+                  >
+                    <span
+                      v-if="shouldShowAppTrackChip(st.appsByUniv[col.univ], st)"
+                      :class="['spe-chip', getSpecialChipClass(st.appsByUniv[col.univ].apply_type)]"
+                    >
+                      {{ st.appsByUniv[col.univ].apply_type }}
+                    </span>
+                    <span class="matrix-major-label">{{ st.appsByUniv[col.univ].major }}</span>
+                    <Pencil :size="10" :stroke-width="2" class="major-edit-icon" />
+                  </button>
+                </div>
+
+                <div v-else-if="st.notAppliedUnivSet.has(col.univ)" class="matrix-not-applied-box">
+                  <button
+                    type="button"
+                    class="matrix-not-applied-pill"
+                    :title="`${st.student_name} · ${col.univ} 지원안함 (클릭하여 해제)`"
+                    @click.stop="toggleNotApplied(st.student_name, col.univ, false)"
+                  >
+                    <span class="not-applied-label">지원안함</span>
+                    <span class="not-applied-undo-hint">해제</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="matrix-not-applied-add-btn"
+                    :title="`${st.student_name} - ${col.univ} 원서 추가`"
+                    aria-label="원서 추가"
+                    @click.stop="openMajorEditor($event, { mode: 'add', studentName: st.student_name, univ: col.univ, studentDepartment: st.department })"
+                  >
+                    <Plus :size="11" :stroke-width="2.4" />
+                  </button>
+                </div>
+
+                <div v-else class="matrix-empty-cell">
+                  <span class="matrix-empty-dash">-</span>
+                  <div class="matrix-empty-actions">
+                    <button
+                      type="button"
+                      class="matrix-quick-add-btn"
+                      :title="`${st.student_name} - ${col.univ} 원서 추가`"
+                      @click.stop="openMajorEditor($event, { mode: 'add', studentName: st.student_name, univ: col.univ, studentDepartment: st.department })"
+                    >
+                      <Plus :size="11" :stroke-width="2.4" />
+                      <span>추가</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="matrix-quick-skip-btn"
+                      :title="`${st.student_name} · ${col.univ} 지원안함 표시`"
+                      aria-label="지원안함"
+                      @click.stop="toggleNotApplied(st.student_name, col.univ, true)"
+                    >
+                      <X :size="11" :stroke-width="2.5" />
+                    </button>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- [방향 B] 세로: 학생 / 가로: 학교 -->
+        <table v-else class="results-table matrix-table">
           <thead>
             <tr>
               <th class="matrix-sticky-col matrix-col-header">
@@ -1146,7 +1352,8 @@ import {
   Check,
   Trash2,
   X,
-  Copy
+  Copy,
+  ArrowLeftRight
 } from 'lucide-vue-next';
 import '../styles/AdmissionResultsBoard.css';
 import {
@@ -1197,13 +1404,15 @@ export default {
     Check,
     Trash2,
     X,
-    Copy
+    Copy,
+    ArrowLeftRight
   },
   data() {
     return {
       emptyList: EMPTY_ARRAY,
       loading: false,
       viewMode: 'table', // 'table' (기본값) | 'grouped'
+      matrixOrientation: 'univRows', // 'univRows' (세로: 학교 / 가로: 학생, 기본값) | 'studentRows' (세로: 학생 / 가로: 학교)
       searchKeyword: '',
       focusedStudentName: '',
       focusedUniv: '',
