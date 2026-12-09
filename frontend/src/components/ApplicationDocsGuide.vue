@@ -352,18 +352,19 @@
                 {{ row.item.submissionChecklist.appFormBadge }}
               </span>
             </div>
-            <div class="req-items-list">
-              <span
+            <ul class="req-items-list">
+              <li
                 v-for="(docItem, dIdx) in row.item.submissionChecklist.items"
                 :key="dIdx"
                 :class="[
-                  'req-item-chip',
+                  'req-item-row',
                   { 'is-appform-item': dIdx === 0 && row.item.submissionChecklist.appFormStatus === 'required' }
                 ]"
               >
-                {{ docItem }}
-              </span>
-            </div>
+                <span class="req-item-num">{{ splitChecklistItem(docItem).num }}</span>
+                <span class="req-item-body">{{ splitChecklistItem(docItem).body }}</span>
+              </li>
+            </ul>
           </div>
 
           <div class="cb-strip-head">
@@ -653,8 +654,23 @@
                         </span>
                       </div>
                       <div v-if="row.item.submissionChecklist" class="t-req-checklist">
-                        <span class="t-cb-tag is-req">제출</span>
-                        <span class="t-req-text">{{ row.item.submissionChecklist.items.join(' · ') }}</span>
+                        <div class="t-req-head">
+                          <span class="t-cb-tag is-req">제출</span>
+                          <span class="t-req-title">필수 제출서류</span>
+                        </div>
+                        <ul class="t-req-list">
+                          <li
+                            v-for="(docItem, dIdx) in row.item.submissionChecklist.items"
+                            :key="dIdx"
+                            :class="[
+                              't-req-item',
+                              { 'is-appform': dIdx === 0 && row.item.submissionChecklist.appFormStatus === 'required' }
+                            ]"
+                          >
+                            <span class="t-req-num">{{ splitChecklistItem(docItem).num }}</span>
+                            <span class="t-req-body">{{ splitChecklistItem(docItem).body }}</span>
+                          </li>
+                        </ul>
                       </div>
                       <div class="t-cb-lines">
                         <div class="t-cb-row">
@@ -1405,6 +1421,14 @@ export default {
         updated[row.item.id] = nextState;
       }
       this.expandedIds = updated;
+    },
+    splitChecklistItem(raw) {
+      const text = String(raw || '').trim();
+      const match = text.match(/^([①②③④⑤⑥⑦⑧⑨⑩])\s*(.*)$/);
+      if (match) {
+        return { num: match[1], body: match[2] };
+      }
+      return { num: '•', body: text };
     }
   }
 };
