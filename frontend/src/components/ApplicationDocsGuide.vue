@@ -119,7 +119,7 @@
           </button>
 
           <button
-            v-if="activeFilter !== 'ALL' || searchQuery || sortMode !== 'upcoming'"
+            v-if="activeFilter !== 'ALL' || searchQuery || sortMode !== 'doc'"
             type="button"
             class="btn-reset-filter"
             @click="resetFilters"
@@ -546,7 +546,7 @@
                       </div>
                       <div class="t-timeline-wrap">
                         <span :class="['timeline-status-pill is-compact', row.primary.toneClass]">
-                          {{ row.primary.badgeText }}
+                          {{ row.primary.compactBadgeText || row.primary.badgeText }}
                         </span>
                       </div>
                     </td>
@@ -1089,6 +1089,7 @@ function evaluateScheduleEvents(parsedEvents, filterType, nowMs) {
       targetMs: Number.MAX_SAFE_INTEGER,
       toneClass: 'tone-ended',
       badgeText: endedLabel,
+      compactBadgeText: endedLabel,
       shortText: shortEnded
     };
   }
@@ -1127,6 +1128,7 @@ function evaluateScheduleEvents(parsedEvents, filterType, nowMs) {
       targetMs: best.targetMs,
       toneClass,
       badgeText: `${best.label} 진행중 · ${endDayPart} (${endDtStr})`,
+      compactBadgeText: `${best.label} 진행중\n${endDayPart} (${endDtStr})`,
       shortText
     };
   }
@@ -1151,6 +1153,7 @@ function evaluateScheduleEvents(parsedEvents, filterType, nowMs) {
     targetMs: best.targetMs,
     toneClass,
     badgeText: `${best.label} ${startPart} · ${endDayPart} (${endDtStr})`,
+    compactBadgeText: `${best.label} ${startPart}\n${endDayPart} (${endDtStr})`,
     shortText
   };
 }
@@ -1182,7 +1185,7 @@ export default {
       alertsCollapsed: false,
       searchQuery: '',
       activeFilter: 'ALL',
-      sortMode: 'upcoming', // 'upcoming' | 'apply' | 'doc' | 'tier'
+      sortMode: 'doc', // 'doc' | 'upcoming' | 'apply' | 'tier'
       viewMode: 'table', // 'table' | 'cards'
       expandedIds: {},
       nowMs: Date.now(),
@@ -1226,9 +1229,9 @@ export default {
     },
     sortOptions() {
       return [
+        { key: 'doc', label: '서류제출순' },
         { key: 'upcoming', label: '다가오는 일정순' },
         { key: 'apply', label: '원서접수순' },
-        { key: 'doc', label: '서류제출순' },
         { key: 'tier', label: '대학 라인순' }
       ];
     },
@@ -1406,7 +1409,7 @@ export default {
     resetFilters() {
       this.activeFilter = 'ALL';
       this.searchQuery = '';
-      this.sortMode = 'upcoming';
+      this.sortMode = 'doc';
     },
     toggleDetail(id) {
       this.expandedIds = {
