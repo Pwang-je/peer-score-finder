@@ -6,7 +6,7 @@
         <div class="docs-title-row">
           <div class="docs-title-left">
             <h2 class="docs-title">2027학년도 대학별 원서접수 · 학점은행제 · 공인영어 가이드</h2>
-            <span class="docs-count-badge">29개교 일반·학사 요강 검증</span>
+            <span class="docs-count-badge">31개교 일반·학사 요강 검증</span>
           </div>
           <div class="docs-clock-pill" title="현재 접속한 컴퓨터의 날짜·시간을 기준으로 마감일이 빠른 순으로 정렬됩니다">
             <Clock :size="13" :stroke-width="2.1" />
@@ -176,7 +176,7 @@
     <!-- 4. 검색 결과 없음 -->
     <div v-if="sortedAndFilteredGuides.length === 0" class="docs-empty-state">
       <p>조건에 일치하는 대학 모집요강이 없습니다.</p>
-      <button type="button" class="btn-reset-filter" @click="resetFilters">전체 29개교 보기</button>
+      <button type="button" class="btn-reset-filter" @click="resetFilters">전체 31개교 보기</button>
     </div>
 
     <!-- 5A. 상세 카드 뷰 (반화면·모바일·데스크톱 모두 최적화) -->
