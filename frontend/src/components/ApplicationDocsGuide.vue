@@ -6,7 +6,7 @@
         <div class="docs-title-row">
           <div class="docs-title-left">
             <h2 class="docs-title">2027학년도 대학별 원서접수 · 학점은행제 · 공인영어 가이드</h2>
-            <span class="docs-count-badge">29개교 일반·학사 요강 검증</span>
+            <span class="docs-count-badge">31개교 일반·학사 요강 검증</span>
           </div>
           <div class="docs-clock-pill" title="현재 접속한 컴퓨터의 날짜·시간을 기준으로 마감일이 빠른 순으로 정렬됩니다">
             <Clock :size="13" :stroke-width="2.1" />
@@ -119,7 +119,7 @@
           </button>
 
           <button
-            v-if="activeFilter !== 'ALL' || searchQuery || sortMode !== 'upcoming'"
+            v-if="activeFilter !== 'ALL' || searchQuery || sortMode !== 'doc'"
             type="button"
             class="btn-reset-filter"
             @click="resetFilters"
@@ -176,7 +176,7 @@
     <!-- 4. 검색 결과 없음 -->
     <div v-if="sortedAndFilteredGuides.length === 0" class="docs-empty-state">
       <p>조건에 일치하는 대학 모집요강이 없습니다.</p>
-      <button type="button" class="btn-reset-filter" @click="resetFilters">전체 29개교 보기</button>
+      <button type="button" class="btn-reset-filter" @click="resetFilters">전체 31개교 보기</button>
     </div>
 
     <!-- 5A. 상세 카드 뷰 (반화면·모바일·데스크톱 모두 최적화) -->
@@ -546,7 +546,7 @@
                       </div>
                       <div class="t-timeline-wrap">
                         <span :class="['timeline-status-pill is-compact', row.primary.toneClass]">
-                          {{ row.primary.badgeText }}
+                          {{ row.primary.compactBadgeText || row.primary.badgeText }}
                         </span>
                       </div>
                     </td>
@@ -1089,6 +1089,7 @@ function evaluateScheduleEvents(parsedEvents, filterType, nowMs) {
       targetMs: Number.MAX_SAFE_INTEGER,
       toneClass: 'tone-ended',
       badgeText: endedLabel,
+      compactBadgeText: endedLabel,
       shortText: shortEnded
     };
   }
@@ -1127,6 +1128,7 @@ function evaluateScheduleEvents(parsedEvents, filterType, nowMs) {
       targetMs: best.targetMs,
       toneClass,
       badgeText: `${best.label} 진행중 · ${endDayPart} (${endDtStr})`,
+      compactBadgeText: `${best.label} 진행중\n${endDayPart} (${endDtStr})`,
       shortText
     };
   }
@@ -1151,6 +1153,7 @@ function evaluateScheduleEvents(parsedEvents, filterType, nowMs) {
     targetMs: best.targetMs,
     toneClass,
     badgeText: `${best.label} ${startPart} · ${endDayPart} (${endDtStr})`,
+    compactBadgeText: `${best.label} ${startPart}\n${endDayPart} (${endDtStr})`,
     shortText
   };
 }
@@ -1182,7 +1185,7 @@ export default {
       alertsCollapsed: false,
       searchQuery: '',
       activeFilter: 'ALL',
-      sortMode: 'upcoming', // 'upcoming' | 'apply' | 'doc' | 'tier'
+      sortMode: 'doc', // 'doc' | 'upcoming' | 'apply' | 'tier'
       viewMode: 'table', // 'table' | 'cards'
       expandedIds: {},
       nowMs: Date.now(),
@@ -1226,9 +1229,9 @@ export default {
     },
     sortOptions() {
       return [
+        { key: 'doc', label: '서류제출순' },
         { key: 'upcoming', label: '다가오는 일정순' },
         { key: 'apply', label: '원서접수순' },
-        { key: 'doc', label: '서류제출순' },
         { key: 'tier', label: '대학 라인순' }
       ];
     },
@@ -1406,7 +1409,7 @@ export default {
     resetFilters() {
       this.activeFilter = 'ALL';
       this.searchQuery = '';
-      this.sortMode = 'upcoming';
+      this.sortMode = 'doc';
     },
     toggleDetail(id) {
       this.expandedIds = {

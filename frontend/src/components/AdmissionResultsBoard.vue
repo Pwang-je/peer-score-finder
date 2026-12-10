@@ -463,16 +463,6 @@
           <span>원서 0곳 학생만</span>
           <span class="zero-apps-count">{{ zeroAppsStudentCount }}명</span>
         </button>
-        <button
-          v-if="viewMode === 'table'"
-          type="button"
-          :class="['matrix-transpose-btn', { active: matrixTransposed }]"
-          @click="toggleMatrixTransposed"
-          :title="matrixTransposed ? '가로: 대학 / 세로: 학생으로 되돌리기' : '가로: 학생 / 세로: 대학으로 바꾸기'"
-        >
-          <ArrowLeftRight :size="13" :stroke-width="2.2" />
-          <span>{{ matrixTransposed ? '가로 학생 · 세로 대학' : '가로 대학 · 세로 학생' }}</span>
-        </button>
       </div>
 
       <div class="filter-group">
@@ -555,47 +545,12 @@
         </div>
       </div>
       <div v-else class="matrix-tip-strip">
-        <span>💡 대학 이름{{ matrixTransposed ? '' : ' 열' }}을 클릭하면 해당 대학 <strong>미입력(-) 학생</strong>만 바로 모아보고 <code>+추가</code>·<code>지원안함(X)</code> 처리할 수 있습니다.</span>
+        <span>💡 대학 이름 열을 클릭하면 해당 대학 <strong>미입력(-) 학생</strong>만 바로 모아보고 <code>+추가</code>·<code>지원안함(X)</code> 처리할 수 있습니다.</span>
       </div>
 
       <div class="results-table-wrap">
         <table class="results-table matrix-table">
-          <!-- 전치 모드 헤더: 가로 = 학생 -->
-          <thead v-if="matrixTransposed">
-            <tr>
-              <th class="matrix-sticky-univ matrix-col-header">
-                대학 \ 학생
-              </th>
-              <th
-                v-for="row in matrixStudentRows"
-                :key="row.student_name"
-                class="matrix-col-header matrix-student-th"
-              >
-                <div class="matrix-student-th-inner">
-                  <span class="matrix-student-info">
-                    <button
-                      type="button"
-                      class="student-name-link"
-                      :title="`${row.student_name} 학생별 지원 현황 페이지로 이동`"
-                      @click.stop="$emit('select-student', row.student_name)"
-                    >
-                      {{ row.student_name }}
-                    </button>
-                    <span v-if="row.enrolledUniv" class="enrolled-indicator" :title="`${row.enrolledUniv} 등록`">🏆</span>
-                  </span>
-                  <span class="matrix-student-th-badges">
-                    <span :class="['type-badge', getStudentTrack(row) === '학사' ? 'bac' : 'gen']">
-                      {{ getStudentTrack(row) }}
-                    </span>
-                    <span :class="['dept-badge', getDeptBadgeClass(row.department)]">
-                      {{ getDeptLabel(row.department, '-') }}
-                    </span>
-                  </span>
-                </div>
-              </th>
-            </tr>
-          </thead>
-          <thead v-else>
+          <thead>
             <tr>
               <th class="matrix-sticky-col matrix-col-header">
                 학생명
@@ -629,7 +584,7 @@
           </thead>
           <tbody>
             <tr v-if="matrixStudentRows.length === 0">
-              <td :colspan="matrixTransposed ? 1 : 3 + matrixUnivColumns.length" class="empty-state">
+              <td :colspan="3 + matrixUnivColumns.length" class="empty-state">
                 <Inbox :size="32" :stroke-width="1.5" />
                 <p v-if="focusedUniv">
                   <strong>{{ focusedUniv }}</strong>에 미입력(-) 학생이 없습니다. (모든 학생 지원 또는 지원안함 완료)
@@ -647,29 +602,10 @@
             </tr>
 
             <tr
-              v-for="outer in matrixOuterItems"
-              :key="matrixTransposed ? `u:${outer.univ}` : `s:${outer.student_name}`"
-              :class="['matrix-row', matrixTransposed ? 'matrix-row-univ' : { 'row-has-enrolled': outer.hasEnrolled, 'row-no-apps': !outer.hasApps }]"
+              v-for="row in matrixStudentRows"
+              :key="row.student_name"
+              :class="['matrix-row', { 'row-has-enrolled': row.hasEnrolled, 'row-no-apps': !row.hasApps }]"
             >
-              <!-- 전치 모드: 고정 열 = 대학명 -->
-              <td
-                v-if="matrixTransposed"
-                :class="['matrix-sticky-univ', { 'is-univ-focused': focusedUniv === outer.univ }]"
-              >
-                <button
-                  type="button"
-                  class="matrix-univ-header-btn"
-                  @click="toggleMatrixUnivFocus(outer.univ)"
-                  :title="`${outer.univ} — 클릭하여 미입력(-) 학생만 보기/해제 (미입력 ${outer.missingCount}명)`"
-                >
-                  <span class="matrix-univ-name">{{ outer.univ }}</span>
-                  <span :class="['matrix-univ-missing-pill', { 'is-done': outer.missingCount === 0, 'is-active': focusedUniv === outer.univ }]">
-                    {{ outer.missingCount > 0 ? `미입력 ${outer.missingCount}` : '확인완료' }}
-                  </span>
-                </button>
-              </td>
-
-              <template v-else v-for="row in [outer]" :key="row.student_name">
               <!-- 1) 고정 열: 학생명 (클릭 시 해당 학생의 학생별 지원 현황 페이지로 이동) -->
               <td class="matrix-sticky-col cell-student-name">
                 <div class="matrix-student-info">
@@ -702,12 +638,11 @@
                   {{ getDeptLabel(row.department, '-') }}
                 </span>
               </td>
-              </template>
 
-              <!-- 3) 매트릭스 셀 (일반: 가로 대학 / 전치: 가로 학생) -->
+              <!-- 3) 가로 대학 열 셀 -->
               <td
-                v-for="{ row, col } in getMatrixCellPairs(outer)"
-                :key="matrixTransposed ? row.student_name : col.univ"
+                v-for="col in matrixUnivColumns"
+                :key="col.univ"
                 :class="['matrix-cell', {
                   'cell-univ-focused': focusedUniv === col.univ,
                   'cell-applied': !!row.appsByUniv[col.univ],
@@ -1211,8 +1146,7 @@ import {
   Check,
   Trash2,
   X,
-  Copy,
-  ArrowLeftRight
+  Copy
 } from 'lucide-vue-next';
 import '../styles/AdmissionResultsBoard.css';
 import {
@@ -1263,8 +1197,7 @@ export default {
     Check,
     Trash2,
     X,
-    Copy,
-    ArrowLeftRight
+    Copy
   },
   data() {
     return {
@@ -1275,7 +1208,6 @@ export default {
       focusedStudentName: '',
       focusedUniv: '',
       onlyZeroApps: false,
-      matrixTransposed: false, // true: 가로 학생 / 세로 대학
       filterTrack: 'ALL',
       filterDept: 'ALL',
       filterStage1: 'ALL',
@@ -1999,18 +1931,9 @@ export default {
       return rows.filter(
         r => !r.appliedUnivSet.has(u) && !r.notAppliedUnivSet.has(u)
       );
-    },
-
-    // 매트릭스 표의 세로 행 목록 (일반: 학생 / 전치: 대학)
-    matrixOuterItems() {
-      if (!this.matrixTransposed) return this.matrixStudentRows;
-      return this.matrixStudentRows.length > 0 ? this.matrixUnivColumns : [];
     }
   },
   mounted() {
-    try {
-      this.matrixTransposed = window.localStorage.getItem('resultsBoard.matrixTransposed') === '1';
-    } catch (e) { /* storage unavailable */ }
     this.loadData();
     this._lastInnerWidth = window.innerWidth;
     window.addEventListener('mousedown', this.handleOutsideClick);
@@ -2441,21 +2364,6 @@ export default {
     toggleMatrixUnivFocus(univ) {
       if (!univ) return;
       this.focusedUniv = this.focusedUniv === univ ? '' : univ;
-    },
-
-    toggleMatrixTransposed() {
-      this.matrixTransposed = !this.matrixTransposed;
-      try {
-        window.localStorage.setItem('resultsBoard.matrixTransposed', this.matrixTransposed ? '1' : '0');
-      } catch (e) { /* storage unavailable */ }
-    },
-
-    // 한 행에 들어갈 셀의 { row: 학생행, col: 대학열 } 쌍
-    getMatrixCellPairs(outer) {
-      if (this.matrixTransposed) {
-        return this.matrixStudentRows.map(row => ({ row, col: outer }));
-      }
-      return this.matrixUnivColumns.map(col => ({ row: outer, col }));
     },
 
     clearMatrixFocus() {
