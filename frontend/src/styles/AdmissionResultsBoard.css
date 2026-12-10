@@ -3299,3 +3299,20 @@ th.matrix-sticky-univ {
   gap: 4px;
 }
 
+
+/* 매트릭스 셀: 예비번호 오른쪽 전형 칩 고정 폭 슬롯 */
+.matrix-track-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  flex: 0 0 40px;
+}
+.matrix-track-chip.spe-chip {
+  margin: 0;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+  white-space: nowrap;
+  line-height: 1.4;
+}

@@ -934,6 +934,16 @@
                       />
                       <span class="matrix-waitlist-unit">번</span>
                     </div>
+
+                    <!-- 전형 칩 (기균/특성/농어촌): 고정 폭 슬롯이라 칩 유무와 상관없이 정렬 유지 -->
+                    <span class="matrix-track-slot">
+                      <span
+                        v-if="shouldShowAppTrackChip(row.appsByUniv[col.univ], row)"
+                        :class="['spe-chip', 'matrix-track-chip', getSpecialChipClass(row.appsByUniv[col.univ].apply_type)]"
+                      >
+                        {{ shortApplyType(row.appsByUniv[col.univ].apply_type) }}
+                      </span>
+                    </span>
                   </div>
 
                   <!-- 클릭하여 학과 / 전형 변경 -->
@@ -943,12 +953,6 @@
                     :title="`${row.appsByUniv[col.univ].major} (클릭하여 학과·전형 변경 또는 삭제)`"
                     @click.stop="openMajorEditor($event, { mode: 'edit', app: row.appsByUniv[col.univ], studentDepartment: row.department })"
                   >
-                    <span
-                      v-if="shouldShowAppTrackChip(row.appsByUniv[col.univ], row)"
-                      :class="['spe-chip', getSpecialChipClass(row.appsByUniv[col.univ].apply_type)]"
-                    >
-                      {{ shortApplyType(row.appsByUniv[col.univ].apply_type) }}
-                    </span>
                     <span class="matrix-major-label">{{ row.appsByUniv[col.univ].major }}</span>
                     <Pencil :size="10" :stroke-width="2" class="major-edit-icon" />
                   </button>
