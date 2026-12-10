@@ -2629,13 +2629,14 @@
               <span class="count-tag">총 {{ studentApplications.length }}개교</span>
             </div>
             <button
-              @click="openPrintModal"
+              @click="copySlipToClipboard"
               :disabled="!selectedStudent || studentApplications.length === 0"
-              class="btn-open-print-modal"
-              title="지원 대학:학과 리스트를 PNG 이미지로 저장하거나 인쇄합니다"
+              :class="['btn-open-print-modal', { 'is-copied': copySlipSuccess }]"
+              title="지원 학교 · 학과 목록을 이미지로 복사합니다 (카카오톡에 붙여넣기)"
             >
-              <Printer :size="13" :stroke-width="2" />
-              <span>지원표 출력 / PNG</span>
+              <Check v-if="copySlipSuccess" :size="13" :stroke-width="2.4" />
+              <Copy v-else :size="13" :stroke-width="2" />
+              <span>{{ copySlipSuccess || '이미지 복사' }}</span>
             </button>
           </div>
 
@@ -2822,14 +2823,6 @@
             <span class="app-cards-subtitle">
               담긴 원서 목록 (총 {{ studentApplications.length }}개교)
             </span>
-            <button
-              @click="openPrintModal"
-              class="btn-print-mini-action"
-              title="지원 대학:학과 리스트 PNG 저장 및 인쇄"
-            >
-              <Printer :size="12" :stroke-width="2" />
-              <span>PNG 저장 · 인쇄</span>
-            </button>
           </div>
 
           <div v-if="studentApplications.length === 0" class="empty-list-box">
@@ -3285,159 +3278,6 @@
     </transition>
   </div>
 
-  <!-- 🖨️ 지원 대학:학과 리스트 출력 및 PNG 저장 모달 (인쇄 시 .strategy-container 숨김 영향 받지 않도록 바깥 배치) -->
-  <div
-    v-if="showPrintSlipModal"
-    class="modal-backdrop slip-modal-backdrop"
-    @click.self="closePrintModal"
-  >
-    <div class="modal-box slip-modal-box">
-      <div class="modal-header slip-modal-header">
-        <div class="slip-modal-title-wrap">
-          <span class="slip-header-icon"><Printer :size="20" :stroke-width="1.8" /></span>
-          <div>
-            <h3>지원 대학 · 학과 리스트 출력 및 PNG 저장</h3>
-            <p class="slip-header-sub">
-              서강대 ~ 서울여대 순서대로 정렬된 <strong>{{ selectedStudent }}</strong> 학생의 원서 지원표입니다.
-            </p>
-          </div>
-        </div>
-        <button @click="closePrintModal" class="close-btn">&times;</button>
-      </div>
-
-      <!-- 옵션 컨트롤 툴바 -->
-      <div class="slip-modal-toolbar">
-        <div class="toolbar-group">
-          <label class="toolbar-label">출력 범위:</label>
-          <div class="toolbar-toggle-btns">
-            <button
-              type="button"
-              :class="['toggle-btn', { active: printViewMode === 'applied' }]"
-              @click="printViewMode = 'applied'"
-            >
-              지원 대학만 ({{ studentApplications.length }}개교)
-            </button>
-            <button
-              type="button"
-              :class="['toggle-btn', { active: printViewMode === 'all25' }]"
-              @click="printViewMode = 'all25'"
-            >
-              주요 대학 전체 양식 ({{ TARGET_UNIV_ORDER_LIST.length }}개교)
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div class="modal-body slip-modal-body">
-        <!-- 복사 완료 피드백 알림 -->
-        <div v-if="copySlipSuccess" class="copy-success-alert">
-          {{ copySlipSuccess }}
-        </div>
-
-        <!-- 실제 인쇄 및 화면에 표시되는 상담표 시트 (Canvas 및 window.print 타겟) -->
-        <div class="slip-print-container">
-          <div class="print-slip-sheet" id="printSlipSheet">
-            <!-- 슬립 상단 헤더 -->
-            <div class="slip-header">
-              <div class="slip-top-line">
-                <span class="slip-category-pill">2026학년도 편입학 원서접수 상담표</span>
-                <span class="slip-today-date">출력일자: {{ todayFormattedStr }}</span>
-              </div>
-              <h2 class="slip-sheet-title">지원 대학 · 학과 리스트</h2>
-              <div class="slip-meta-cards">
-                <div class="slip-meta-item">
-                  <span class="lbl">학생 이름</span>
-                  <strong class="val student">{{ selectedStudent }}</strong>
-                </div>
-                <div class="slip-meta-item">
-                  <span class="lbl">지원 대학 수</span>
-                  <strong class="val count">{{ studentApplications.length }}개교</strong>
-                </div>
-                <div class="slip-meta-item" v-if="studentProfile && studentProfile.pref_major_1">
-                  <span class="lbl">1순위 희망</span>
-                  <span class="val">{{ studentProfile.pref_major_1 }}</span>
-                </div>
-                <div class="slip-meta-item" v-if="studentProfile && studentProfile.pref_major_2">
-                  <span class="lbl">2순위 희망</span>
-                  <span class="val">{{ studentProfile.pref_major_2 }}</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- 지원 대학 : 지원 학과 리스트 테이블 -->
-            <div class="slip-table-wrap">
-              <table class="slip-table">
-                <thead>
-                  <tr>
-                    <th class="th-num">No.</th>
-                    <th class="th-univ">지원 학교</th>
-                    <th class="th-sep"></th>
-                    <th class="th-major">지원 학과</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr
-                    v-for="(row, idx) in printDisplayList"
-                    :key="row.id"
-                    :class="['slip-row', { 'row-empty': !row.isApplied }]"
-                  >
-                    <td class="td-num">{{ String(idx + 1).padStart(2, '0') }}</td>
-                    <td class="td-univ">
-                      <strong>{{ row.displayUniv }}</strong>
-                    </td>
-                    <td class="td-sep">:</td>
-                    <td class="td-major">
-                      <span :class="['major-name', { 'applied-txt': row.isApplied, 'unapplied-txt': !row.isApplied, 'closed-app-txt': row.is_closed }]">
-                        {{ row.displayMajor }}
-                      </span>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <!-- 슬립 하단 안내 문구 -->
-            <div class="slip-footer">
-              <div class="slip-footer-left">
-                <span>※ 본 문서는 편입학 상담 및 원서 지원용 참고 자료입니다.</span>
-                <span>※ 접수 전 각 대학별 세부 전형일정 및 공식 모집요강을 반드시 확인하시기 바랍니다.</span>
-              </div>
-              <div class="slip-footer-brand">
-                ScoreFinder 원서 전략
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="modal-footer slip-modal-footer">
-        <div class="footer-left-info">
-          <span class="info-tip" style="display: flex; align-items: center; gap: 6px;">
-            <Info :size="14" :stroke-width="2" />
-            <span>PNG 이미지를 저장하거나 출력하여 학생 상담 및 원서 접수 시 활용하세요.</span>
-          </span>
-        </div>
-        <div class="footer-right-actions">
-          <button @click="copyTextList" class="btn-slip-action text" title="카카오톡 전송용 텍스트 복사">
-            <MessageSquare :size="13" :stroke-width="2" />
-            <span>텍스트 복사</span>
-          </button>
-          <button @click="copySlipToClipboard" class="btn-slip-action copy" title="클립보드에 이미지 복사 (Ctrl+V)">
-            <Copy :size="13" :stroke-width="2" />
-            <span>이미지 복사</span>
-          </button>
-          <button @click="printSlip" class="btn-slip-action print" title="브라우저 인쇄">
-            <Printer :size="13" :stroke-width="2" />
-            <span>프린트 (인쇄)</span>
-          </button>
-          <button @click="downloadSlipAsPNG" class="btn-slip-action primary" title="고화질 PNG 이미지 파일로 다운로드">
-            <Download :size="13" :stroke-width="2" />
-            <span>PNG 이미지 저장</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
   </div>
 </template>
 
@@ -4104,15 +3944,9 @@ const similarSeniorsTarget = ref(null)
 const isLoadingSimilar = ref(false)
 
 // 7. 지원 대학:학과 리스트 인쇄 / PNG 저장 상태
-const showPrintSlipModal = ref(false)
-const printViewMode = ref('applied') // 'applied' (지원한 대학만) | 'all25' (25개 전체 양식)
 const copySlipSuccess = ref('')
 let copySlipTimer = null
 
-const todayFormattedStr = computed(() => {
-  const now = new Date()
-  return `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`
-})
 
 // 목표 대학 순서 정의 (서성한 중경외시 건동홍 국숭세단 광명상가 인가경 여대 한성 항공 순)
 const TARGET_UNIV_ORDER_LIST = [
@@ -4468,76 +4302,6 @@ function cancelChangeMajor() {
   changingAppTarget.value = null
 }
 
-const printDisplayList = computed(() => {
-  if (printViewMode.value === 'applied') {
-    return sortedStudentApplications.value.map((app, idx) => {
-      const meta = getUnivMeta(app.univ)
-      let majorLabel = app.major
-      if (app.apply_type && app.apply_type !== '일반' && app.apply_type !== '학사') {
-        majorLabel += ` [${app.apply_type}]`
-      }
-      return {
-        id: app.id || idx,
-        displayUniv: app.univ,
-        displayMajor: app.is_closed ? `${majorLabel} (올해 미선발)` : majorLabel,
-        isApplied: true,
-        is_closed: app.is_closed,
-        rank: meta.rank
-      }
-    })
-  } else {
-    const result = []
-    const appliedList = [...studentApplications.value]
-    const matchedAppIds = new Set()
-
-    TARGET_UNIV_ORDER_LIST.forEach((spec, sIdx) => {
-      const apps = appliedList.filter(a => spec.match((a.univ || '').replace(/\s+/g, '')))
-      if (apps.length > 0) {
-        apps.forEach(app => {
-          matchedAppIds.add(app.id)
-          let majorLabel = app.major
-          if (app.apply_type && app.apply_type !== '일반' && app.apply_type !== '학사') {
-            majorLabel += ` [${app.apply_type}]`
-          }
-          result.push({
-            id: app.id,
-            displayUniv: app.univ,
-            displayMajor: app.is_closed ? `${majorLabel} (올해 미선발)` : majorLabel,
-            isApplied: true,
-            is_closed: app.is_closed,
-            rank: sIdx
-          })
-        })
-      } else {
-        result.push({
-          id: `empty-${spec.name}`,
-          displayUniv: spec.name,
-          displayMajor: '-',
-          isApplied: false,
-          is_closed: false,
-          rank: sIdx
-        })
-      }
-    })
-
-    appliedList.filter(a => !matchedAppIds.has(a.id)).forEach((app, idx) => {
-      let majorLabel = app.major
-      if (app.apply_type && app.apply_type !== '일반' && app.apply_type !== '학사') {
-        majorLabel += ` [${app.apply_type}]`
-      }
-      result.push({
-        id: app.id || `extra-${idx}`,
-        displayUniv: app.univ,
-        displayMajor: app.is_closed ? `${majorLabel} (올해 미선발)` : majorLabel,
-        isApplied: true,
-        is_closed: app.is_closed,
-        rank: 900 + idx
-      })
-    })
-
-    return result
-  }
-})
 
 const filteredUnivListTab1 = computed(() => {
   let list = univList.value
@@ -6365,33 +6129,32 @@ function getSubjClass(subj) {
 /* =====================================================================
    🖨️ 지원 대학:학과 상담표 인쇄 및 PNG 이미지 생성 로직
    ===================================================================== */
-function openPrintModal() {
-  if (!selectedStudent.value) {
-    alert('학생을 먼저 선택해 주세요.')
-    return
-  }
-  if (studentApplications.value.length === 0) {
-    alert('지원 담긴 대학이 없습니다. 먼저 대학과 학과를 담아주세요.')
-    return
-  }
-  copySlipSuccess.value = ''
-  showPrintSlipModal.value = true
-}
-
-function closePrintModal() {
-  showPrintSlipModal.value = false
-}
-
 function drawSlipToCanvas() {
-  const items = printDisplayList.value
+  const items = sortedStudentApplications.value
   if (!items || items.length === 0) return null
 
+  const FONT = 'SUIT, -apple-system, BlinkMacSystemFont, Pretendard, "Malgun Gothic", sans-serif'
   const scale = 2
-  const width = 640
-  const rowH = 38
-  const headerH = 135
-  const footerH = 50
-  const height = headerH + items.length * rowH + footerH
+  const padX = 28
+  const rowH = 34
+  const headerH = 64
+  const padBottom = 18
+
+  const label = app => {
+    let m = app.major || ''
+    if (app.apply_type && app.apply_type !== '일반' && app.apply_type !== '학사') m += ` [${app.apply_type}]`
+    return m
+  }
+
+  // 글자 길이에 맞춰 폭 계산
+  const measure = document.createElement('canvas').getContext('2d')
+  measure.font = `bold 14px ${FONT}`
+  const univW = Math.max(...items.map(a => measure.measureText(a.univ || '').width), 60)
+  measure.font = `14px ${FONT}`
+  const majorW = Math.max(...items.map(a => measure.measureText(label(a)).width), 80)
+  const colGap = 24
+  const width = Math.max(360, Math.ceil(padX * 2 + univW + colGap + majorW))
+  const height = headerH + items.length * rowH + padBottom
 
   const canvas = document.createElement('canvas')
   canvas.width = width * scale
@@ -6399,219 +6162,75 @@ function drawSlipToCanvas() {
   const ctx = canvas.getContext('2d')
   ctx.scale(scale, scale)
 
-  const FONT = 'SUIT, -apple-system, BlinkMacSystemFont, Pretendard, "Malgun Gothic", sans-serif'
-
-  // 1. 전체 배경
   ctx.fillStyle = '#ffffff'
   ctx.fillRect(0, 0, width, height)
 
-  // 상단 로열 블루 악센트 바
-  const grad = ctx.createLinearGradient(0, 0, width, 0)
-  grad.addColorStop(0, '#1d4ed8')
-  grad.addColorStop(1, '#3b82f6')
-  ctx.fillStyle = grad
-  ctx.fillRect(0, 0, width, 6)
-
-  // 2. 카테고리 태그 및 출력일
-  ctx.fillStyle = '#eff6ff'
-  if (ctx.roundRect) {
-    ctx.beginPath()
-    ctx.roundRect(40, 22, 130, 22, 4)
-    ctx.fill()
-  } else {
-    ctx.fillRect(40, 22, 130, 22)
-  }
-  ctx.fillStyle = '#1d4ed8'
-  ctx.font = `bold 11px ${FONT}`
-  ctx.fillText('2026 편입 지원 상담표', 48, 37)
-
-  ctx.fillStyle = '#94a3b8'
-  ctx.font = `12px ${FONT}`
+  // 제목: 학생 이름 + 지원 수
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = '#0f172a'
+  ctx.font = `bold 17px ${FONT}`
+  ctx.fillText(`${selectedStudent.value} 지원 학교 · 학과`, padX, 30)
   ctx.textAlign = 'right'
-  ctx.fillText(`출력일자: ${todayFormattedStr.value}`, width - 40, 37)
+  ctx.fillStyle = '#64748b'
+  ctx.font = `13px ${FONT}`
+  ctx.fillText(`총 ${items.length}개교`, width - padX, 30)
   ctx.textAlign = 'left'
 
-  // 3. 타이틀
-  ctx.fillStyle = '#0f172a'
-  ctx.font = `bold 22px ${FONT}`
-  ctx.fillText('지원 대학 · 학과 리스트', 40, 72)
-
-  // 4. 학생 정보 메타 요약 줄
-  ctx.fillStyle = '#475569'
-  ctx.font = `13.5px ${FONT}`
-  ctx.fillText('학생명: ', 40, 98)
-  ctx.fillStyle = '#0f172a'
-  ctx.font = `bold 14px ${FONT}`
-  ctx.fillText(`${selectedStudent.value} 학생`, 85, 98)
-
-  ctx.fillStyle = '#cbd5e1'
-  ctx.font = `13px ${FONT}`
-  ctx.fillText('|', 165, 98)
-
-  ctx.fillStyle = '#475569'
-  ctx.font = `13.5px ${FONT}`
-  ctx.fillText('지원 대학: ', 180, 98)
-  ctx.fillStyle = '#2563eb'
-  ctx.font = `bold 14px ${FONT}`
-  ctx.fillText(`총 ${studentApplications.value.length}개교`, 245, 98)
-
-  if (studentProfile.value && studentProfile.value.pref_major_1) {
-    ctx.fillStyle = '#cbd5e1'
-    ctx.font = `13px ${FONT}`
-    ctx.fillText('|', 320, 98)
-    ctx.fillStyle = '#475569'
-    ctx.font = `13.5px ${FONT}`
-    ctx.fillText('1순위 희망: ', 335, 98)
-    ctx.fillStyle = '#1e293b'
-    ctx.font = `bold 13.5px ${FONT}`
-    ctx.fillText(`${studentProfile.value.pref_major_1}`, 405, 98)
-  }
-
-  // 구분선
-  ctx.strokeStyle = '#e2e8f0'
+  ctx.strokeStyle = '#cbd5e1'
   ctx.lineWidth = 1
   ctx.beginPath()
-  ctx.moveTo(40, 112)
-  ctx.lineTo(width - 40, 112)
+  ctx.moveTo(padX, headerH - 10)
+  ctx.lineTo(width - padX, headerH - 10)
   ctx.stroke()
 
-  // 5. 테이블 헤더
-  const tableX = 40
-  const tableW = width - 80
-  const headY = 120
-  const headH = 28
-  ctx.fillStyle = '#f1f5f9'
-  ctx.fillRect(tableX, headY, tableW, headH)
-  ctx.strokeStyle = '#cbd5e1'
-  ctx.strokeRect(tableX, headY, tableW, headH)
-
-  ctx.fillStyle = '#475569'
-  ctx.font = `bold 12px ${FONT}`
-  ctx.fillText('No.', tableX + 14, headY + 19)
-  ctx.fillText('지원 학교', tableX + 54, headY + 19)
-  ctx.fillText(':', tableX + 215, headY + 19)
-  ctx.fillText('지원 학과', tableX + 235, headY + 19)
-
-  // 6. 테이블 행 (Rows)
-  const startRowY = headY + headH
-  items.forEach((item, idx) => {
-    const rY = startRowY + idx * rowH
-    // 교차 배경
+  const majorX = padX + univW + colGap
+  items.forEach((app, idx) => {
+    const y = headerH + idx * rowH
     if (idx % 2 === 1) {
       ctx.fillStyle = '#f8fafc'
-      ctx.fillRect(tableX, rY, tableW, rowH)
+      ctx.fillRect(padX - 10, y - 4, width - (padX - 10) * 2, rowH)
     }
-
-    // 하단 구분선
-    ctx.strokeStyle = '#f1f5f9'
-    ctx.beginPath()
-    ctx.moveTo(tableX, rY + rowH)
-    ctx.lineTo(tableX + tableW, rY + rowH)
-    ctx.stroke()
-
-    // No.
-    ctx.fillStyle = item.isApplied ? '#64748b' : '#cbd5e1'
-    ctx.font = `600 12px ${FONT}`
-    ctx.fillText(String(idx + 1).padStart(2, '0'), tableX + 14, rY + 24)
-
-    // 학교
-    ctx.fillStyle = item.isApplied ? '#0f172a' : '#94a3b8'
-    ctx.font = item.isApplied ? `bold 13.5px ${FONT}` : `13px ${FONT}`
-    ctx.fillText(item.displayUniv, tableX + 54, rY + 24)
-
-    // 콜론 :
-    ctx.fillStyle = '#cbd5e1'
-    ctx.font = `bold 13px ${FONT}`
-    ctx.fillText(':', tableX + 215, rY + 24)
-
-    // 학과
-    if (item.is_closed) {
-      ctx.fillStyle = '#dc2626'
-    } else {
-      ctx.fillStyle = item.isApplied ? '#1d4ed8' : '#cbd5e1'
-    }
-    ctx.font = item.isApplied ? `bold 13.5px ${FONT}` : `13px ${FONT}`
-    ctx.fillText(item.displayMajor, tableX + 235, rY + 24)
+    const cy = y + rowH / 2 - 4
+    ctx.fillStyle = '#0f172a'
+    ctx.font = `bold 14px ${FONT}`
+    ctx.fillText(app.univ || '', padX, cy)
+    ctx.fillStyle = app.is_closed ? '#dc2626' : '#334155'
+    ctx.font = `14px ${FONT}`
+    ctx.fillText(app.is_closed ? `${label(app)} (올해 미선발)` : label(app), majorX, cy)
   })
-
-  // 테이블 외곽 테두리
-  ctx.strokeStyle = '#cbd5e1'
-  ctx.lineWidth = 1
-  ctx.strokeRect(tableX, headY, tableW, headH + items.length * rowH)
-
-  // 7. 하단 안내 문구
-  const footY = height - 20
-  ctx.fillStyle = '#94a3b8'
-  ctx.font = `11px ${FONT}`
-  ctx.fillText('※ 원서 접수 시 대학별 공식 모집요강 및 전형 일정을 반드시 재확인하시기 바랍니다.', 40, footY)
 
   return canvas
 }
 
-function downloadSlipAsPNG() {
-  const canvas = drawSlipToCanvas()
-  if (!canvas) return
+function showCopyFeedback(msg) {
+  copySlipSuccess.value = msg
+  if (copySlipTimer) clearTimeout(copySlipTimer)
+  copySlipTimer = setTimeout(() => {
+    copySlipSuccess.value = ''
+  }, 2000)
+}
+
+function downloadSlipAsPNG(canvas) {
   const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '')
   const link = document.createElement('a')
-  link.download = `${selectedStudent.value}_2026편입지원_${dateStr}.png`
+  link.download = `${selectedStudent.value}_지원목록_${dateStr}.png`
   link.href = canvas.toDataURL('image/png')
   link.click()
 }
 
 async function copySlipToClipboard() {
+  if (!selectedStudent.value || studentApplications.value.length === 0) return
   const canvas = drawSlipToCanvas()
   if (!canvas) return
+  // Safari 호환: 사용자 클릭 직후 ClipboardItem에 Promise<Blob>을 넘김
+  const blobPromise = new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
   try {
-    canvas.toBlob(async blob => {
-      if (!blob) return
-      try {
-        await navigator.clipboard.write([
-          new ClipboardItem({ 'image/png': blob })
-        ])
-        copySlipSuccess.value = '이미지가 클립보드에 복사되었습니다! (Ctrl+V로 카톡/문서에 붙여넣기)'
-      } catch (clipErr) {
-        downloadSlipAsPNG()
-        copySlipSuccess.value = '클립보드 보안 제한으로 인해 PNG 파일로 자동 다운로드되었습니다.'
-      }
-      if (copySlipTimer) clearTimeout(copySlipTimer)
-      copySlipTimer = setTimeout(() => {
-        copySlipSuccess.value = ''
-      }, 3500)
-    }, 'image/png')
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })])
+    showCopyFeedback('복사됨')
   } catch (err) {
-    downloadSlipAsPNG()
+    downloadSlipAsPNG(canvas)
+    showCopyFeedback('파일로 저장됨')
   }
-}
-
-async function copyTextList() {
-  const items = printDisplayList.value
-  if (!items || items.length === 0) return
-  const todayStr = new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' })
-  const lines = [
-    `[2026학년도 편입 지원 대학 · 학과 리스트]`,
-    `학생명: ${selectedStudent.value} (총 ${studentApplications.value.length}개교 지원)`,
-    `출력일자: ${todayStr}`,
-    '----------------------------------------'
-  ]
-  items.forEach((item, idx) => {
-    const num = String(idx + 1).padStart(2, '0')
-    lines.push(`${num}. ${item.displayUniv} : ${item.displayMajor}`)
-  })
-  lines.push('----------------------------------------')
-  try {
-    await navigator.clipboard.writeText(lines.join('\n'))
-    copySlipSuccess.value = '텍스트가 복사되었습니다! (카카오톡에 바로 붙여넣기 가능)'
-    if (copySlipTimer) clearTimeout(copySlipTimer)
-    copySlipTimer = setTimeout(() => {
-      copySlipSuccess.value = ''
-    }, 3500)
-  } catch (err) {
-    console.error('클립보드 텍스트 복사 실패:', err)
-  }
-}
-
-function printSlip() {
-  window.print()
 }
 
 // =====================================================================
