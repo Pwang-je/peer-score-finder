@@ -366,9 +366,11 @@
               <tr v-if="filteredSpecializedUnivList.length === 0">
                 <td colspan="3" class="counsel-empty-cell">조건에 맞는 특성화 모집 대학이 없습니다.</td>
               </tr>
+              <template v-for="u in filteredSpecializedUnivList" :key="u.univ">
+              <tr v-if="u.tierStart" class="univ-tier-row">
+                <td colspan="3"><span class="univ-tier-label">{{ u.tierLabel }}</span></td>
+              </tr>
               <tr
-                v-for="u in filteredSpecializedUnivList"
-                :key="u.univ"
                 :class="['counsel-row', { 'is-spec-applied': u.studentStatus === 'SPEC_APPLIED', 'is-spec-other': u.studentStatus === 'OTHER_APPLIED' }]"
               >
                 <td>
@@ -437,6 +439,7 @@
                   <span v-else class="counsel-empty-inline">-</span>
                 </td>
               </tr>
+              </template>
             </tbody>
           </table>
         </div>
@@ -556,9 +559,11 @@
               <tr v-if="filteredOpportunityUnivList.length === 0">
                 <td colspan="3" class="counsel-empty-cell">조건에 맞는 기회균형 모집 대학이 없습니다.</td>
               </tr>
+              <template v-for="u in filteredOpportunityUnivList" :key="u.univ">
+              <tr v-if="u.tierStart" class="univ-tier-row">
+                <td colspan="3"><span class="univ-tier-label">{{ u.tierLabel }}</span></td>
+              </tr>
               <tr
-                v-for="u in filteredOpportunityUnivList"
-                :key="u.univ"
                 :class="['counsel-row', { 'is-opp-applied': u.studentStatus === 'OPP_APPLIED', 'is-spec-other': u.studentStatus === 'OTHER_APPLIED' }]"
               >
                 <td>
@@ -614,6 +619,7 @@
                   <span v-else class="counsel-empty-inline">-</span>
                 </td>
               </tr>
+              </template>
             </tbody>
           </table>
         </div>
@@ -1415,23 +1421,53 @@ const API_BASE_URL = (typeof window !== 'undefined' && (window.location.hostname
   ? 'http://127.0.0.1:8000'
   : 'https://peer-score-finder.onrender.com';
 
-const UNIV_ORDER_PATTERNS = [
-  '서강', '성균관', '한양',
-  '중앙', '경희', '한국외', '외국어', '시립',
-  '건국', '동국', '홍익',
-  '국민', '숭실', '세종', '단국',
-  '광운', '명지', '상명', '가톨릭',
-  '인하', '인천', '가천', '경기', '아주',
-  '이화', '숙명', '동덕', '덕성', '서울여',
-  '한성', '한국공학', '항공'
+// 대학 서열 (위 → 아래). 분교/지방캠퍼스는 본교보다 먼저 판별해야 하므로 campus 규칙을 앞에 둔다.
+const UNIV_TIERS = [
+  { label: '서성한', patterns: ['서강', '성균관', '한양'] },
+  { label: '중경외시 · 이화', patterns: ['중앙', '경희', '한국외', '외국어', '시립', '이화'] },
+  { label: '건동홍 · 숙명', patterns: ['건국', '동국', '홍익', '숙명'] },
+  { label: '국숭세단', patterns: ['국민', '숭실', '세종', '단국'] },
+  { label: '광명상가', patterns: ['광운', '명지', '상명', '가톨릭'] },
+  { label: '인아 · 수도권', patterns: ['인하', '아주', '항공', '인천', '가천', '경기', '서울여', '동덕', '덕성', '한성', '삼육', '서경', '한국공학', 'ERICA'] },
+  { label: '지방캠퍼스', patterns: ['(세종)', '(천안)', '(글로컬)', '(원주)', '(국제)', '(WISE)'] }
+];
+const UNIV_CAMPUS_OVERRIDES = [
+  { pattern: 'ERICA', tier: 5 },
+  { pattern: '(세종)', tier: 6 },
+  { pattern: '(천안)', tier: 6 },
+  { pattern: '(글로컬)', tier: 6 },
+  { pattern: '(원주)', tier: 6 },
+  { pattern: '(국제)', tier: 6 },
+  { pattern: '(WISE)', tier: 6 }
 ];
 
-function getUnivRank(name) {
+function getUnivTierInfo(name) {
   const s = String(name || '');
-  for (let i = 0; i < UNIV_ORDER_PATTERNS.length; i++) {
-    if (s.includes(UNIV_ORDER_PATTERNS[i])) return i;
+  const override = UNIV_CAMPUS_OVERRIDES.find(o => s.includes(o.pattern));
+  const tiers = override ? [override.tier] : UNIV_TIERS.map((_, i) => i);
+  for (const t of tiers) {
+    const pats = UNIV_TIERS[t].patterns;
+    // 세종대학교 vs 홍익대학교(세종) 같은 혼동 방지: 캠퍼스 표기는 override로만 처리
+    const idx = override
+      ? Math.max(0, pats.findIndex(p => s.includes(p)))
+      : pats.findIndex(p => !p.startsWith('(') && s.includes(p));
+    if (idx >= 0) return { tier: t, label: UNIV_TIERS[t].label, order: t * 100 + idx };
   }
-  return 999;
+  return { tier: UNIV_TIERS.length, label: '기타', order: UNIV_TIERS.length * 100 };
+}
+
+function getUnivRank(name) {
+  return getUnivTierInfo(name).order;
+}
+
+function withTierHeaders(list) {
+  let prev = null;
+  return list.map(u => {
+    const info = getUnivTierInfo(u.univ);
+    const item = { ...u, tierLabel: info.label, tierStart: info.tier !== prev };
+    prev = info.tier;
+    return item;
+  });
 }
 
 const HANYANG_NAT_MAJOR_RE = /(건축|건설|도시|자원|전자|컴퓨터|소프트웨어|전기|생체|바이오|신소재|화학공학|생명공학|유기나노|에너지|기계|원자력|산업공학|자동차|데이터사이언스|수학|물리|화학|생명과학|식품영양)/;
@@ -2130,22 +2166,21 @@ export default {
     },
 
     filteredOpportunityUnivList() {
-      const list = this.opportunityUnivList;
+      let list = this.opportunityUnivList;
       if (this.oppUnivFilter === 'APPLIED') {
-        return list.filter(u => u.studentStatus === 'OPP_APPLIED' || u.studentStatus === 'OTHER_APPLIED');
+        list = list.filter(u => u.studentStatus === 'OPP_APPLIED' || u.studentStatus === 'OTHER_APPLIED');
       }
-      return list;
+      return withTierHeaders(list);
     },
 
     filteredSpecializedUnivList() {
-      const list = this.specializedUnivList;
+      let list = this.specializedUnivList;
       if (this.specUnivFilter === 'APPLIED') {
-        return list.filter(u => u.studentStatus === 'SPEC_APPLIED' || u.studentStatus === 'OTHER_APPLIED');
+        list = list.filter(u => u.studentStatus === 'SPEC_APPLIED' || u.studentStatus === 'OTHER_APPLIED');
+      } else if (this.specUnivFilter === 'MATCH') {
+        list = list.filter(u => u.hasEligibleMatch || u.studentStatus === 'SPEC_APPLIED');
       }
-      if (this.specUnivFilter === 'MATCH') {
-        return list.filter(u => u.hasEligibleMatch || u.studentStatus === 'SPEC_APPLIED');
-      }
-      return list;
+      return withTierHeaders(list);
     },
 
     notAppliedByStudentMap() {
