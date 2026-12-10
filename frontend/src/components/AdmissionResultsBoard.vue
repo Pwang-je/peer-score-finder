@@ -410,7 +410,15 @@
                     </template>
                     <template v-else-if="u.studentStatus === 'OTHER_APPLIED'">
                       <span class="spec-applied-major">{{ u.studentApp.major }}</span>
-                      <span class="spec-status-pill other">타전형({{ u.studentApp.apply_type }})</span>
+                      <button
+                        type="button"
+                        class="spec-status-pill other is-clickable"
+                        :title="`${activeSpecStudent.student_name} · ${u.univ} — 클릭하여 특성화 학과로 변경`"
+                        @click.stop="openMajorEditor($event, { mode: 'edit', app: u.studentApp, studentDepartment: activeSpecStudent.department, forceApplyType: '특성화' })"
+                      >
+                        타전형({{ u.studentApp.apply_type }})
+                        <Pencil :size="10" :stroke-width="2" />
+                      </button>
                     </template>
                     <template v-else-if="u.studentStatus === 'SKIPPED'">
                       <span class="spec-status-pill skipped">지원안함</span>
@@ -421,6 +429,183 @@
                         class="spec-quick-add-btn"
                         :title="`${activeSpecStudent.student_name} · ${u.univ} 특성화 원서 추가`"
                         @click.stop="openMajorEditor($event, { mode: 'add', studentName: activeSpecStudent.student_name, univ: u.univ, studentDepartment: activeSpecStudent.department, forceApplyType: '특성화' })"
+                      >
+                        미지원 · +담기
+                      </button>
+                    </template>
+                  </div>
+                  <span v-else class="counsel-empty-inline">-</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2-3. 기회균형 전형 지원 현황 (독립 카드, 기본 접힘) -->
+    <div class="counsel-summary-section is-opp">
+      <div
+        class="counsel-section-bar is-clickable"
+        @click="oppCollapsed = !oppCollapsed"
+      >
+        <div class="counsel-section-title-wrap">
+          <span class="counsel-tone-tag opp">기회균형</span>
+          <span class="counsel-section-title">기회균형 전형 지원 현황</span>
+          <div class="counsel-header-stats">
+            <span class="counsel-count-pill">학생 {{ opportunityStudents.length }}명</span>
+            <span class="counsel-mini-stat opp-univ">모집 {{ opportunityUnivCount }}개교</span>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="counsel-collapse-btn"
+          @click.stop="oppCollapsed = !oppCollapsed"
+        >
+          <span>{{ oppCollapsed ? '펼치기' : '접기' }}</span>
+          <ChevronDown
+            :size="14"
+            :stroke-width="2"
+            :style="{ transform: oppCollapsed ? 'rotate(0deg)' : 'rotate(180deg)', transition: 'transform 0.15s ease' }"
+          />
+        </button>
+      </div>
+
+      <div v-if="!oppCollapsed" class="counsel-card">
+        <div class="counsel-panel-header">
+          <div class="counsel-filter-pills">
+            <button
+              type="button"
+              :class="['counsel-pill-btn', { active: oppUnivFilter === 'ALL' }]"
+              @click="oppUnivFilter = 'ALL'"
+            >
+              전체 {{ opportunityUnivList.length }}
+            </button>
+            <button
+              type="button"
+              :class="['counsel-pill-btn', { active: oppUnivFilter === 'APPLIED' }]"
+              @click="oppUnivFilter = 'APPLIED'"
+            >
+              지원·타전형만
+            </button>
+          </div>
+          <span class="opp-header-hint">상담 메모에 ‘기회균형/기균’이 있거나 기회균형 원서가 있는 학생</span>
+        </div>
+
+        <!-- 기회균형 학생 선택 바 -->
+        <div class="spec-student-strip">
+          <div v-if="opportunityStudents.length === 0" class="counsel-empty-inline">
+            기회균형 메모 또는 지원 내역이 있는 학생이 없습니다.
+          </div>
+          <div
+            v-else
+            v-for="st in opportunityStudents"
+            :key="st.student_name"
+            :class="['spec-student-card', 'is-opp', { active: activeOppStudent && activeOppStudent.student_name === st.student_name }]"
+            @click="selectedOppStudentName = st.student_name"
+          >
+            <div class="spec-student-card-top">
+              <div class="spec-student-name-wrap">
+                <button
+                  type="button"
+                  class="counsel-student-link"
+                  :title="`${st.student_name} 학생별 지원 현황 페이지로 이동`"
+                  @click.stop="$emit('select-student', st.student_name)"
+                >
+                  {{ st.student_name }}
+                </button>
+                <button
+                  type="button"
+                  class="counsel-filter-icon-btn"
+                  :class="{ active: focusedStudentName === st.student_name }"
+                  :title="focusedStudentName === st.student_name ? '표 필터 해제' : `${st.student_name} 아래 표에서 모아보기`"
+                  @click.stop="toggleStudentFilter(st.student_name)"
+                >
+                  표
+                </button>
+                <span v-if="st.oppMemoLine" class="spec-memo-tag">{{ st.oppMemoLine }}</span>
+                <span v-if="st.gpa_score" class="spec-stat-tag">학점 {{ st.gpa_score }}</span>
+                <span v-if="st.toeic_score" class="spec-stat-tag">토익 {{ st.toeic_score }}</span>
+              </div>
+              <span :class="['spec-summary-badge', st.oppApps.length > 0 ? 'applied' : 'pending']">
+                {{ st.oppApps.length > 0 ? `기회균형 ${st.oppApps.length}곳 지원` : `기회균형 미지원 · 타전형 ${st.otherApps.length}곳` }}
+              </span>
+            </div>
+            <div v-if="st.oppApps.length > 0" class="spec-applied-inline">
+              기회균형 지원:
+              <strong v-for="(oa, idx) in st.oppApps" :key="oa.id">
+                {{ idx > 0 ? ', ' : '' }}{{ shortenUnivName(oa.univ) }} · {{ oa.major }}
+              </strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- 기회균형 모집 대학 및 학생별 지원 여부 -->
+        <div class="counsel-table-wrap spec-catalog-wrap is-expanded">
+          <table class="counsel-clean-table">
+            <thead>
+              <tr>
+                <th style="width: 170px;">모집 대학</th>
+                <th>기회균형 모집 학과 · 정원</th>
+                <th style="width: 240px; text-align: right;">
+                  {{ activeOppStudent ? `${activeOppStudent.student_name} 지원 여부` : '지원 여부' }}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="filteredOpportunityUnivList.length === 0">
+                <td colspan="3" class="counsel-empty-cell">조건에 맞는 기회균형 모집 대학이 없습니다.</td>
+              </tr>
+              <tr
+                v-for="u in filteredOpportunityUnivList"
+                :key="u.univ"
+                :class="['counsel-row', { 'is-opp-applied': u.studentStatus === 'OPP_APPLIED', 'is-spec-other': u.studentStatus === 'OTHER_APPLIED' }]"
+              >
+                <td>
+                  <div class="spec-univ-inline">
+                    <strong class="spec-univ-name">{{ shortenUnivName(u.univ) }}</strong>
+                    <span class="spec-univ-quota">{{ u.totalQuota }}명</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="spec-majors-inline">
+                    <span
+                      v-for="(item, idx) in u.units"
+                      :key="idx"
+                      :class="['spec-major-item', { 'is-opp-current': item.isCurrent }]"
+                      :title="`${item.label} (${item.quota})`"
+                    >
+                      {{ item.label }} <b>{{ item.quota }}</b>
+                    </span>
+                  </div>
+                </td>
+                <td style="text-align: right;">
+                  <div v-if="activeOppStudent" class="spec-status-inline">
+                    <template v-if="u.studentStatus === 'OPP_APPLIED'">
+                      <span class="spec-applied-major">{{ u.studentApp.major }}</span>
+                      <span class="spec-status-pill opp-applied">기회균형 지원</span>
+                    </template>
+                    <template v-else-if="u.studentStatus === 'OTHER_APPLIED'">
+                      <span class="spec-applied-major">{{ u.studentApp.major }}</span>
+                      <button
+                        type="button"
+                        class="spec-status-pill other is-clickable"
+                        :title="`${activeOppStudent.student_name} · ${u.univ} — 클릭하여 기회균형 학과로 변경`"
+                        @click.stop="openMajorEditor($event, { mode: 'edit', app: u.studentApp, studentDepartment: activeOppStudent.department, forceApplyType: '기회균형' })"
+                      >
+                        타전형({{ u.studentApp.apply_type }})
+                        <Pencil :size="10" :stroke-width="2" />
+                      </button>
+                    </template>
+                    <template v-else-if="u.studentStatus === 'SKIPPED'">
+                      <span class="spec-status-pill skipped">지원안함</span>
+                    </template>
+                    <template v-else>
+                      <button
+                        type="button"
+                        class="spec-quick-add-btn"
+                        :title="`${activeOppStudent.student_name} · ${u.univ} 기회균형 원서 추가`"
+                        @click.stop="openMajorEditor($event, { mode: 'add', studentName: activeOppStudent.student_name, univ: u.univ, studentDepartment: activeOppStudent.department, forceApplyType: '기회균형' })"
                       >
                         미지원 · +담기
                       </button>
@@ -1140,10 +1325,16 @@
 
       <!-- 하단 푸터: 미모집 포함 토글 + 삭제 / 지원안함 -->
       <div class="major-popover-footer">
-        <label class="major-closed-toggle">
-          <input type="checkbox" v-model="majorEditor.showClosed" />
-          <span>미모집(0명) 포함</span>
-        </label>
+        <div class="major-footer-toggles">
+          <label class="major-closed-toggle">
+            <input type="checkbox" v-model="majorEditor.showClosed" />
+            <span>미모집(0명) 포함</span>
+          </label>
+          <label v-if="majorEditor.selectedApplyType === '특성화' || majorEditor.selectedApplyType === '기회균형'" class="major-closed-toggle">
+            <input type="checkbox" v-model="majorEditor.trackOnly" />
+            <span>{{ majorEditor.selectedApplyType }} 모집 학과만</span>
+          </label>
+        </div>
 
         <div v-if="majorEditor.mode === 'add'" class="major-popover-delete-wrap">
           <button
@@ -1282,6 +1473,9 @@ export default {
       filterFinal: 'ALL',
       toeicCollapsed: true,
       specCollapsed: true,
+      oppCollapsed: true,
+      selectedOppStudentName: '',
+      oppUnivFilter: 'ALL', // 'ALL' | 'APPLIED'
       toeicFilter: 'ALL', // 'ALL' | 'PRIMARY' | 'SECONDARY' | 'UNAPPLIED'
       toeicSort: 'SCORE', // 'SCORE' | 'STATUS'
       selectedSpecStudentName: '',
@@ -1290,6 +1484,7 @@ export default {
       applications: [],
       notAppliedList: [],
       specializedCatalog: [],
+      opportunityCatalog: [],
       expandedStudents: {},
       highlightedStudentName: '',
       highlightTimer: null,
@@ -1306,6 +1501,7 @@ export default {
         search: '',
         deptFilter: 'ALL',
         showClosed: false,
+        trackOnly: false,
         loading: false,
         saving: false,
         confirmDelete: false,
@@ -1346,6 +1542,10 @@ export default {
       let list = this.majorEditor.majors || [];
       if (!this.majorEditor.showClosed) {
         list = list.filter(m => !m.is_closed);
+      }
+      const selType = this.majorEditor.selectedApplyType;
+      if (this.majorEditor.trackOnly && (selType === '특성화' || selType === '기회균형')) {
+        list = list.filter(m => !this.isSelectedTrackZero(m));
       }
       if (this.majorEditor.deptFilter !== 'ALL') {
         list = list.filter(m => (m.dept || '').includes(this.majorEditor.deptFilter));
@@ -1829,6 +2029,114 @@ export default {
       });
     },
 
+    // 🌟 기회균형 전형: 메모에 '기회균형/기균'이 있거나 기회균형 원서가 있는 학생
+    opportunityStudents() {
+      const list = [];
+      const OPP_RE = /기회균형|기균/;
+      (this.students || []).forEach(s => {
+        if (!s || !s.student_name) return;
+        const memo = String(s.memo || '').trim();
+        const apps = this.studentAppsMap.get(s.student_name) || [];
+        const oppApps = apps.filter(a => String(a.apply_type || '').trim() === '기회균형');
+        if (!OPP_RE.test(memo) && oppApps.length === 0) return;
+
+        const oppMemoLine = memo
+          ? memo.split(/\n+/).map(l => l.trim()).filter(l => OPP_RE.test(l)).join(' · ')
+          : '';
+        list.push({
+          student_name: s.student_name,
+          department: s.department,
+          gpa_score: String(s.gpa_score || '').trim(),
+          toeic_score: String(s.toeic_score || '').trim(),
+          oppMemoLine,
+          apps,
+          oppApps,
+          otherApps: apps.filter(a => String(a.apply_type || '').trim() !== '기회균형')
+        });
+      });
+      return list.sort((a, b) => {
+        if (b.oppApps.length !== a.oppApps.length) return b.oppApps.length - a.oppApps.length;
+        return a.student_name.localeCompare(b.student_name, 'ko');
+      });
+    },
+
+    opportunityUnivCount() {
+      const univSet = new Set();
+      (this.opportunityCatalog || []).forEach(r => {
+        if (r && r.univ) univSet.add(r.univ);
+      });
+      return univSet.size;
+    },
+
+    activeOppStudent() {
+      const list = this.opportunityStudents;
+      if (!list || list.length === 0) return null;
+      if (this.selectedOppStudentName) {
+        const found = list.find(s => s.student_name === this.selectedOppStudentName);
+        if (found) return found;
+      }
+      return list[0];
+    },
+
+    opportunityUnivList() {
+      if (this.oppCollapsed) return EMPTY_ARRAY;
+      const byUniv = new Map();
+      (this.opportunityCatalog || []).forEach(r => {
+        if (!r || !r.univ) return;
+        if (!byUniv.has(r.univ)) byUniv.set(r.univ, []);
+        byUniv.get(r.univ).push(r);
+      });
+
+      const activeSt = this.activeOppStudent;
+      const activeAppByUniv = new Map();
+      if (activeSt) {
+        (activeSt.apps || []).forEach(a => {
+          if (!a || !a.univ) return;
+          if (!activeAppByUniv.has(a.univ) || a.apply_type === '기회균형') {
+            activeAppByUniv.set(a.univ, a);
+          }
+        });
+      }
+
+      const result = [];
+      byUniv.forEach((uRows, univ) => {
+        const app = activeAppByUniv.get(univ) || null;
+        let totalQuota = 0;
+        const units = uRows.map(r => {
+          const q = Number(r.opportunity_quota || 0);
+          totalQuota += q;
+          return {
+            label: r.major,
+            quota: `${q}명`,
+            isCurrent: !!(app && app.apply_type === '기회균형' && app.major === r.major)
+          };
+        });
+
+        let studentStatus = 'NONE';
+        if (app) {
+          studentStatus = app.apply_type === '기회균형' ? 'OPP_APPLIED' : 'OTHER_APPLIED';
+        } else if (activeSt && this.isNotApplied(activeSt.student_name, univ)) {
+          studentStatus = 'SKIPPED';
+        }
+        result.push({ univ, totalQuota, units, studentApp: app, studentStatus });
+      });
+
+      return result.sort((a, b) => {
+        const rA = getUnivRank(a.univ);
+        const rB = getUnivRank(b.univ);
+        if (rA !== rB) return rA - rB;
+        return a.univ.localeCompare(b.univ, 'ko');
+      });
+    },
+
+    filteredOpportunityUnivList() {
+      const list = this.opportunityUnivList;
+      if (this.oppUnivFilter === 'APPLIED') {
+        return list.filter(u => u.studentStatus === 'OPP_APPLIED' || u.studentStatus === 'OTHER_APPLIED');
+      }
+      return list;
+    },
+
     filteredSpecializedUnivList() {
       const list = this.specializedUnivList;
       if (this.specUnivFilter === 'APPLIED') {
@@ -2147,6 +2455,7 @@ export default {
       this.majorEditor.search = '';
       this.majorEditor.deptFilter = 'ALL';
       this.majorEditor.showClosed = false;
+      this.majorEditor.trackOnly = forceApplyType === '특성화' || forceApplyType === '기회균형';
       this.majorEditor.confirmDelete = false;
       this.majorEditor.saving = false;
       this.majorEditor.top = Math.round(top);
@@ -2593,6 +2902,7 @@ export default {
           this.applications = res.data.applications || [];
           this.notAppliedList = res.data.not_applied || [];
           this.specializedCatalog = res.data.specialized_catalog || [];
+          this.opportunityCatalog = res.data.opportunity_catalog || [];
         }
       } catch (err) {
         console.error('결과 현황판 로드 오류:', err);

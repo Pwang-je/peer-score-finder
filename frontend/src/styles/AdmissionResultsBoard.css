@@ -3233,3 +3233,68 @@ th.matrix-sticky-univ {
   align-items: center;
   gap: 3px;
 }
+
+/* 기회균형 전형 카드 */
+.counsel-summary-section.is-spec {
+  margin-bottom: 12px;
+}
+
+.counsel-summary-section.is-opp {
+  margin-bottom: 18px;
+}
+
+.counsel-tone-tag.opp {
+  background: #fff7ed;
+  color: #9a3412;
+  border: 1px solid #fdba74;
+}
+
+.counsel-mini-stat.opp-univ {
+  background: #fff7ed;
+  color: #c2410c;
+  border: 1px solid #fdba74;
+}
+
+.opp-header-hint {
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.counsel-row.is-opp-applied td {
+  background: #fff7ed;
+}
+
+.spec-major-item.is-opp-current {
+  color: #7c2d12;
+  font-weight: 800;
+  background: #ffedd5;
+  border: 1.5px solid #fb923c;
+  padding: 2px 9px;
+  border-radius: 6px;
+}
+
+.spec-status-pill.opp-applied {
+  background: #ffedd5;
+  color: #9a3412;
+  border: 1px solid #fb923c;
+}
+
+/* 타전형 → 클릭하여 전형 학과로 변경 */
+.spec-status-pill.is-clickable {
+  gap: 4px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.14s ease;
+}
+
+.spec-status-pill.is-clickable:hover {
+  background: #e0e7ff;
+  border-color: #6366f1;
+  color: #3730a3;
+}
+
+.major-footer-toggles {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
