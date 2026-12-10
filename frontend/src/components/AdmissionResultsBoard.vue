@@ -366,11 +366,9 @@
               <tr v-if="filteredSpecializedUnivList.length === 0">
                 <td colspan="3" class="counsel-empty-cell">조건에 맞는 특성화 모집 대학이 없습니다.</td>
               </tr>
-              <template v-for="u in filteredSpecializedUnivList" :key="u.univ">
-              <tr v-if="u.tierStart" class="univ-tier-row">
-                <td colspan="3"><span class="univ-tier-label">{{ u.tierLabel }}</span></td>
-              </tr>
               <tr
+                v-for="u in filteredSpecializedUnivList"
+                :key="u.univ"
                 :class="['counsel-row', { 'is-spec-applied': u.studentStatus === 'SPEC_APPLIED', 'is-spec-other': u.studentStatus === 'OTHER_APPLIED' }]"
               >
                 <td>
@@ -439,7 +437,6 @@
                   <span v-else class="counsel-empty-inline">-</span>
                 </td>
               </tr>
-              </template>
             </tbody>
           </table>
         </div>
@@ -559,11 +556,9 @@
               <tr v-if="filteredOpportunityUnivList.length === 0">
                 <td colspan="3" class="counsel-empty-cell">조건에 맞는 기회균형 모집 대학이 없습니다.</td>
               </tr>
-              <template v-for="u in filteredOpportunityUnivList" :key="u.univ">
-              <tr v-if="u.tierStart" class="univ-tier-row">
-                <td colspan="3"><span class="univ-tier-label">{{ u.tierLabel }}</span></td>
-              </tr>
               <tr
+                v-for="u in filteredOpportunityUnivList"
+                :key="u.univ"
                 :class="['counsel-row', { 'is-opp-applied': u.studentStatus === 'OPP_APPLIED', 'is-spec-other': u.studentStatus === 'OTHER_APPLIED' }]"
               >
                 <td>
@@ -619,7 +614,6 @@
                   <span v-else class="counsel-empty-inline">-</span>
                 </td>
               </tr>
-              </template>
             </tbody>
           </table>
         </div>
@@ -953,7 +947,7 @@
                       v-if="shouldShowAppTrackChip(row.appsByUniv[col.univ], row)"
                       :class="['spe-chip', getSpecialChipClass(row.appsByUniv[col.univ].apply_type)]"
                     >
-                      {{ row.appsByUniv[col.univ].apply_type }}
+                      {{ shortApplyType(row.appsByUniv[col.univ].apply_type) }}
                     </span>
                     <span class="matrix-major-label">{{ row.appsByUniv[col.univ].major }}</span>
                     <Pencil :size="10" :stroke-width="2" class="major-edit-icon" />
@@ -1104,7 +1098,7 @@
                     >
                       <span class="major-text">{{ app.major }}</span>
                       <span v-if="shouldShowAppTrackChip(app, group)" :class="['spe-chip', getSpecialChipClass(app.apply_type)]">
-                        {{ app.apply_type }}
+                        {{ shortApplyType(app.apply_type) }}
                       </span>
                       <Pencil :size="11" :stroke-width="2" class="major-edit-icon" />
                     </button>
@@ -1458,16 +1452,6 @@ function getUnivTierInfo(name) {
 
 function getUnivRank(name) {
   return getUnivTierInfo(name).order;
-}
-
-function withTierHeaders(list) {
-  let prev = null;
-  return list.map(u => {
-    const info = getUnivTierInfo(u.univ);
-    const item = { ...u, tierLabel: info.label, tierStart: info.tier !== prev };
-    prev = info.tier;
-    return item;
-  });
 }
 
 const HANYANG_NAT_MAJOR_RE = /(건축|건설|도시|자원|전자|컴퓨터|소프트웨어|전기|생체|바이오|신소재|화학공학|생명공학|유기나노|에너지|기계|원자력|산업공학|자동차|데이터사이언스|수학|물리|화학|생명과학|식품영양)/;
@@ -2170,7 +2154,7 @@ export default {
       if (this.oppUnivFilter === 'APPLIED') {
         list = list.filter(u => u.studentStatus === 'OPP_APPLIED' || u.studentStatus === 'OTHER_APPLIED');
       }
-      return withTierHeaders(list);
+      return list;
     },
 
     filteredSpecializedUnivList() {
@@ -2180,7 +2164,7 @@ export default {
       } else if (this.specUnivFilter === 'MATCH') {
         list = list.filter(u => u.hasEligibleMatch || u.studentStatus === 'SPEC_APPLIED');
       }
-      return withTierHeaders(list);
+      return list;
     },
 
     notAppliedByStudentMap() {
@@ -3143,6 +3127,12 @@ export default {
       }
     },
 
+    shortApplyType(type) {
+      const t = String(type || '').trim();
+      if (t === '기회균형') return '기균';
+      if (t === '특성화') return '특성';
+      return t;
+    },
     getSpecialChipClass(type) {
       if (type === '특성화') return 'spe';
       if (type === '농어촌') return 'rural';
