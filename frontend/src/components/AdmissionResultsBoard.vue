@@ -259,39 +259,11 @@
             </button>
           </div>
 
-          <div class="spec-legend">
-            <div class="spec-legend-row">
-              <span class="spec-legend-item">
-                <span class="spec-legend-chip is-green">녹색</span>
-                <span>기준학과 일치 (바로 지원 가능)</span>
-              </span>
-              <span class="spec-legend-item">
-                <span class="spec-legend-chip is-yellow">노란색</span>
-                <span>조건 확인 필요 (아래 배지 확인)</span>
-              </span>
-              <span class="spec-legend-item">
-                <span class="spec-legend-chip is-gray">회색</span>
-                <span>기준학과 불일치 · 여대(지원 불가)</span>
-              </span>
-            </div>
-            <div class="spec-legend-row is-badges">
-              <span class="spec-legend-item">
-                <span class="spec-rule-badge is-cond">생기부확인</span>
-                <span>고교 생기부 기준학과명 또는 전문교과 30단위 확인</span>
-              </span>
-              <span class="spec-legend-item">
-                <span class="spec-rule-badge is-cond">요강확인</span>
-                <span>2027 모집요강 기준학과표 직접 확인</span>
-              </span>
-              <span class="spec-legend-item">
-                <span class="spec-rule-badge is-cond">전적대특전</span>
-                <span>전적대 특성화고 전형 신입학 여부 확인</span>
-              </span>
-              <span class="spec-legend-item">
-                <span class="spec-rule-badge is-cond">전적대·생기부</span>
-                <span>전적대 특전 신입학 + 생기부 기준학과 함께 확인</span>
-              </span>
-            </div>
+          <div v-if="activeSpecStudent && activeSpecStudent.specProfile" class="spec-legend">
+            <span class="spec-legend-item"><i class="spec-dot is-ok"></i>지원 가능</span>
+            <span class="spec-legend-item"><i class="spec-dot is-cond"></i>확인 필요</span>
+            <span class="spec-legend-item"><i class="spec-dot is-no"></i>불가</span>
+            <span class="spec-legend-tip">학과에 마우스를 올리면 판정 근거가 보입니다</span>
           </div>
         </div>
 
@@ -355,7 +327,7 @@
             <thead>
               <tr>
                 <th style="width: 170px;">모집 대학</th>
-                <th>특성화 모집 학과 · 정원 <span class="th-sub-hint">(진한 녹색: 기준학과 일치 · 노란 테두리: 전적대/생기부 확인 · 회색: 불일치/여대)</span></th>
+                <th>특성화 모집 학과 · 정원</th>
                 <th style="width: 240px; text-align: right;">
                   {{ activeSpecStudent ? `${activeSpecStudent.student_name} 지원 여부` : '지원 여부' }}
                 </th>
@@ -368,7 +340,7 @@
               <tr
                 v-for="u in filteredSpecializedUnivList"
                 :key="u.univ"
-                :class="['counsel-row', { 'is-spec-applied': u.studentStatus === 'SPEC_APPLIED', 'is-spec-other': u.studentStatus === 'OTHER_APPLIED' }]"
+                :class="['counsel-row', { 'is-spec-applied': u.studentStatus === 'SPEC_APPLIED', 'is-spec-other': u.studentStatus === 'OTHER_APPLIED', 'is-spec-dim': activeSpecStudent && activeSpecStudent.specProfile && !u.hasEligibleMatch && u.studentStatus !== 'SPEC_APPLIED' }]"
               >
                 <td>
                   <div class="spec-univ-inline">
@@ -377,28 +349,41 @@
                   </div>
                 </td>
                 <td>
-                  <div class="spec-majors-inline">
-                    <span
-                      v-for="(item, idx) in u.units"
-                      :key="idx"
-                      :class="[
-                        'spec-major-item',
-                        {
-                          'is-match': item.matchStatus === 'ELIGIBLE',
-                          'is-conditional': item.matchStatus === 'CONDITIONAL',
-                          'is-ineligible': item.matchStatus === 'INELIGIBLE'
-                        }
-                      ]"
-                      :title="item.detailTitle || item.label"
-                    >
-                      {{ item.label }} <b>{{ item.quota }}</b>
+                  <div v-if="activeSpecStudent && activeSpecStudent.specProfile" class="spec-majors-grouped">
+                    <div v-if="u.okUnits.length" class="spec-major-group is-ok">
                       <span
-                        v-if="item.badgeText"
-                        :class="['spec-rule-badge', item.matchStatus === 'CONDITIONAL' ? 'is-cond' : 'is-inelig']"
-                      >
-                        {{ item.badgeText }}
-                      </span>
-                    </span>
+                        v-for="(item, idx) in u.okUnits"
+                        :key="'ok' + idx"
+                        class="spec-major-chip is-ok"
+                        :title="item.detailTitle || item.label"
+                      >{{ item.label }}<em>{{ item.quota }}</em></span>
+                    </div>
+                    <div v-if="u.condUnits.length" class="spec-major-group is-cond">
+                      <span
+                        v-for="(item, idx) in u.condUnits"
+                        :key="'cd' + idx"
+                        class="spec-major-chip is-cond"
+                        :title="item.detailTitle || item.label"
+                      >{{ item.label }}<em>{{ item.quota }}</em><small v-if="item.badgeText">{{ item.badgeText }}</small></span>
+                    </div>
+                    <div v-if="u.noUnits.length" class="spec-major-group is-no" :title="u.noUnitsTitle">
+                      <template v-if="u.okUnits.length || u.condUnits.length">
+                        불가 {{ u.noUnits.length }}개
+                      </template>
+                      <template v-else>
+                        불가 · {{ u.noUnits.map(x => x.label).join(', ') }}{{ u.noUnits[0].badgeText === '여대' ? ' (여대)' : '' }}
+                      </template>
+                    </div>
+                  </div>
+                  <div v-else class="spec-majors-grouped">
+                    <div class="spec-major-group">
+                      <span
+                        v-for="(item, idx) in u.units"
+                        :key="idx"
+                        class="spec-major-chip"
+                        :title="item.detailTitle || item.label"
+                      >{{ item.label }}<em>{{ item.quota }}</em></span>
+                    </div>
                   </div>
                 </td>
                 <td style="text-align: right;">
@@ -2134,10 +2119,17 @@ export default {
         const hasEligibleMatch = units.some(
           u => u.matchStatus === 'ELIGIBLE' || u.matchStatus === 'CONDITIONAL'
         );
+        const okUnits = units.filter(x => x.matchStatus === 'ELIGIBLE');
+        const condUnits = units.filter(x => x.matchStatus === 'CONDITIONAL');
+        const noUnits = units.filter(x => x.matchStatus === 'INELIGIBLE');
         result.push({
           univ,
           totalQuota,
           units,
+          okUnits,
+          condUnits,
+          noUnits,
+          noUnitsTitle: noUnits.map(x => x.detailTitle || x.label).join('\n'),
           studentApp: app,
           studentStatus,
           hasEligibleMatch
