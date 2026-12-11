@@ -5,10 +5,9 @@
       <div class="board-title-group">
         <h2 class="board-title">
           <span>2026학년도 편입 전형 결과 및 합격 현황판</span>
-          <span class="board-title-badge">실시간 동기화</span>
         </h2>
         <p class="board-subtitle">
-          토익·특성화 상담 현황과 학생별 전형 결과(1차, 예비, 최종합격 및 등록)를 한 화면에서 일괄 관리합니다.
+          토익·특성화 및 기회균형 학생별 전형 및 전체 결과(1차, 예비, 최종합격 및 등록) 일괄 관리
         </p>
       </div>
 
@@ -446,6 +445,9 @@
         </div>
       </div>
     </div>
+
+    <!-- 2-3. 📅 주간 원서접수 / 서류제출 마감 캘린더 (전체 빠른 표 위, 학교별 필터) -->
+    <WeeklyDeadlineCalendar :applied-count-by-univ="appliedCountByUniv" />
 
     <!-- 3. 검색 및 필터 툴바 -->
     <div class="filter-toolbar">
@@ -1356,6 +1358,7 @@ import {
   ArrowLeftRight
 } from 'lucide-vue-next';
 import '../styles/AdmissionResultsBoard.css';
+import WeeklyDeadlineCalendar from './WeeklyDeadlineCalendar.vue';
 import {
   resolveStudentSpecProfile,
   evaluateSpecializedEligibility
@@ -1392,6 +1395,7 @@ export default {
   name: 'AdmissionResultsBoard',
   emits: ['select-student'],
   components: {
+    WeeklyDeadlineCalendar,
     Table,
     Users,
     RotateCw,
@@ -1474,6 +1478,18 @@ export default {
     }
   },
   computed: {
+    // 캘린더 "지원 N" 표시용: 대학별 지원 학생 수 (중복 학생 제외)
+    appliedCountByUniv() {
+      const studentsByUniv = {};
+      for (const app of this.applications || []) {
+        if (!app || !app.univ || !app.student_name) continue;
+        if (!studentsByUniv[app.univ]) studentsByUniv[app.univ] = new Set();
+        studentsByUniv[app.univ].add(app.student_name);
+      }
+      const counts = {};
+      for (const [univ, set] of Object.entries(studentsByUniv)) counts[univ] = set.size;
+      return counts;
+    },
     popoverStyle() {
       return {
         top: `${this.majorEditor.top}px`,
@@ -2131,6 +2147,11 @@ export default {
       }));
     },
 
+    // [방향 A] 세로: 학교 행 데이터 (가로 열 방향과 동일한 대학 목록·미입력 수 사용)
+    matrixDisplayUnivRows() {
+      return this.matrixUnivColumns;
+    },
+
     // 🌟 [매트릭스 빠른 표] 세로 행: 듀이카 전체 학생 기준 행 데이터 (지원 학과가 없어도 모두 표시)
     matrixStudentRows() {
       const rows = this.matrixZeroFilteredRows;
@@ -2163,6 +2184,10 @@ export default {
     if (this.highlightTimer) clearTimeout(this.highlightTimer);
   },
   methods: {
+    toggleMatrixOrientation() {
+      this.matrixOrientation = this.matrixOrientation === 'univRows' ? 'studentRows' : 'univRows';
+    },
+
     getStudentTrack(row) {
       if (row && row.student_track && (row.student_track === '학사' || row.student_track === '일반')) {
         return row.student_track;

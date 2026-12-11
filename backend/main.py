@@ -1537,13 +1537,6 @@ UNIV_LIST_CACHE = None
 UNIV_STATUS_CACHE = None
 
 
-def _invalidate_quota_caches():
-    global UNIV_LIST_CACHE, UNIV_STATUS_CACHE
-    DEPT_CACHE.clear()
-    UNIV_LIST_CACHE = None
-    UNIV_STATUS_CACHE = None
-
-
 def _infer_effective_track(explicit_track: Optional[str], app_types: list, peer_dept: str = ""):
     raw_explicit = (explicit_track or "").strip() if explicit_track is not None else ""
     if raw_explicit in ("일반", "학사"):
@@ -2388,133 +2381,6 @@ def get_unmatched_diagnosis(univ: str = "이화여자대학교"):
     }
 
 
-def _process_upload_quota_excel(contents: bytes, filename: str):
-    lower_name = (filename or "").lower()
-    try:
-        if lower_name.endswith(".csv"):
-            try:
-                df = pd.read_csv(io.BytesIO(contents), encoding="utf-8-sig")
-            except UnicodeDecodeError:
-                df = pd.read_csv(io.BytesIO(contents), encoding="cp949")
-        else:
-            excel_file = pd.ExcelFile(io.BytesIO(contents))
-            target_sheet = 0
-            for s in excel_file.sheet_names:
-                if "DB업로드용" in s:
-                    target_sheet = s
-                    break
-            df = pd.read_excel(excel_file, sheet_name=target_sheet)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=f"파일 읽기 실패: {str(e)}")
-
-    df.columns = [str(c).strip().replace("\ufeff", "") for c in df.columns]
-
-    col_map = {
-        "연도": "year", "학년도": "year", "입학년도": "year", "년도": "year",
-        "대학": "univ", "학교": "univ", "대학명": "univ",
-        "계열": "department",
-        "학과": "major", "학과명": "major", "모집단위": "major",
-        "일반": "general_quota", "일반정원": "general_quota", "일반편입": "general_quota",
-        "학사": "bachelor_quota", "학사정원": "bachelor_quota", "학사편입": "bachelor_quota"
-    }
-    df.rename(columns=col_map, inplace=True)
-
-    required_cols = {"univ", "department", "major"}
-    if not required_cols.issubset(set(df.columns)):
-        raise HTTPException(
-            status_code=400,
-            detail=f"필수 컬럼 누락 (현재 컬럼: {list(df.columns)} / 필수: 대학, 계열, 학과명)"
-        )
-
-    default_year = 2026
-    year_in_filename = re.search(r'202[0-9]|2[0-9]{3}', lower_name)
-    if year_in_filename:
-        try:
-            default_year = int(year_in_filename.group())
-        except (ValueError, TypeError):
-            default_year = 2026
-
-    df["general_quota"] = pd.to_numeric(df.get("general_quota", 0), errors="coerce").fillna(0).astype(int)
-    df["bachelor_quota"] = pd.to_numeric(df.get("bachelor_quota", 0), errors="coerce").fillna(0).astype(int)
-    df = df.dropna(subset=["univ", "department", "major"])
-
-    rows_to_insert = []
-    target_univs_by_year = {}
-
-    for _, row in df.iterrows():
-        univ_val = str(row["univ"]).strip()
-        dept_val = str(row["department"]).strip()
-        major_val = str(row["major"]).strip()
-        if not univ_val or not major_val or univ_val == "nan" or major_val == "nan":
-            continue
-
-        row_year = default_year
-        if "year" in row and pd.notna(row["year"]):
-            try:
-                y_val = int(float(str(row["year"]).replace("년", "").replace("학년도", "").strip()))
-                if 2020 <= y_val <= 2040:
-                    row_year = y_val
-            except (ValueError, TypeError):
-                row_year = default_year
-
-        rows_to_insert.append((
-            row_year,
-            univ_val,
-            dept_val,
-            major_val,
-            int(row["general_quota"]),
-            int(row["bachelor_quota"])
-        ))
-
-        target_univs_by_year.setdefault(row_year, set()).add(univ_val)
-
-    if not rows_to_insert:
-        raise HTTPException(status_code=400, detail="유효한 데이터가 없습니다.")
-
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    try:
-        for y, univs in target_univs_by_year.items():
-            univ_list = list(univs)
-            if univ_list:
-                placeholders = ", ".join(["%s"] * len(univ_list))
-                cursor.execute(
-                    f"DELETE FROM recruit_quota WHERE year = %s AND univ IN ({placeholders});",
-                    tuple([y] + univ_list)
-                )
-
-        insert_query = """
-            INSERT INTO recruit_quota (year, univ, department, major, general_quota, bachelor_quota, is_new_quota)
-            VALUES (%s, %s, %s, %s, %s, %s, 1);
-        """
-        cursor.executemany(insert_query, rows_to_insert)
-        conn.commit()
-        _invalidate_quota_caches()
-    except Exception as e:
-        conn.rollback()
-        raise HTTPException(status_code=500, detail=f"DB 적재 오류: {str(e)}")
-    finally:
-        cursor.close()
-        conn.close()
-
-    total_univs = sum(len(u_set) for u_set in target_univs_by_year.values())
-    return {
-        "status": "success",
-        "message": f"총 {total_univs}개 대학 {len(rows_to_insert)}개 학과 모집요강 데이터가 성공적으로 교체 반영되었습니다. (0명 미선발 학과 포함)"
-    }
-
-
-# 모집요강 엑셀 일괄 업로드 API
-@app.post("/api/quota/upload")
-async def upload_quota_excel(file: UploadFile = File(...)):
-    filename = (file.filename or "").lower()
-    if not filename.endswith((".xlsx", ".xls", ".csv")):
-        raise HTTPException(status_code=400, detail="엑셀(.xlsx, .xls) 또는 CSV 파일만 업로드 가능합니다.")
-
-    contents = await file.read()
-    return await run_in_threadpool(_process_upload_quota_excel, contents, file.filename)
-
-
 # 3. 특정 학생의 지원 희망 리스트 조회
 @app.get("/api/applications")
 def get_student_applications(student_name: str):
@@ -3273,6 +3139,34 @@ class StudentTrackUpdate(BaseModel):
     target_track: str  # '일반' | '학사'
     sync_applications: bool = True
     include_special_tracks: bool = False
+
+
+@app.get("/api/student-notes/all")
+def get_all_student_notes():
+    """메모가 작성된 모든 학생의 상담 메모 모아보기 (최근 수정순)"""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("""
+            SELECT student_name, memo, updated_at, COALESCE(apply_track, '')
+            FROM student_notes
+            WHERE memo IS NOT NULL AND TRIM(memo) != ''
+            ORDER BY updated_at DESC;
+        """)
+        rows = cursor.fetchall()
+    finally:
+        cursor.close()
+        conn.close()
+
+    return [
+        {
+            "student_name": r[0],
+            "memo": r[1] or "",
+            "updated_at": str(r[2]) if r[2] else None,
+            "apply_track": (r[3] or "").strip()
+        }
+        for r in rows
+    ]
 
 
 @app.get("/api/student-notes")
