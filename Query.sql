@@ -14,11 +14,11 @@ SET major = '반도체물리학과'
 WHERE year < 2026 AND univ = '가천대학교' AND major = '물리학과';
 
 
-# 전공변경
-# UPDATE peer_data
-# SET major = '바꿀전공'
-# WHERE univ = '대학'
-#   AND major = '이전전공';
+--# 전공변경
+--# UPDATE peer_data
+--# SET major = '바꿀전공'
+--# WHERE univ = '대학'
+--#   AND major = '이전전공';
 
 
 UPDATE peer_data

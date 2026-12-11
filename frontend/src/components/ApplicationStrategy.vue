@@ -1442,6 +1442,9 @@
         </div>
       </div>
 
+      <!-- 주간 원서접수 캘린더 (서류제출 캘린더는 전형결과 현황판에 별도 배치) -->
+      <WeeklyDeadlineCalendar type="apply" :show-applied-count="false" :applied-count-by-univ="selectedStudentAppliedByUniv" />
+
       <div class="fast-basket-layout">
         <!-- 좌측 패널: 대학 및 학과 탐색 및 담기 -->
         <div ref="pickerPanelRef" class="panel picker-panel">
@@ -3175,6 +3178,7 @@ import {
   StickyNote,
   Check
 } from 'lucide-vue-next'
+import WeeklyDeadlineCalendar from './WeeklyDeadlineCalendar.vue'
 
 const props = defineProps({
   initialTab: {
@@ -3468,6 +3472,14 @@ const studentList = ref([])
 const studentSearch = ref('')
 const selectedStudent = ref('')
 const studentApplications = ref([])
+// 원서접수 캘린더 "지원" 표시용: 선택 학생이 지원한 대학
+const selectedStudentAppliedByUniv = computed(() => {
+  const counts = {}
+  for (const app of studentApplications.value || []) {
+    if (app && app.univ) counts[app.univ] = 1
+  }
+  return counts
+})
 const studentScoreData = ref(null)
 let studentReqSeq = 0
 

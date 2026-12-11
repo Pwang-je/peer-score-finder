@@ -18,7 +18,7 @@
       </div>
 
       <div class="wdc-controls">
-        <div class="wdc-seg-group" role="group" aria-label="캘린더 일정 구분">
+        <div v-if="!fixedType" class="wdc-seg-group" role="group" aria-label="캘린더 일정 구분">
           <button
             type="button"
             :class="['wdc-seg-btn', { active: eventType === 'apply' }]"
@@ -150,7 +150,7 @@
                 <span v-if="bar.continuesLeft" class="wdc-cont-arrow" aria-hidden="true">‹</span>
                 <span v-if="bar.appliedCount > 0" class="wdc-applied-chip" :title="`지원 학생 ${bar.appliedCount}명`">
                   <Check :size="10" :stroke-width="3" />
-                  <span>지원 {{ bar.appliedCount }}</span>
+                  <span>{{ showAppliedCount ? `지원 ${bar.appliedCount}` : '지원' }}</span>
                 </span>
                 <span class="wdc-bar-label">{{ bar.displayLabel }}</span>
                 <span v-if="bar.deadlineTag" :class="['wdc-deadline-tag', `is-${bar.status}`]">
@@ -164,10 +164,10 @@
       </div>
 
       <!-- 선택한 학교의 전체 일정 요약 -->
-      <div v-if="selectedUniv && selectedUnivEvents.length > 0" class="wdc-univ-timeline">
+      <div v-if="selectedUniv && visibleUnivEvents.length > 0" class="wdc-univ-timeline">
         <span class="wdc-univ-timeline-title">{{ selectedUnivShort }} 전체 일정</span>
         <button
-          v-for="ev in selectedUnivEvents"
+          v-for="ev in visibleUnivEvents"
           :key="ev.key"
           type="button"
           :class="['wdc-univ-ev', `is-${ev.status}`, { 'is-current-type': ev.type === eventType }]"
@@ -193,8 +193,21 @@ const props = defineProps({
   appliedCountByUniv: {
     type: Object,
     default: () => ({})
+  },
+  // false면 "지원 N" 대신 "지원"만 표시 (한 학생 기준 화면용)
+  showAppliedCount: {
+    type: Boolean,
+    default: true
+  },
+  // 'apply' | 'doc' 로 지정하면 해당 일정만 고정 표시 (구분 토글 숨김)
+  type: {
+    type: String,
+    default: '',
+    validator: v => ['', 'apply', 'doc'].includes(v)
   }
 })
+
+const fixedType = computed(() => (props.type === 'apply' || props.type === 'doc') ? props.type : '')
 
 const KST_OFFSET_MS = 9 * 3600000
 const DAY_MS = 86400000
@@ -202,7 +215,7 @@ const WEEKDAYS_KO = ['일', '월', '화', '수', '목', '금', '토']
 const EVENT_TYPE_LABEL = { apply: '원서접수', doc: '서류제출', final: '최종등록' }
 
 const weekOffset = ref(0)
-const eventType = ref('apply') // 'apply' | 'doc'
+const eventType = ref(fixedType.value || 'apply') // 'apply' | 'doc'
 const selectedUniv = ref('')
 const isCollapsed = ref(false)
 const nowMs = ref(Date.now())
@@ -432,6 +445,10 @@ const selectedUnivEvents = computed(() => {
     .sort((a, b) => a.startMs - b.startMs)
 })
 
+const visibleUnivEvents = computed(() => fixedType.value
+  ? selectedUnivEvents.value.filter(ev => ev.type === fixedType.value)
+  : selectedUnivEvents.value)
+
 function weekOffsetForMs(ms) {
   const evDay = toKstDayUtcMs(ms)
   const evSunday = evDay - new Date(evDay).getUTCDay() * DAY_MS
@@ -439,7 +456,7 @@ function weekOffsetForMs(ms) {
 }
 
 function jumpToEvent(ev) {
-  if (ev.type === 'apply' || ev.type === 'doc') eventType.value = ev.type
+  if (!fixedType.value && (ev.type === 'apply' || ev.type === 'doc')) eventType.value = ev.type
   weekOffset.value = weekOffsetForMs(ev.startMs)
 }
 

@@ -620,7 +620,7 @@
     </div>
 
     <!-- 2-4. 📅 주간 원서접수 / 서류제출 마감 캘린더 (전체 빠른 표 위, 학교별 필터) -->
-    <WeeklyDeadlineCalendar :applied-count-by-univ="appliedCountByUniv" />
+    <WeeklyDeadlineCalendar type="doc" :applied-count-by-univ="appliedCountByUniv" />
 
     <!-- 3. 검색 및 필터 툴바 -->
     <div class="filter-toolbar">
