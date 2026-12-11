@@ -3172,7 +3172,8 @@ import {
   GraduationCap,
   AlertTriangle,
   ArrowLeftRight,
-  StickyNote
+  StickyNote,
+  Check
 } from 'lucide-vue-next'
 
 const props = defineProps({

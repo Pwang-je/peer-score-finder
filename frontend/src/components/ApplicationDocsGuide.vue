@@ -177,7 +177,7 @@
     <!-- 4. 검색 결과 없음 -->
     <div v-if="sortedAndFilteredGuides.length === 0" class="docs-empty-state">
       <p>조건에 일치하는 대학 모집요강이 없습니다.</p>
-      <button type="button" class="btn-reset-filter" @click="resetFilters">전체 31개교 보기</button>
+      <button type="button" class="btn-reset-filter" @click="resetFilters">전체 34개교 보기</button>
     </div>
 
     <!-- 5A. 상세 카드 뷰 (반화면·모바일·데스크톱 모두 최적화) -->
