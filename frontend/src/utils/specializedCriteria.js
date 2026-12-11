@@ -65,7 +65,8 @@ export function resolveStudentSpecProfile(specMemoLine) {
   if (!raw) return null;
 
   const lower = raw.toLowerCase();
-  const isFemale = /(여학생|여성|여대가능)/.test(lower);
+  const isFemale = /(여학생|여성|여자|여대가능)/.test(lower);
+  const isMale = /(남학생|남성|남자)/.test(lower);
 
   if (lower.includes('멀티미디어') || lower.includes('미디어')) {
     // 멀티미디어과는 고교 교육과정에 따라 [문화콘텐츠/디자인] 또는 [정보컴퓨터/방송통신]으로 지정됨
@@ -76,6 +77,7 @@ export function resolveStudentSpecProfile(specMemoLine) {
       label: '문화콘텐츠과·디자인과 / 정보컴퓨터과·방송·통신과',
       description: '생기부상 기준학과가 문화콘텐츠·디자인과 또는 정보컴퓨터·방송·통신과 중 어디에 속하는지에 따라 일부 공학/상경 학과는 확인이 필요합니다.',
       isFemale,
+      isMale,
       clusters: [[STD.CULTURE], [STD.DESIGN], [STD.INFO_COM], [STD.BROADCAST]],
       allPossible: allMultimedia,
     };
@@ -87,6 +89,7 @@ export function resolveStudentSpecProfile(specMemoLine) {
       label: '정보컴퓨터과 · 방송·통신과',
       description: '정보통신공학과는 2015개정 기준 정보컴퓨터과·방송·통신과(2009개정 정보통신과·전자통신과) 기준학과로 판정됩니다.',
       isFemale,
+      isMale,
       clusters: [[STD.INFO_COM], [STD.BROADCAST]],
       allPossible: [STD.INFO_COM, STD.BROADCAST],
     };
@@ -103,6 +106,7 @@ export function resolveStudentSpecProfile(specMemoLine) {
       label: '정보컴퓨터과',
       description: '컴퓨터·소프트웨어·IT 계열 특성화(스마트IT과 등)는 2015개정 정보컴퓨터과 기준학과로 판정됩니다.',
       isFemale,
+      isMale,
       clusters: [[STD.INFO_COM]],
       allPossible: [STD.INFO_COM],
     };
@@ -114,6 +118,7 @@ export function resolveStudentSpecProfile(specMemoLine) {
       label: '전기과 · 전자과',
       description: '전기·전자 계열 특성화는 2015개정 전기과·전자과 기준학과로 판정됩니다.',
       isFemale,
+      isMale,
       clusters: [[STD.ELEC_POWER, STD.ELEC_TRON]],
       allPossible: [STD.ELEC_POWER, STD.ELEC_TRON],
     };
@@ -125,6 +130,7 @@ export function resolveStudentSpecProfile(specMemoLine) {
       label: '기계과 · 자동차과',
       description: '기계 계열 특성화는 2015개정 기계과 기준학과로 판정됩니다.',
       isFemale,
+      isMale,
       clusters: [[STD.MACHINE, STD.AUTO]],
       allPossible: [STD.MACHINE, STD.AUTO],
     };
@@ -136,6 +142,7 @@ export function resolveStudentSpecProfile(specMemoLine) {
       label: '건축시공과 · 토목과',
       description: '건축·토목 계열 특성화는 2015개정 건축시공과·토목과 기준학과로 판정됩니다.',
       isFemale,
+      isMale,
       clusters: [[STD.ARCH, STD.CIVIL]],
       allPossible: [STD.ARCH, STD.CIVIL],
     };
@@ -147,6 +154,7 @@ export function resolveStudentSpecProfile(specMemoLine) {
       label: '화학공업과 · 환경보건과',
       description: '화학·바이오 계열 특성화는 2015개정 화학공업과·환경보건과 기준학과로 판정됩니다.',
       isFemale,
+      isMale,
       clusters: [[STD.CHEM, STD.ENV_HEALTH]],
       allPossible: [STD.CHEM, STD.ENV_HEALTH],
     };
@@ -158,6 +166,7 @@ export function resolveStudentSpecProfile(specMemoLine) {
       label: '경영·사무과 · 재무·회계과 · 금융과 · 유통과',
       description: '상경 계열 특성화는 2015개정 경영·금융 관련 기준학과로 판정됩니다.',
       isFemale,
+      isMale,
       clusters: [[STD.MGMT_OFFICE, STD.FINANCE_ACC, STD.FINANCE, STD.DIST]],
       allPossible: ALL_COMMERCE_2015,
     };
@@ -169,6 +178,7 @@ export function resolveStudentSpecProfile(specMemoLine) {
       label: '디자인과 · 문화콘텐츠과',
       description: '디자인·콘텐츠 계열 특성화는 2015개정 디자인과·문화콘텐츠과 기준학과로 판정됩니다.',
       isFemale,
+      isMale,
       clusters: [[STD.DESIGN, STD.CULTURE]],
       allPossible: [STD.DESIGN, STD.CULTURE],
     };
@@ -180,6 +190,7 @@ export function resolveStudentSpecProfile(specMemoLine) {
       label: '보건간호과',
       description: '보건·간호 계열 특성화는 2015개정 보건간호과 기준학과로 판정됩니다.',
       isFemale,
+      isMale,
       clusters: [[STD.NURSING]],
       allPossible: [STD.NURSING],
     };
@@ -191,6 +202,7 @@ export function resolveStudentSpecProfile(specMemoLine) {
       label: '의류과 · 섬유과 · 디자인과',
       description: '패션·의류 계열 특성화는 2015개정 의류과·섬유과·디자인과 기준학과로 판정됩니다.',
       isFemale,
+      isMale,
       clusters: [[STD.CLOTHING, STD.TEXTILE, STD.DESIGN]],
       allPossible: [STD.CLOTHING, STD.TEXTILE, STD.DESIGN],
     };
@@ -201,6 +213,7 @@ export function resolveStudentSpecProfile(specMemoLine) {
     label: raw.replace(/특성화\s*[:：-]?\s*/g, '').trim(),
     description: '특성화 메모 기준학과가 직접 등록되지 않아 키워드 참고용으로 표시됩니다.',
     isFemale,
+    isMale,
     clusters: [],
     allPossible: [],
   };
@@ -669,13 +682,16 @@ export function evaluateSpecializedEligibility(profile, univ, majorLabel) {
     return { status: 'INELIGIBLE', badgeText: '', reason: '기준학과 정보 없음' };
   }
 
-  if (rule.womenOnly && !profile.isFemale) {
+  // 여대: 메모에 남학생으로 명시된 경우만 불가. 그 외에는 기준학과로 판정하고
+  // 여학생 표시가 없으면 '여대' 배지(확인 필요)로 남겨 여학생도 선택할 수 있게 함
+  if (rule.womenOnly && profile.isMale) {
     return {
       status: 'INELIGIBLE',
       badgeText: '여대',
       reason: `여대 전용 (${rule.ruleSummary})`,
     };
   }
+  const needsFemaleCheck = rule.womenOnly && !profile.isFemale;
 
   // 커스텀 fallback (키워드가 표준 목록에 없는 경우)
   if (profile.key === 'CUSTOM' || profile.clusters.length === 0) {
@@ -708,7 +724,7 @@ export function evaluateSpecializedEligibility(profile, univ, majorLabel) {
     if (matchedCount === totalClusters) {
       return {
         status: 'CONDITIONAL',
-        badgeText: '전적대특전',
+        badgeText: needsFemaleCheck ? '여대·전적대특전' : '전적대특전',
         reason: `전적대 특성화고 전형 신입학자 한정 — ${rule.ruleSummary}`,
       };
     }
@@ -720,6 +736,14 @@ export function evaluateSpecializedEligibility(profile, univ, majorLabel) {
   }
 
   // 모든 추정 기준학과 클러스터가 전부 허용되는 경우 -> 확실한 지원 가능(녹색)
+  if (matchedCount === totalClusters && !rule.standard30Note && needsFemaleCheck) {
+    return {
+      status: 'CONDITIONAL',
+      badgeText: '여대',
+      reason: `여학생만 지원 가능 · 동일계열 기준학과 일치 — ${rule.ruleSummary}`,
+    };
+  }
+
   if (matchedCount === totalClusters && !rule.standard30Note) {
     return {
       status: 'ELIGIBLE',
@@ -738,7 +762,7 @@ export function evaluateSpecializedEligibility(profile, univ, majorLabel) {
 
   return {
     status: 'CONDITIONAL',
-    badgeText: rule.standard30Note ? '요강확인' : '생기부확인',
+    badgeText: needsFemaleCheck ? '여대·생기부' : (rule.standard30Note ? '요강확인' : '생기부확인'),
     reason: `${shortDetail} — ${rule.ruleSummary}`,
   };
 }
