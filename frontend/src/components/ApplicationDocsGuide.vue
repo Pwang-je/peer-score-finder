@@ -24,7 +24,7 @@
       <div class="alerts-banner-header" @click="alertsCollapsed = !alertsCollapsed">
         <div class="alerts-header-left">
           <span class="alerts-header-icon-chip" aria-hidden="true">
-            <AlertCircle :size="17" :stroke-width="2.3" />
+            <AlertCircle :size="17" :stroke-width="2" />
           </span>
           <span class="alerts-header-title">서류 제출 · 학점은행제 필수 체크 TOP 3<span class="alerts-header-sub"> (여백 기재 · 파일명 지정 · 학은제 주의)</span></span>
         </div>

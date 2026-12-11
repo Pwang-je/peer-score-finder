@@ -3,7 +3,7 @@
     <div class="wdc-header">
       <div class="wdc-title-group">
         <span class="wdc-icon-wrap">
-          <Calendar :size="15" :stroke-width="2.1" />
+          <Calendar :size="17" :stroke-width="2" />
         </span>
         <h3 class="wdc-title">
           {{ eventType === 'apply' ? '주간 원서접수 캘린더' : '주간 서류제출 캘린더' }}

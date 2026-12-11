@@ -112,23 +112,22 @@
 .alerts-header-left {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
 }
 
-/* 사이트 공통 아이콘 칩(rounded-square) 형태 + 필수 체크 강조(레드 톤) */
+/* 성적 합격 예측 화면과 동일한 아이콘 칩 (32px 라운드 스퀘어 · 슬레이트 톤) */
 .alerts-header-icon-chip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
+  background: #f1f5f9;
   border-radius: 8px;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #dc2626;
+  border: 1px solid #e2e8f0;
+  color: #64748b;
   flex-shrink: 0;
-  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.08);
 }
 
 .alerts-header-title {
@@ -1958,11 +1957,6 @@
 
   .alerts-header-sub {
     display: none;
-  }
-
-  .alerts-header-icon-chip {
-    width: 26px;
-    height: 26px;
   }
 
   .alerts-header-title {
