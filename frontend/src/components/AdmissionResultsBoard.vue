@@ -354,7 +354,7 @@
                       <span
                         v-for="(item, idx) in u.okUnits"
                         :key="'ok' + idx"
-                        class="spec-major-chip is-ok"
+                        :class="['spec-major-chip', 'is-ok', { 'is-current': item.isCurrent }]"
                         :title="item.detailTitle || item.label"
                       >{{ item.label }}<em>{{ item.quota }}</em></span>
                     </div>
@@ -362,7 +362,7 @@
                       <span
                         v-for="(item, idx) in u.condUnits"
                         :key="'cd' + idx"
-                        class="spec-major-chip is-cond"
+                        :class="['spec-major-chip', 'is-cond', { 'is-current': item.isCurrent }]"
                         :title="item.detailTitle || item.label"
                       >{{ item.label }}<em>{{ item.quota }}</em><small v-if="item.badgeText">{{ item.badgeText }}</small></span>
                     </div>
@@ -380,7 +380,7 @@
                       <span
                         v-for="(item, idx) in u.units"
                         :key="idx"
-                        class="spec-major-chip"
+                        :class="['spec-major-chip', { 'is-current': item.isCurrent }]"
                         :title="item.detailTitle || item.label"
                       >{{ item.label }}<em>{{ item.quota }}</em></span>
                     </div>
@@ -2086,7 +2086,8 @@ export default {
               quota: `${spe}명`,
               detailTitle: `${baseTitle} — ${evalRes.reason}`,
               matchStatus: evalRes.status,
-              badgeText: evalRes.badgeText
+              badgeText: evalRes.badgeText,
+              members: [r.major, ...childList]
             });
           } else if (grpQuota > 0) {
             if (tg && directTrackGroups.has(tg)) return;
@@ -2103,12 +2104,18 @@ export default {
               quota: `${grpQuota}명`,
               detailTitle: `${baseTitle} — ${evalRes.reason}`,
               matchStatus: evalRes.status,
-              badgeText: evalRes.badgeText
+              badgeText: evalRes.badgeText,
+              members: childList
             });
           }
         });
 
         const app = activeAppByUniv.get(univ) || null;
+        // 특성화로 지원한 학과는 볼드 처리 (기회균형과 동일)
+        units.forEach(x => {
+          x.isCurrent = !!(app && app.apply_type === '특성화' &&
+            (x.label === app.major || (x.members || []).includes(app.major)));
+        });
         let studentStatus = 'NONE';
         if (app) {
           studentStatus = app.apply_type === '특성화' ? 'SPEC_APPLIED' : 'OTHER_APPLIED';
