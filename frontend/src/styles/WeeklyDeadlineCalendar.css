@@ -561,6 +561,57 @@
   color: #94a3b8;
 }
 
+/* 일정 구분 색상 점 (원서접수: 블루 / 서류제출: 그린) */
+.wdc-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.wdc-seg-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.wdc-seg-dot.is-apply {
+  background: #84b4fc;
+  border: 1px solid #5a96f8;
+}
+
+.wdc-seg-dot.is-doc {
+  background: #9fdcbc;
+  border: 1px solid #4fae80;
+}
+
+/* 서류제출 캘린더: 원서접수(블루)와 구분되는 차분한 그린 톤 */
+.weekly-deadline-calendar-card.is-doc .wdc-event-bar:not(.is-ended) {
+  background: #cdeedc;
+  border-color: #7fcaa3;
+  color: #14532d;
+}
+
+.weekly-deadline-calendar-card.is-doc .wdc-event-bar:not(.is-ended):hover {
+  background: #b4e3c9;
+  border-color: #4fae80;
+  color: #0f3f22;
+}
+
+.weekly-deadline-calendar-card.is-doc .wdc-icon-wrap {
+  background: #ecfdf3;
+  border-color: #bbe5cc;
+  color: #166534;
+}
+
+.weekly-deadline-calendar-card.is-doc .wdc-univ-ev.is-current-type {
+  border-color: #7fcaa3;
+}
+
+.weekly-deadline-calendar-card.is-doc .wdc-univ-ev:not(.is-today):not(.is-ended).is-current-type .wdc-univ-ev-dday {
+  color: #15803d;
+}
+
 @media (max-width: 768px) {
   .weekly-deadline-calendar-card {
     padding: 8px 9px;

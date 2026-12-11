@@ -1,5 +1,5 @@
 <template>
-  <div class="weekly-deadline-calendar-card">
+  <div :class="['weekly-deadline-calendar-card', { 'is-doc': eventType === 'doc' }]">
     <div class="wdc-header">
       <div class="wdc-title-group">
         <span class="wdc-icon-wrap">
@@ -23,12 +23,12 @@
             type="button"
             :class="['wdc-seg-btn', { active: eventType === 'apply' }]"
             @click="eventType = 'apply'"
-          >원서접수</button>
+          ><span class="wdc-seg-dot is-apply" aria-hidden="true"></span>원서접수</button>
           <button
             type="button"
             :class="['wdc-seg-btn', { active: eventType === 'doc' }]"
             @click="eventType = 'doc'"
-          >서류제출</button>
+          ><span class="wdc-seg-dot is-doc" aria-hidden="true"></span>서류제출</button>
         </div>
 
         <div :class="['wdc-univ-select-wrap', { 'is-active': !!selectedUniv }]">

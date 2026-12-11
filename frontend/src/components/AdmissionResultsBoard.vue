@@ -745,6 +745,59 @@
         <span>💡 대학 이름{{ matrixTransposed ? '' : ' 열' }}을 클릭하면 해당 대학 <strong>미입력(-) 학생</strong>만 바로 모아보고 <code>+추가</code>·<code>지원안함(X)</code> 처리할 수 있습니다.</span>
       </div>
 
+      <!-- 🏫 학교 골라보기: 체크한 학교만 표에 표시 -->
+      <div :class="['matrix-univ-pick-bar', { 'is-active': pickedUnivs.length > 0 }]">
+        <span class="mupb-label">
+          <School :size="13" :stroke-width="2.1" />
+          <span>학교 골라보기</span>
+        </span>
+
+        <template v-if="pickedUnivs.length > 0">
+          <span class="mupb-count">{{ pickedVisibleCount }} / {{ matrixAllUnivColumns.length }}개교 표시 중</span>
+          <span v-for="u in pickedUnivs" :key="u" class="mupb-chip">
+            <span>{{ u }}</span>
+            <button type="button" class="mupb-chip-x" :title="`${u} 선택 해제`" @click="togglePickedUniv(u)">
+              <X :size="11" :stroke-width="2.4" />
+            </button>
+          </span>
+        </template>
+        <span v-else class="mupb-hint">표 머리의 학교 이름 옆 체크박스를 누르면 체크한 학교만 표시됩니다.</span>
+
+        <div class="mupb-actions">
+          <div class="mupb-dropdown-wrap">
+            <button
+              type="button"
+              :class="['mupb-btn', { active: showUnivPicker }]"
+              @click="showUnivPicker = !showUnivPicker"
+            >
+              <Plus :size="12" :stroke-width="2.4" />
+              <span>{{ pickedUnivs.length > 0 ? '학교 추가' : '목록에서 고르기' }}</span>
+            </button>
+            <div v-if="showUnivPicker" class="mupb-dropdown-backdrop" @click="showUnivPicker = false"></div>
+            <div v-if="showUnivPicker" class="mupb-dropdown">
+              <label
+                v-for="col in matrixAllUnivColumns"
+                :key="col.univ"
+                :class="['mupb-option', { 'is-picked': isUnivPicked(col.univ) }]"
+              >
+                <input type="checkbox" :checked="isUnivPicked(col.univ)" @change="togglePickedUniv(col.univ)" />
+                <span class="mupb-option-name">{{ col.univ }}</span>
+                <span v-if="col.missingCount > 0" class="mupb-option-meta">미입력 {{ col.missingCount }}</span>
+              </label>
+            </div>
+          </div>
+          <button
+            v-if="pickedUnivs.length > 0"
+            type="button"
+            class="mupb-btn is-reset"
+            @click="clearPickedUnivs"
+          >
+            <RotateCw :size="12" :stroke-width="2.2" />
+            <span>전체 학교 보기</span>
+          </button>
+        </div>
+      </div>
+
       <div class="results-table-wrap">
         <table class="results-table matrix-table">
           <!-- 전치 모드 헤더: 가로 = 학생 -->
@@ -798,6 +851,18 @@
                 :key="col.univ"
                 :class="['matrix-col-header', 'matrix-univ-th', { 'is-univ-focused': focusedUniv === col.univ }]"
               >
+                <div class="matrix-univ-head-wrap">
+                <label
+                  :class="['matrix-univ-pick', { 'is-picked': isUnivPicked(col.univ) }]"
+                  :title="isUnivPicked(col.univ) ? `${col.univ} 선택 해제` : `${col.univ}만 골라보기 (여러 학교 선택 가능)`"
+                  @click.stop
+                >
+                  <input
+                    type="checkbox"
+                    :checked="isUnivPicked(col.univ)"
+                    @change="togglePickedUniv(col.univ)"
+                  />
+                </label>
                 <button
                   type="button"
                   class="matrix-univ-header-btn"
@@ -811,6 +876,7 @@
                     </span>
                   </span>
                 </button>
+                </div>
               </th>
             </tr>
           </thead>
@@ -843,6 +909,18 @@
                 v-if="matrixTransposed"
                 :class="['matrix-sticky-univ', { 'is-univ-focused': focusedUniv === outer.univ }]"
               >
+                <div class="matrix-univ-head-wrap">
+                <label
+                  :class="['matrix-univ-pick', { 'is-picked': isUnivPicked(outer.univ) }]"
+                  :title="isUnivPicked(outer.univ) ? `${outer.univ} 선택 해제` : `${outer.univ}만 골라보기 (여러 학교 선택 가능)`"
+                  @click.stop
+                >
+                  <input
+                    type="checkbox"
+                    :checked="isUnivPicked(outer.univ)"
+                    @change="togglePickedUniv(outer.univ)"
+                  />
+                </label>
                 <button
                   type="button"
                   class="matrix-univ-header-btn"
@@ -854,6 +932,7 @@
                     {{ outer.missingCount > 0 ? `미입력 ${outer.missingCount}` : '확인완료' }}
                   </span>
                 </button>
+                </div>
               </td>
 
               <template v-else v-for="row in [outer]" :key="row.student_name">
@@ -1405,6 +1484,7 @@ import {
   ChevronDown,
   Pencil,
   Plus,
+  School,
   Check,
   Trash2,
   X,
@@ -1479,6 +1559,7 @@ export default {
     ChevronDown,
     Pencil,
     Plus,
+    School,
     Check,
     Trash2,
     X,
@@ -1494,6 +1575,8 @@ export default {
       focusedStudentName: '',
       focusedUniv: '',
       onlyZeroApps: false,
+      pickedUnivs: [], // 학교 골라보기: 체크한 학교만 매트릭스에 표시 (비어 있으면 전체)
+      showUnivPicker: false,
       matrixTransposed: false, // true: 가로 학생 / 세로 대학
       filterTrack: 'ALL',
       filterDept: 'ALL',
@@ -2329,12 +2412,29 @@ export default {
       return counts;
     },
 
-    matrixUnivColumns() {
+    // 필터 결과 전체 대학 열 (학교 골라보기 적용 전)
+    matrixAllUnivColumns() {
       const countMap = this.matrixUnivMissingCountMap;
       return this.matrixUnivHeaders.map(univ => ({
         univ,
         missingCount: countMap.get(univ) ?? 0
       }));
+    },
+
+    pickedUnivSet() {
+      return new Set(this.pickedUnivs);
+    },
+
+    // 실제 표에 그리는 대학 열: 체크한 학교가 있으면 그 학교들만
+    matrixUnivColumns() {
+      const all = this.matrixAllUnivColumns;
+      if (this.pickedUnivs.length === 0) return all;
+      const picked = this.pickedUnivSet;
+      return all.filter(col => picked.has(col.univ) || col.univ === this.focusedUniv);
+    },
+
+    pickedVisibleCount() {
+      return this.matrixUnivColumns.length;
     },
 
     // 🌟 [매트릭스 빠른 표] 세로 행: 듀이카 전체 학생 기준 행 데이터 (지원 학과가 없어도 모두 표시)
@@ -2357,6 +2457,8 @@ export default {
   mounted() {
     try {
       this.matrixTransposed = window.localStorage.getItem('resultsBoard.matrixTransposed') === '1';
+      const savedPicked = JSON.parse(window.localStorage.getItem('resultsBoard.pickedUnivs') || '[]');
+      if (Array.isArray(savedPicked)) this.pickedUnivs = savedPicked.filter(u => typeof u === 'string');
     } catch (e) { /* storage unavailable */ }
     this.loadData();
     this._lastInnerWidth = window.innerWidth;
@@ -2804,6 +2906,34 @@ export default {
         return this.matrixStudentRows.map(row => ({ row, col: outer }));
       }
       return this.matrixUnivColumns.map(col => ({ row: outer, col }));
+    },
+
+    isUnivPicked(univ) {
+      return this.pickedUnivSet.has(univ);
+    },
+
+    togglePickedUniv(univ) {
+      if (!univ) return;
+      this.pickedUnivs = this.isUnivPicked(univ)
+        ? this.pickedUnivs.filter(u => u !== univ)
+        : [...this.pickedUnivs, univ].sort((a, b) => {
+          const rA = getUnivRank(a);
+          const rB = getUnivRank(b);
+          return rA !== rB ? rA - rB : a.localeCompare(b, 'ko');
+        });
+      this.persistPickedUnivs();
+    },
+
+    clearPickedUnivs() {
+      this.pickedUnivs = [];
+      this.showUnivPicker = false;
+      this.persistPickedUnivs();
+    },
+
+    persistPickedUnivs() {
+      try {
+        window.localStorage.setItem('resultsBoard.pickedUnivs', JSON.stringify(this.pickedUnivs));
+      } catch (e) { /* storage unavailable */ }
     },
 
     clearMatrixFocus() {

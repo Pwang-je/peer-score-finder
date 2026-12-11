@@ -3306,3 +3306,210 @@ th.matrix-sticky-univ {
   white-space: nowrap;
   line-height: 1.4;
 }
+
+/* =====================================================================
+   🏫 학교 골라보기 (체크한 학교만 매트릭스에 표시)
+   ===================================================================== */
+.matrix-univ-head-wrap {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.matrix-univ-head-wrap .matrix-univ-header-btn {
+  flex: 1;
+  min-width: 0;
+}
+
+.matrix-univ-pick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  opacity: 0.45;
+  transition: opacity 0.14s ease;
+}
+
+.matrix-univ-th:hover .matrix-univ-pick,
+.matrix-sticky-univ:hover .matrix-univ-pick,
+.matrix-univ-pick.is-picked {
+  opacity: 1;
+}
+
+.matrix-univ-pick input,
+.mupb-option input {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  cursor: pointer;
+  accent-color: #1e293b;
+}
+
+.matrix-univ-pick-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  padding: 7px 14px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #ffffff;
+  font-size: 12px;
+}
+
+.matrix-univ-pick-bar.is-active {
+  background: #f8fafc;
+}
+
+.mupb-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 800;
+  color: #1e293b;
+}
+
+.mupb-hint {
+  color: #94a3b8;
+}
+
+.mupb-count {
+  font-weight: 700;
+  color: #475569;
+}
+
+.mupb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 9px;
+  border-radius: 999px;
+  background: #1e293b;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.mupb-chip-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.mupb-chip-x:hover {
+  background: rgba(255, 255, 255, 0.32);
+}
+
+.mupb-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.mupb-dropdown-wrap {
+  position: relative;
+}
+
+.mupb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.mupb-btn:hover,
+.mupb-btn.active {
+  border-color: #64748b;
+  background: #f1f5f9;
+}
+
+.mupb-btn.is-reset {
+  color: #475569;
+}
+
+.mupb-dropdown-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+
+.mupb-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 61;
+  width: 240px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 6px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+}
+
+.mupb-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12.5px;
+  color: #334155;
+}
+
+.mupb-option:hover {
+  background: #f1f5f9;
+}
+
+.mupb-option.is-picked {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.mupb-option-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mupb-option-meta {
+  font-size: 11px;
+  color: #b45309;
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .mupb-actions {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .mupb-dropdown {
+    left: 0;
+    right: auto;
+  }
+}
