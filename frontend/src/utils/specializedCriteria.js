@@ -652,6 +652,16 @@ function getMajorCriteriaRule(univ, majorLabel) {
   return null;
 }
 
+// 불가 사유 한 줄 표시용: '모집단위: 설명 (부연)' → '설명'
+function shortenRuleSummary(summary) {
+  let t = String(summary || '');
+  const colon = t.indexOf(':');
+  if (colon >= 0) t = t.slice(colon + 1);
+  t = t.replace(/^\s*여대 전용\s*·\s*/, '');
+  t = t.replace(/\s*\([^)]*\)/g, '');
+  return t.trim();
+}
+
 const RULE_CACHE = new Map();
 
 function getCachedMajorCriteriaRule(univ, majorLabel) {
@@ -674,12 +684,12 @@ function getCachedMajorCriteriaRule(univ, majorLabel) {
  */
 export function evaluateSpecializedEligibility(profile, univ, majorLabel) {
   if (!profile) {
-    return { status: 'INELIGIBLE', badgeText: '', reason: '특성화 출신학과 정보 없음' };
+    return { status: 'INELIGIBLE', badgeText: '', reason: '특성화 출신학과 정보 없음', shortReason: '특성화 출신학과 정보 없음' };
   }
 
   const rule = getCachedMajorCriteriaRule(univ, majorLabel);
   if (!rule) {
-    return { status: 'INELIGIBLE', badgeText: '', reason: '기준학과 정보 없음' };
+    return { status: 'INELIGIBLE', badgeText: '', reason: '기준학과 정보 없음', shortReason: '기준학과 규칙 미등록 (요강 확인)' };
   }
 
   // 여대: 메모에 남학생으로 명시된 경우만 불가. 그 외에는 기준학과로 판정하고
@@ -689,6 +699,7 @@ export function evaluateSpecializedEligibility(profile, univ, majorLabel) {
       status: 'INELIGIBLE',
       badgeText: '여대',
       reason: `여대 전용 (${rule.ruleSummary})`,
+      shortReason: '여대 (남학생 지원 불가)',
     };
   }
   const needsFemaleCheck = rule.womenOnly && !profile.isFemale;
@@ -716,6 +727,7 @@ export function evaluateSpecializedEligibility(profile, univ, majorLabel) {
       status: 'INELIGIBLE',
       badgeText: '',
       reason: `기준학과 불일치 — ${rule.ruleSummary}`,
+      shortReason: `기준학과 불일치 · ${shortenRuleSummary(rule.ruleSummary)}`,
     };
   }
 

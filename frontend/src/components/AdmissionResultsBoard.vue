@@ -366,13 +366,18 @@
                         :title="item.detailTitle || item.label"
                       >{{ item.label }}<em>{{ item.quota }}</em><small v-if="item.badgeText">{{ item.badgeText }}</small></span>
                     </div>
-                    <div v-if="u.noUnits.length" class="spec-major-group is-no" :title="u.noUnitsTitle">
-                      <template v-if="u.okUnits.length || u.condUnits.length">
-                        불가 {{ u.noUnits.length }}개
-                      </template>
-                      <template v-else>
-                        불가 · {{ u.noUnits.map(x => x.label).join(', ') }}{{ u.noUnits[0].badgeText === '여대' ? ' (여대)' : '' }}
-                      </template>
+                    <div
+                      v-for="(g, gi) in u.noGroups"
+                      :key="'no' + gi"
+                      class="spec-major-group is-no"
+                    >
+                      <span
+                        v-for="(item, idx) in g.items"
+                        :key="idx"
+                        :class="['spec-major-chip', 'is-no', { 'is-current': item.isCurrent }]"
+                        :title="item.detailTitle || item.label"
+                      >{{ item.label }}<em>{{ item.quota }}</em></span>
+                      <span class="spec-no-reason">{{ g.reason }}</span>
                     </div>
                   </div>
                   <div v-else class="spec-majors-grouped">
@@ -2087,6 +2092,7 @@ export default {
               detailTitle: `${baseTitle} — ${evalRes.reason}`,
               matchStatus: evalRes.status,
               badgeText: evalRes.badgeText,
+              shortReason: evalRes.shortReason || '',
               members: [r.major, ...childList]
             });
           } else if (grpQuota > 0) {
@@ -2105,6 +2111,7 @@ export default {
               detailTitle: `${baseTitle} — ${evalRes.reason}`,
               matchStatus: evalRes.status,
               badgeText: evalRes.badgeText,
+              shortReason: evalRes.shortReason || '',
               members: childList
             });
           }
@@ -2136,7 +2143,15 @@ export default {
           okUnits,
           condUnits,
           noUnits,
-          noUnitsTitle: noUnits.map(x => x.detailTitle || x.label).join('\n'),
+          noGroups: (() => {
+            const m = new Map();
+            noUnits.forEach(x => {
+              const k = x.shortReason || '기준학과 불일치';
+              if (!m.has(k)) m.set(k, []);
+              m.get(k).push(x);
+            });
+            return Array.from(m, ([reason, items]) => ({ reason, items }));
+          })(),
           studentApp: app,
           studentStatus,
           hasEligibleMatch
