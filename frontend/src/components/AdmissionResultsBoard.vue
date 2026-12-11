@@ -236,8 +236,16 @@
         <div class="counsel-panel-header spec-panel-header">
           <div class="counsel-filter-pills">
             <button
+              v-if="activeSpecStudent && activeSpecStudent.specProfile"
               type="button"
-              :class="['counsel-pill-btn', { active: specUnivFilter === 'ALL' }]"
+              :class="['counsel-pill-btn', { active: specUnivFilter === 'MATCH' }]"
+              @click="specUnivFilter = 'MATCH'"
+            >
+              지원가능 학과만
+            </button>
+            <button
+              type="button"
+              :class="['counsel-pill-btn', { active: specUnivFilter === 'ALL' || (specUnivFilter === 'MATCH' && !(activeSpecStudent && activeSpecStudent.specProfile)) }]"
               @click="specUnivFilter = 'ALL'"
             >
               전체 {{ specializedUnivList.length }}
@@ -248,14 +256,6 @@
               @click="specUnivFilter = 'APPLIED'"
             >
               지원·타전형만
-            </button>
-            <button
-              v-if="activeSpecStudent && activeSpecStudent.specProfile"
-              type="button"
-              :class="['counsel-pill-btn', { active: specUnivFilter === 'MATCH' }]"
-              @click="specUnivFilter = 'MATCH'"
-            >
-              지원가능 학과만
             </button>
           </div>
 
@@ -1575,7 +1575,7 @@ export default {
       toeicFilter: 'ALL', // 'ALL' | 'PRIMARY' | 'SECONDARY' | 'UNAPPLIED'
       toeicSort: 'SCORE', // 'SCORE' | 'STATUS'
       selectedSpecStudentName: '',
-      specUnivFilter: 'ALL', // 'ALL' | 'APPLIED' | 'MATCH'
+      specUnivFilter: 'MATCH', // 'ALL' | 'APPLIED' | 'MATCH' (기본: 지원가능 학과만)
       students: [],
       applications: [],
       notAppliedList: [],
@@ -2256,7 +2256,7 @@ export default {
       let list = this.specializedUnivList;
       if (this.specUnivFilter === 'APPLIED') {
         list = list.filter(u => u.studentStatus === 'SPEC_APPLIED' || u.studentStatus === 'OTHER_APPLIED');
-      } else if (this.specUnivFilter === 'MATCH') {
+      } else if (this.specUnivFilter === 'MATCH' && this.activeSpecStudent && this.activeSpecStudent.specProfile) {
         list = list.filter(u => u.hasEligibleMatch || u.studentStatus === 'SPEC_APPLIED');
       }
       return list;

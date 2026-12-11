@@ -851,9 +851,9 @@
 }
 
 .spec-rule-badge.is-cond {
-  background: #fde68a;
-  color: #92400e;
-  border: 1px solid #f59e0b;
+  background: #ede9fe;
+  color: #5b21b6;
+  border: 1px solid #c4b5fd;
 }
 
 .spec-rule-badge.is-inelig {
@@ -3539,7 +3539,7 @@ th.matrix-sticky-univ {
 }
 
 .spec-dot.is-ok { background: #16a34a; }
-.spec-dot.is-cond { background: #d97706; }
+.spec-dot.is-cond { background: #7c3aed; }
 .spec-dot.is-no { background: #cbd5e1; }
 
 .spec-majors-grouped {
@@ -3581,7 +3581,7 @@ th.matrix-sticky-univ {
 .spec-major-chip small {
   font-size: 10.5px;
   font-weight: 700;
-  color: #b45309;
+  color: #6d28d9;
 }
 
 .spec-major-chip.is-ok {
@@ -3604,14 +3604,14 @@ th.matrix-sticky-univ {
 .spec-major-chip.is-ok em { color: #4ade80; }
 
 .spec-major-chip.is-cond {
-  color: #92400e;
-  background: #fffbeb;
-  border-color: #fde68a;
+  color: #5b21b6;
+  background: #f5f3ff;
+  border-color: #ddd6fe;
 }
 
-.spec-major-chip.is-cond::before { background: #d97706; }
+.spec-major-chip.is-cond::before { background: #7c3aed; }
 
-.spec-major-chip.is-cond em { color: #d6a35c; }
+.spec-major-chip.is-cond em { color: #a78bfa; }
 
 .spec-major-group.is-no {
   font-size: 11.5px;
@@ -3632,4 +3632,25 @@ th.matrix-sticky-univ {
   color: #9a3412;
   background: #fff7ed;
   border-color: #fdba74;
+}
+
+/* 기회균형 학생 카드: 지원 곳수 배지도 기회균형 색(주황) */
+.spec-student-card.is-opp .spec-summary-badge.applied {
+  background: #ffedd5;
+  color: #9a3412;
+  border-color: #fb923c;
+}
+
+/* 토익 · 기회균형 칩: 특성화와 같이 끝을 둥글게 */
+.toeic-score-badge,
+.toeic-status-pill,
+.counsel-app-item,
+.counsel-app-item .app-item-rule,
+.spec-major-item.is-opp-current,
+.spec-status-pill,
+.spec-summary-badge,
+.spec-memo-tag,
+.spec-stat-tag,
+.spec-quick-add-btn {
+  border-radius: 999px;
 }
