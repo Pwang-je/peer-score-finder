@@ -2888,6 +2888,21 @@ def get_applications_results_board():
             ORDER BY univ ASC, department DESC, id ASC
         """)
         specialized_catalog = cursor.fetchall() or []
+
+        # 7) 기회균형 전형 모집 대학·학과 목록 조회 (실시간 모집요강 기준)
+        cursor.execute("""
+            SELECT
+                univ,
+                department,
+                major,
+                COALESCE(opportunity_quota, 0) AS opportunity_quota,
+                COALESCE(college, '') AS college
+            FROM recruit_quota
+            WHERE year = 2026
+              AND COALESCE(opportunity_quota, 0) > 0
+            ORDER BY univ ASC, department DESC, id ASC
+        """)
+        opportunity_catalog = cursor.fetchall() or []
     finally:
         cursor.close()
         conn.close()
@@ -2907,7 +2922,8 @@ def get_applications_results_board():
         "students": students,
         "applications": applications,
         "not_applied": not_applied_rows,
-        "specialized_catalog": specialized_catalog
+        "specialized_catalog": specialized_catalog,
+        "opportunity_catalog": opportunity_catalog
     }
 
 
