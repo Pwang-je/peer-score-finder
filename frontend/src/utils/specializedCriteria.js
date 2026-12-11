@@ -95,12 +95,13 @@ export function resolveStudentSpecProfile(specMemoLine) {
   if (
     lower.includes('컴퓨터') ||
     lower.includes('소프트웨어') ||
-    /(^|[^a-z])(ai|sw)([^a-z]|$)/.test(lower)
+    // 스마트IT과 등: 2015개정 전문교과Ⅱ 기준학과표상 정보컴퓨터과
+    /(^|[^a-z])(ai|sw|it)([^a-z]|$)/.test(lower)
   ) {
     return {
       key: 'COMPUTER',
       label: '정보컴퓨터과',
-      description: '컴퓨터·소프트웨어 계열 특성화는 2015개정 정보컴퓨터과 기준학과로 판정됩니다.',
+      description: '컴퓨터·소프트웨어·IT 계열 특성화(스마트IT과 등)는 2015개정 정보컴퓨터과 기준학과로 판정됩니다.',
       isFemale,
       clusters: [[STD.INFO_COM]],
       allPossible: [STD.INFO_COM],
@@ -570,6 +571,68 @@ function getMajorCriteriaRule(univ, majorLabel) {
       prevUnivSpecOnly: true,
       allowedStandards: [...ALL_TECH_2015, ...ALL_COMMERCE_2015, STD.DESIGN, STD.CULTURE],
       ruleSummary: '전적대학에 특성화고교졸업자 특별전형(정원 외)으로 신입학한 자만 지원 가능',
+    };
+  }
+
+  // 20. 상명대학교(서울) — 2027 요강 p.19 (컴퓨터과학전공 단일 모집)
+  if (u.includes('상명')) {
+    return {
+      allowedStandards: [
+        ...ALL_COMMERCE_2015.filter(s => s !== STD.TOURISM),
+        STD.DESIGN, STD.CULTURE, STD.MACHINE, STD.AUTO,
+        STD.ELEC_POWER, STD.ELEC_TRON, STD.BROADCAST, STD.INFO_COM,
+      ],
+      ruleSummary: '컴퓨터과학전공: 경영·금융/디자인·문화콘텐츠/기계/전기·전자/정보·통신(정보컴퓨터·방송·통신과) 인정',
+    };
+  }
+
+  // 21. 한성대학교 — 2027 요강 p.20 (2015개정 기준학과표)
+  if (u.includes('한성')) {
+    if (/(디자인)/.test(m)) {
+      return {
+        allowedStandards: [
+          ...ALL_COMMERCE_2015.filter(s => s !== STD.TOURISM),
+          STD.DESIGN, STD.CULTURE, STD.BEAUTY, STD.METAL, STD.TEXTILE, STD.PRINT, STD.CRAFT,
+        ],
+        ruleSummary: 'ICT디자인학부: 디자인·문화콘텐츠/미용/재료/섬유/인쇄·출판·공예/경영·금융 인정 (정보컴퓨터·방송·통신과 미포함)',
+      };
+    }
+    // IT공과대학
+    return {
+      allowedStandards: [
+        STD.DESIGN, STD.CULTURE, STD.CIVIL, STD.ARCH, STD.LANDSCAPE,
+        STD.MACHINE, STD.AUTO, STD.METAL, STD.MECHATRONICS, STD.CHEM, STD.TEXTILE,
+        STD.ELEC_POWER, STD.ELEC_TRON, STD.BROADCAST, STD.INFO_COM,
+        STD.PRINT, STD.CRAFT, STD.ENV_HEALTH, STD.AGRI, STD.MARINE,
+      ],
+      ruleSummary: 'IT공과대학: 건설/기계/재료/화학/전기·전자/정보·통신(정보컴퓨터·방송·통신과)/디자인·문화콘텐츠 등 인정',
+    };
+  }
+
+  // 22. 덕성여자대학교 — 2027 요강 p.14
+  if (u.includes('덕성')) {
+    if (/(회계)/.test(m)) {
+      return {
+        womenOnly: true,
+        allowedStandards: [STD.MGMT_OFFICE, STD.FINANCE_ACC, STD.FINANCE],
+        ruleSummary: '여대 전용 · 회계학전공: 경영·사무/재무·회계/금융과만 인정',
+      };
+    }
+    if (/(경영)/.test(m)) {
+      return {
+        womenOnly: true,
+        allowedStandards: [
+          STD.MGMT_OFFICE, STD.FINANCE_ACC, STD.DIST, STD.FINANCE, STD.SALES,
+          STD.CULTURE, STD.TOURISM, STD.BROADCAST, STD.INFO_COM, STD.PRINT,
+        ],
+        ruleSummary: '여대 전용 · 경영학전공: 경영·금융/문화콘텐츠/관광·레저/방송·통신/정보컴퓨터/인쇄·출판과 인정',
+      };
+    }
+    // 디지털소프트웨어공학부
+    return {
+      womenOnly: true,
+      allowedStandards: [STD.BROADCAST, STD.ELEC_POWER, STD.ELEC_TRON, STD.INFO_COM],
+      ruleSummary: '여대 전용 · 디지털소프트웨어공학부: 방송·통신/전기/전자/정보컴퓨터과 인정',
     };
   }
 
