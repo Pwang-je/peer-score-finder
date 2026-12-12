@@ -143,7 +143,7 @@
                 @click="selectedUniv = selectedUniv === bar.guideUniv ? '' : bar.guideUniv"
               >
                 <span v-if="bar.continuesLeft" class="wdc-cont-arrow" aria-hidden="true">‹</span>
-                <span v-if="bar.appliedCount > 0" class="wdc-applied-chip" :title="`지원 학생 ${bar.appliedCount}명`">
+                <span v-if="bar.appliedCount > 0 && eventType !== 'announce'" class="wdc-applied-chip" :title="`지원 학생 ${bar.appliedCount}명`">
                   <Check :size="10" :stroke-width="3" />
                   <span>{{ showAppliedCount ? `지원 ${bar.appliedCount}` : '지원' }}</span>
                 </span>
@@ -407,7 +407,7 @@ const weekData = computed(() => {
       const tooltipLines = evType === 'announce'
         ? [`${guide.univ} · ${ev.label}`, `발표: ${periodStr}`]
         : [`${guide.univ} · ${ev.label}`, `일정: ${periodStr}`, `접수처: ${guide.portal}`]
-      if (appliedCount > 0) tooltipLines.push(`지원 학생 ${appliedCount}명`)
+      if (appliedCount > 0 && evType !== 'announce') tooltipLines.push(`지원 학생 ${appliedCount}명`)
       tooltipLines.push(selectedUniv.value ? '클릭 시 전체 학교 보기' : '클릭 시 이 학교만 보기')
 
       bars.push({
