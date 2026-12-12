@@ -5,10 +5,13 @@ import queue
 import re
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
 
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 import numpy as np
 import pandas as pd
 import pymysql
@@ -27,6 +30,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+# 큰 JSON 응답(현황판·학과 목록·예측 결과 등) 전송량 축소
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 
 # TiDB Cloud DB 설정
 DB_CONFIG = {
@@ -167,6 +172,143 @@ INVALID_VALUES = ['미기재', '', ' ', '-', 'nan', 'NaN', 'None', 'null', 'NULL
 DB_DATA_CACHE = {}
 ALL_MONTHS_CACHE = {}
 
+# 2026 재원생 peer_data 행 캐시 (학생 선택 시 여러 API가 같은 행을 반복 조회하던 것을 1회 적재로 대체)
+# 앱 외부(스크립트 등)에서 DB를 직접 수정해도 TTL 이후 자동 갱신된다.
+_PEER_2026_TTL_SECONDS = 60.0
+_PEER_2026_CACHE = {"loaded_at": 0.0, "by_student": None, "version": 0}
+_PEER_2026_LOCK = threading.Lock()
+
+
+def _get_peer_2026_rows(student_name: str) -> list:
+    """해당 학생의 2026 peer_data 행(dict) 목록을 DB 적재 순서대로 반환 (복사본)."""
+    return [dict(r) for r in _get_peer_2026_map().get(student_name, [])]
+
+
+def _get_peer_2026_map() -> dict:
+    """{학생명: [2026 peer_data 행]} 전체 (읽기 전용으로 사용할 것)."""
+    now = time.monotonic()
+    by_student = _PEER_2026_CACHE["by_student"]
+    if by_student is None or now - _PEER_2026_CACHE["loaded_at"] >= _PEER_2026_TTL_SECONDS:
+        with _PEER_2026_LOCK:
+            by_student = _PEER_2026_CACHE["by_student"]
+            if by_student is None or time.monotonic() - _PEER_2026_CACHE["loaded_at"] >= _PEER_2026_TTL_SECONDS:
+                version = _PEER_2026_CACHE["version"]
+                conn = get_db_connection()
+                cursor = conn.cursor(pymysql.cursors.DictCursor)
+                try:
+                    cursor.execute("""
+                        SELECT student_name, month, grammar, vocabulary, logic, reading,
+                               total_score, math_total, department
+                        FROM peer_data
+                        WHERE year = 2026
+                    """)
+                    rows = cursor.fetchall()
+                finally:
+                    cursor.close()
+                    conn.close()
+                grouped = defaultdict(list)
+                for r in rows:
+                    grouped[r.get("student_name")].append(r)
+                by_student = dict(grouped)
+                # 적재 도중 업로드·수정으로 무효화됐다면 이번 결과는 캐시에 저장하지 않음
+                if version == _PEER_2026_CACHE["version"]:
+                    _PEER_2026_CACHE["by_student"] = by_student
+                    _PEER_2026_CACHE["loaded_at"] = time.monotonic()
+    return by_student
+
+
+def _fetch_tuple_rows(sql: str, params=None) -> list:
+    """풀에서 커넥션 하나를 받아 기본(튜플) 커서로 조회 (병렬 조회용)."""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute(sql, params)
+        return list(cursor.fetchall() or [])
+    finally:
+        cursor.close()
+        conn.close()
+
+
+def _fetch_dict_rows(sql: str, params=None) -> list:
+    """풀에서 커넥션 하나를 받아 DictCursor로 조회 (병렬 조회용)."""
+    conn = get_db_connection()
+    cursor = conn.cursor(pymysql.cursors.DictCursor)
+    try:
+        cursor.execute(sql, params)
+        return list(cursor.fetchall() or [])
+    finally:
+        cursor.close()
+        conn.close()
+
+
+_QUERY_EXECUTOR = ThreadPoolExecutor(max_workers=6, thread_name_prefix="dbq")
+
+
+def _run_parallel(*thunks):
+    """서로 독립적인 DB 조회 여러 개를 동시에 실행해 DB 왕복 대기시간을 1회 수준으로 줄인다."""
+    futures = [_QUERY_EXECUTOR.submit(fn) for fn in thunks]
+    return [f.result() for f in futures]
+
+
+def _latest_peer_dept_2026(student_rows: list) -> str:
+    """계열이 기재된 가장 최근 월의 department (없으면 '')."""
+    rows = [r for r in student_rows if str(r.get("department") or "").strip() != ""]
+    if not rows:
+        return ""
+    return str(max(rows, key=lambda r: r.get("month") or 0).get("department") or "")
+
+
+# 모집요강(recruit_quota)은 거의 바뀌지 않으므로 특성화·기회균형 목록을 10분간 재사용
+_QUOTA_CATALOG_TTL_SECONDS = 600.0
+_QUOTA_CATALOG_CACHE = {"loaded_at": 0.0, "value": None}
+
+
+def _get_special_quota_catalogs():
+    cached = _QUOTA_CATALOG_CACHE["value"]
+    if cached is not None and time.monotonic() - _QUOTA_CATALOG_CACHE["loaded_at"] < _QUOTA_CATALOG_TTL_SECONDS:
+        return cached
+    # 다른 병렬 조회 작업 안에서 호출되므로 같은 스레드풀에 다시 제출하지 않고 순차 실행 (교착 방지)
+    specialized, opportunity = (
+        _fetch_dict_rows("""
+            SELECT
+                univ,
+                department,
+                major,
+                COALESCE(specialized_quota, 0) AS specialized_quota,
+                COALESCE(specialized_group_quota, 0) AS specialized_group_quota,
+                COALESCE(track_group, '') AS track_group,
+                COALESCE(college, '') AS college
+            FROM recruit_quota
+            WHERE year = 2026
+              AND (COALESCE(specialized_quota, 0) > 0 OR COALESCE(specialized_group_quota, 0) > 0)
+            ORDER BY univ ASC, department DESC, id ASC
+        """),
+        _fetch_dict_rows("""
+            SELECT
+                univ,
+                department,
+                major,
+                COALESCE(opportunity_quota, 0) AS opportunity_quota,
+                COALESCE(college, '') AS college
+            FROM recruit_quota
+            WHERE year = 2026
+              AND COALESCE(opportunity_quota, 0) > 0
+            ORDER BY univ ASC, department DESC, id ASC
+        """),
+    )
+    value = (specialized, opportunity)
+    _QUOTA_CATALOG_CACHE["value"] = value
+    _QUOTA_CATALOG_CACHE["loaded_at"] = time.monotonic()
+    return value
+
+
+def _has_positive_total(r) -> bool:
+    v = r.get("total_score")
+    try:
+        return v is not None and float(v) > 0
+    except (TypeError, ValueError):
+        return False
+
 
 def _invalidate_peer_caches():
     global PAST_FULL_RECORDS_CACHE, PAST_ADMISSIONS_CACHE
@@ -175,6 +317,8 @@ def _invalidate_peer_caches():
     DB_DATA_CACHE.clear()
     ALL_MONTHS_CACHE.clear()
     DEPT_CACHE.clear()
+    _PEER_2026_CACHE["version"] += 1
+    _PEER_2026_CACHE["by_student"] = None
 
 
 def _query_to_df(query: str, params=None) -> pd.DataFrame:
@@ -286,12 +430,12 @@ def get_all_months_data(is_natural: bool = False):
 
 
 def get_my_all_months_data(student_name: str):
-    query = """
-        SELECT month, total_score, math_total
-        FROM peer_data
-        WHERE year = 2026 AND student_name = %s
-    """
-    df = _query_to_df(query, (student_name,))
+    # 2026 재원생 성적 캐시 사용
+    rows = [
+        {"month": r.get("month"), "total_score": r.get("total_score"), "math_total": r.get("math_total")}
+        for r in _get_peer_2026_rows(student_name)
+    ]
+    df = pd.DataFrame(rows, columns=["month", "total_score", "math_total"])
     return df.fillna("")
 
 
@@ -533,13 +677,7 @@ def check_student_is_natural(
         cursor = conn.cursor(pymysql.cursors.DictCursor)
         # 1) peer_data 계열 및 수학점수 (호출부에서 이미 확인한 경우 중복 쿼리 생략)
         if not skip_peer_query:
-            cursor.execute("""
-                SELECT department, math_total
-                FROM peer_data
-                WHERE year = 2026 AND student_name = %s
-            """, (student_name,))
-            p_rows = cursor.fetchall()
-            for r in p_rows:
+            for r in _get_peer_2026_rows(student_name):
                 dept_val = str(r.get('department') or '')
                 if '자연' in dept_val:
                     return True
@@ -609,15 +747,8 @@ def get_student_score(student_name: str, month: int):
     try:
         cursor = conn.cursor(pymysql.cursors.DictCursor)
 
-        # 1. 자연계 이력 확인 및 해당 월 성적 조회
-        check_query = """
-            SELECT month, grammar, vocabulary, logic, reading, total_score, math_total, department
-            FROM peer_data
-            WHERE year = 2026 AND student_name = %s
-            ORDER BY (CASE WHEN total_score IS NOT NULL AND total_score > 0 THEN 1 ELSE 0 END) DESC
-        """
-        cursor.execute(check_query, (student_name,))
-        all_records = cursor.fetchall()
+        # 1. 자연계 이력 확인 및 해당 월 성적 조회 (2026 캐시 사용 · 영어 총점 있는 행 우선)
+        all_records = sorted(_get_peer_2026_rows(student_name), key=lambda r: not _has_positive_total(r))
 
         has_math_history = False
         is_dept_natural = False
@@ -716,14 +847,11 @@ def get_student_monthly_scores(student_name: str):
     cursor = None
     try:
         cursor = conn.cursor(pymysql.cursors.DictCursor)
-        query = """
-            SELECT month, total_score, math_total, department
-            FROM peer_data
-            WHERE year = 2026 AND student_name = %s
-            ORDER BY month ASC, (CASE WHEN total_score IS NOT NULL AND total_score > 0 THEN 1 ELSE 0 END) DESC
-        """
-        cursor.execute(query, (student_name,))
-        rows = cursor.fetchall()
+        # 2026 캐시 사용 · 월 오름차순, 같은 월이면 영어 총점 있는 행 우선
+        rows = sorted(
+            _get_peer_2026_rows(student_name),
+            key=lambda r: (r.get("month") or 0, not _has_positive_total(r))
+        )
 
         month_map = {}
         has_math_history = False
@@ -951,37 +1079,24 @@ def predict_university(
     my_all_records = {}
 
     if is_existing_student:
-        conn = get_db_connection()
-        cursor = None
-        try:
-            cursor = conn.cursor(pymysql.cursors.DictCursor)
-            cursor.execute("""
-                SELECT month, grammar, vocabulary, logic, reading, total_score, math_total
-                FROM peer_data
-                WHERE year = 2026 AND student_name = %s
-                ORDER BY month ASC
-            """, (student_name,))
-            s_rows = cursor.fetchall()
-            for r in s_rows:
-                m = r.get('month')
-                m_dict = {}
-                has_any = False
-                for k in ['grammar', 'vocabulary', 'logic', 'reading', 'total_score', 'math_total']:
-                    val = r.get(k)
-                    if val is not None and str(val).strip() not in ['', 'None', 'nan', 'null', '-']:
-                        try:
-                            m_dict[k] = float(val)
-                            has_any = True
-                        except ValueError:
-                            m_dict[k] = None
-                    else:
+        # 2026 재원생 성적 캐시 사용 (월 오름차순)
+        s_rows = sorted(_get_peer_2026_rows(student_name), key=lambda r: r.get('month') or 0)
+        for r in s_rows:
+            m = r.get('month')
+            m_dict = {}
+            has_any = False
+            for k in ['grammar', 'vocabulary', 'logic', 'reading', 'total_score', 'math_total']:
+                val = r.get(k)
+                if val is not None and str(val).strip() not in ['', 'None', 'nan', 'null', '-']:
+                    try:
+                        m_dict[k] = float(val)
+                        has_any = True
+                    except ValueError:
                         m_dict[k] = None
-                if m and has_any:
-                    my_all_records[int(m)] = m_dict
-        finally:
-            if cursor is not None:
-                cursor.close()
-            conn.close()
+                else:
+                    m_dict[k] = None
+            if m and has_any:
+                my_all_records[int(m)] = m_dict
 
     target_tested_months = sorted(list(my_all_records.keys()))
     match_mode = "multi_month" if (is_existing_student and len(target_tested_months) >= 2) else "single_month"
@@ -1602,17 +1717,8 @@ def _resolve_student_track(
         for r in app_rows
     ]
 
-    cursor.execute("""
-        SELECT department
-        FROM peer_data
-        WHERE year = 2026 AND student_name = %s AND department IS NOT NULL AND department != ''
-        ORDER BY month DESC
-        LIMIT 1;
-    """, (student_name,))
-    peer_row = cursor.fetchone()
-    dept_val = ""
-    if peer_row:
-        dept_val = (peer_row[0] if isinstance(peer_row, tuple) else peer_row.get("department") or "").strip()
+    # 2026 캐시 사용: 계열이 기재된 가장 최근 월의 department
+    dept_val = _latest_peer_dept_2026(_get_peer_2026_rows(student_name)).strip()
 
     return _infer_effective_track(note_val, app_types, dept_val)
 
@@ -1748,6 +1854,7 @@ SKKU_RENAMED_MAJOR_GROUPS = (
 )
 
 
+@lru_cache(maxsize=200_000)
 def is_major_matched(target_major: str, past_major: str, univ: str = "") -> bool:
     """recruit_quota 학과와 peer_data 과거 학과 간의 동일 전공 매칭 판정"""
     if not target_major or not past_major:
@@ -1805,111 +1912,104 @@ def get_quota_departments(univ: str = "가천대학교"):
     if univ in DEPT_CACHE:
         return DEPT_CACHE[univ]
 
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    try:
-        cursor.execute("SELECT COALESCE(MAX(year), 2026) FROM recruit_quota WHERE univ = %s;", (univ,))
-        max_year_row = cursor.fetchone()
-        target_year = max_year_row[0] if (max_year_row and max_year_row[0]) else 2026
+    # 모집요강 최신 연도 확인 후, 서로 독립적인 3개 조회(모집 학과·지원 원서·과거 합격생)를 동시에 실행
+    max_year_rows = _fetch_tuple_rows("SELECT COALESCE(MAX(year), 2026) FROM recruit_quota WHERE univ = %s;", (univ,))
+    max_year_row = max_year_rows[0] if max_year_rows else None
+    target_year = max_year_row[0] if (max_year_row and max_year_row[0]) else 2026
 
-        cursor.execute("""
-                       SELECT id, univ, department, major, general_quota, bachelor_quota, 
-                              COALESCE(specialized_quota, 0) AS specialized_quota,
-                              COALESCE(rural_quota, 0) AS rural_quota,
-                              COALESCE(opportunity_quota, 0) AS opportunity_quota,
-                              college,
-                              COALESCE(bachelor_group_quota, 0) AS bachelor_group_quota,
-                              COALESCE(general_group_quota, 0) AS general_group_quota,
-                              COALESCE(track_group, '') AS track_group,
-                              COALESCE(sub_group, '') AS sub_group,
-                              COALESCE(rural_group_quota, 0) AS rural_group_quota,
-                              COALESCE(specialized_group_quota, 0) AS specialized_group_quota,
-                              COALESCE(worker_quota, 0) AS worker_quota
-                       FROM recruit_quota
-                       WHERE year = %s AND univ = %s
-                       ORDER BY department DESC, id ASC;
-                       """, (target_year, univ))
-        depts = cursor.fetchall()
+    _q_depts = lambda: _fetch_tuple_rows("""
+                   SELECT id, univ, department, major, general_quota, bachelor_quota, 
+                          COALESCE(specialized_quota, 0) AS specialized_quota,
+                          COALESCE(rural_quota, 0) AS rural_quota,
+                          COALESCE(opportunity_quota, 0) AS opportunity_quota,
+                          college,
+                          COALESCE(bachelor_group_quota, 0) AS bachelor_group_quota,
+                          COALESCE(general_group_quota, 0) AS general_group_quota,
+                          COALESCE(track_group, '') AS track_group,
+                          COALESCE(sub_group, '') AS sub_group,
+                          COALESCE(rural_group_quota, 0) AS rural_group_quota,
+                          COALESCE(specialized_group_quota, 0) AS specialized_group_quota,
+                          COALESCE(worker_quota, 0) AS worker_quota
+                   FROM recruit_quota
+                   WHERE year = %s AND univ = %s
+                   ORDER BY department DESC, id ASC;
+                   """, (target_year, univ))
 
-        cursor.execute("""
-                       SELECT a.id          AS app_id,
-                              a.student_name,
-                              a.univ,
-                              a.major,
-                              a.memo,
-                              p.department  AS student_dept,
-                              COALESCE(p_eng.latest_eng, p.total_score)    AS eng_score,
-                              COALESCE(p_math.latest_math, p.math_total)   AS math_score,
-                              a.apply_type,
-                              COALESCE(sn.apply_track, '') AS note_track
-                       FROM student_applications a
-                                LEFT JOIN student_notes sn ON a.student_name = sn.student_name
-                                LEFT JOIN (
-                            SELECT p1.student_name, p1.department, p1.total_score, p1.math_total
-                            FROM peer_data p1
-                                     INNER JOIN (SELECT student_name, MAX(month) AS max_month
-                                                 FROM peer_data
-                                                 WHERE year = 2026
-                                                 GROUP BY student_name) p2
-                                                ON p1.student_name = p2.student_name AND p1.month = p2.max_month
-                            WHERE p1.year = 2026) p ON a.student_name = p.student_name
-                                LEFT JOIN (
-                            SELECT pe.student_name, pe.total_score AS latest_eng
-                            FROM peer_data pe
-                                     INNER JOIN (SELECT student_name, MAX(month) AS max_e_month
-                                                 FROM peer_data
-                                                 WHERE year = 2026 AND total_score IS NOT NULL AND total_score > 0
-                                                 GROUP BY student_name) pe2
-                                                ON pe.student_name = pe2.student_name AND pe.month = pe2.max_e_month
-                            WHERE pe.year = 2026) p_eng ON a.student_name = p_eng.student_name
-                                LEFT JOIN (
-                            SELECT pm.student_name, pm.math_total AS latest_math
-                            FROM peer_data pm
-                                     INNER JOIN (SELECT student_name, MAX(month) AS max_m_month
-                                                 FROM peer_data
-                                                 WHERE year = 2026 AND math_total IS NOT NULL AND math_total > 0
-                                                 GROUP BY student_name) pm2
-                                                ON pm.student_name = pm2.student_name AND pm.month = pm2.max_m_month
-                            WHERE pm.year = 2026) p_math ON a.student_name = p_math.student_name
-                       WHERE a.year = 2026
-                         AND a.univ = %s;
-                       """, (univ,))
-        apps = cursor.fetchall()
+    _q_apps = lambda: _fetch_tuple_rows("""
+                   SELECT a.id          AS app_id,
+                          a.student_name,
+                          a.univ,
+                          a.major,
+                          a.memo,
+                          p.department  AS student_dept,
+                          COALESCE(p_eng.latest_eng, p.total_score)    AS eng_score,
+                          COALESCE(p_math.latest_math, p.math_total)   AS math_score,
+                          a.apply_type,
+                          COALESCE(sn.apply_track, '') AS note_track
+                   FROM student_applications a
+                            LEFT JOIN student_notes sn ON a.student_name = sn.student_name
+                            LEFT JOIN (
+                        SELECT p1.student_name, p1.department, p1.total_score, p1.math_total
+                        FROM peer_data p1
+                                 INNER JOIN (SELECT student_name, MAX(month) AS max_month
+                                             FROM peer_data
+                                             WHERE year = 2026
+                                             GROUP BY student_name) p2
+                                            ON p1.student_name = p2.student_name AND p1.month = p2.max_month
+                        WHERE p1.year = 2026) p ON a.student_name = p.student_name
+                            LEFT JOIN (
+                        SELECT pe.student_name, pe.total_score AS latest_eng
+                        FROM peer_data pe
+                                 INNER JOIN (SELECT student_name, MAX(month) AS max_e_month
+                                             FROM peer_data
+                                             WHERE year = 2026 AND total_score IS NOT NULL AND total_score > 0
+                                             GROUP BY student_name) pe2
+                                            ON pe.student_name = pe2.student_name AND pe.month = pe2.max_e_month
+                        WHERE pe.year = 2026) p_eng ON a.student_name = p_eng.student_name
+                            LEFT JOIN (
+                        SELECT pm.student_name, pm.math_total AS latest_math
+                        FROM peer_data pm
+                                 INNER JOIN (SELECT student_name, MAX(month) AS max_m_month
+                                             FROM peer_data
+                                             WHERE year = 2026 AND math_total IS NOT NULL AND math_total > 0
+                                             GROUP BY student_name) pm2
+                                            ON pm.student_name = pm2.student_name AND pm.month = pm2.max_m_month
+                        WHERE pm.year = 2026) p_math ON a.student_name = p_math.student_name
+                   WHERE a.year = 2026
+                     AND a.univ = %s;
+                   """, (univ,))
 
-        cursor.execute("""
-                       SELECT p1.year,
-                              p1.student_name,
-                              p1.major,
-                              p1.department,
-                              p1.total_score AS eng_score,
-                              COALESCE(p1.math_total, p_math.latest_math)  AS math_score
-                       FROM peer_data p1
-                                INNER JOIN (SELECT year, student_name, MAX(month) AS max_month
-                                            FROM peer_data
-                                            WHERE year < %s
-                                              AND univ = %s
-                                              AND major IS NOT NULL AND major != '' AND major != '-' AND major != '미기재'
-                                            GROUP BY year, student_name) p2
-                                           ON p1.year = p2.year AND p1.student_name = p2.student_name AND p1.month = p2.max_month
-                                LEFT JOIN (
-                                     SELECT pm.year, pm.student_name, pm.math_total AS latest_math
-                                     FROM peer_data pm
-                                              INNER JOIN (SELECT year, student_name, MAX(month) AS max_m_month
-                                                          FROM peer_data
-                                                          WHERE year < %s AND math_total IS NOT NULL AND math_total > 0
-                                                          GROUP BY year, student_name) pm2
-                                                          ON pm.year = pm2.year AND pm.student_name = pm2.student_name AND pm.month = pm2.max_m_month
-                                     WHERE pm.year < %s) p_math
-                                     ON p1.year = p_math.year AND p1.student_name = p_math.student_name
-                       WHERE p1.year < %s
-                         AND p1.univ = %s
-                         AND p1.major IS NOT NULL AND p1.major != '' AND p1.major != '-' AND p1.major != '미기재'
-                       ORDER BY p1.year DESC, p1.total_score DESC;
-                       """, (target_year, univ, target_year, target_year, target_year, univ))
-        past_rows = cursor.fetchall()
-    finally:
-        cursor.close()
-        conn.close()
+    _q_past_rows = lambda: _fetch_tuple_rows("""
+                   SELECT p1.year,
+                          p1.student_name,
+                          p1.major,
+                          p1.department,
+                          p1.total_score AS eng_score,
+                          COALESCE(p1.math_total, p_math.latest_math)  AS math_score
+                   FROM peer_data p1
+                            INNER JOIN (SELECT year, student_name, MAX(month) AS max_month
+                                        FROM peer_data
+                                        WHERE year < %s
+                                          AND univ = %s
+                                          AND major IS NOT NULL AND major != '' AND major != '-' AND major != '미기재'
+                                        GROUP BY year, student_name) p2
+                                       ON p1.year = p2.year AND p1.student_name = p2.student_name AND p1.month = p2.max_month
+                            LEFT JOIN (
+                                 SELECT pm.year, pm.student_name, pm.math_total AS latest_math
+                                 FROM peer_data pm
+                                          INNER JOIN (SELECT year, student_name, MAX(month) AS max_m_month
+                                                      FROM peer_data
+                                                      WHERE year < %s AND math_total IS NOT NULL AND math_total > 0
+                                                      GROUP BY year, student_name) pm2
+                                                      ON pm.year = pm2.year AND pm.student_name = pm2.student_name AND pm.month = pm2.max_m_month
+                                 WHERE pm.year < %s) p_math
+                                 ON p1.year = p_math.year AND p1.student_name = p_math.student_name
+                   WHERE p1.year < %s
+                     AND p1.univ = %s
+                     AND p1.major IS NOT NULL AND p1.major != '' AND p1.major != '-' AND p1.major != '미기재'
+                   ORDER BY p1.year DESC, p1.total_score DESC;
+                   """, (target_year, univ, target_year, target_year, target_year, univ))
+    depts, apps, past_rows = _run_parallel(_q_depts, _q_apps, _q_past_rows)
 
     def _build_app_item(app_row):
         s_name = app_row[1]
@@ -2730,12 +2830,19 @@ class ApplicationResultUpdate(BaseModel):
 @app.get("/api/applications/results-board")
 def get_applications_results_board():
     """모든 학생의 2026 지원 원서 및 전형 결과(1차, 최종, 예비, 최종등록)와 전체 듀이카 재원생 목록 조회"""
-    conn = get_db_connection()
-    cursor = conn.cursor(pymysql.cursors.DictCursor)
-    try:
+    # 서로 독립적인 조회를 동시에 실행 (기존 7회 순차 왕복 → 1회 수준)
+    #  - 2026 계열 정보는 재원생 성적 캐시, 특성화·기회균형 목록은 모집요강 캐시 사용
+    (
+        applications,
+        past_exam_rows,
+        notes_rows,
+        not_applied_rows,
+        peer_map,
+        (specialized_catalog, opportunity_catalog),
+    ) = _run_parallel(
         # 1) 전체 지원 내역 조회
-        cursor.execute("""
-            SELECT 
+        lambda: _fetch_dict_rows("""
+            SELECT
                 a.id, a.year, a.student_name, a.univ, a.major, a.memo, a.apply_type,
                 COALESCE(a.stage1_result, '대기') AS stage1_result,
                 COALESCE(a.final_result, '대기') AS final_result,
@@ -2745,42 +2852,14 @@ def get_applications_results_board():
             FROM student_applications a
             WHERE a.year = 2026
             ORDER BY a.student_name ASC, a.created_at ASC
-        """)
-        applications = cursor.fetchall()
-
-        # 2) 2026 peer_data 최신 계열 정보 1회 일괄 조회
-        cursor.execute("""
-            SELECT student_name, department
-            FROM peer_data
-            WHERE year = 2026 AND department != '' AND department IS NOT NULL
-            ORDER BY month DESC
-        """)
-        peer_dept_by_student = {}
-        for p_row in cursor.fetchall():
-            s_name = p_row.get('student_name')
-            if s_name and s_name not in peer_dept_by_student:
-                peer_dept_by_student[s_name] = str(p_row.get('department') or '')
-
+        """),
         # peer_data에 계열이 없는 학생을 위한 기출 응시 과목 보조 조회
-        cursor.execute("""
+        lambda: _fetch_dict_rows("""
             SELECT student_name, subject_type, math_score
             FROM student_past_exam_scores
-        """)
-        past_exam_dept_hint = {}
-        for ex_row in cursor.fetchall():
-            s_name = ex_row.get('student_name')
-            if not s_name:
-                continue
-            st = str(ex_row.get('subject_type') or '')
-            m_sc = ex_row.get('math_score')
-            has_math = ('수' in st) or (m_sc is not None and str(m_sc).strip() not in ['', 'None', 'nan', 'null', '-', '0'])
-            if has_math:
-                past_exam_dept_hint[s_name] = '자연'
-            elif s_name not in past_exam_dept_hint and st:
-                past_exam_dept_hint[s_name] = '인문'
-
-        # 3) 학생 메모 및 명시적 지원 구분(apply_track), 토익/학점 정보 조인
-        cursor.execute("""
+        """),
+        # 3) 학생 메모 및 명시적 지원 구분(apply_track), 토익/학점 정보
+        lambda: _fetch_dict_rows("""
             SELECT
                 student_name,
                 COALESCE(pref_major_1, '') AS pref_major_1,
@@ -2790,122 +2869,109 @@ def get_applications_results_board():
                 COALESCE(gpa_score, '') AS gpa_score,
                 COALESCE(memo, '') AS memo
             FROM student_notes
-        """)
-        notes_rows = cursor.fetchall()
-        notes_map = {r['student_name']: r for r in notes_rows}
-
-        # 학생별 원서 전형 목록 수집
-        app_types_by_student = {}
-        for app_item in applications:
-            s_name = app_item['student_name']
-            app_types_by_student.setdefault(s_name, []).append(app_item.get('apply_type') or '')
-
-        # 듀이카 전체 재원생(ALLOWED_STUDENTS) + 원서 지원 이력 학생 통합 목록
-        all_student_names = sorted(set(ALLOWED_STUDENTS) | set(app_types_by_student.keys()))
-
-        effective_track_by_student = {}
-        dept_by_student = {}
-        for s_name in all_student_names:
-            s_note = notes_map.get(s_name, {})
-            explicit_track = (s_note.get('apply_track') or '').strip()
-            raw_dept = peer_dept_by_student.get(s_name, '')
-            eff_track, _ = _infer_effective_track(
-                explicit_track,
-                app_types_by_student.get(s_name, []),
-                raw_dept
-            )
-            effective_track_by_student[s_name] = eff_track
-
-            if '자연' in raw_dept:
-                suffix = '자연'
-            elif '인문' in raw_dept:
-                suffix = '인문'
-            else:
-                suffix = past_exam_dept_hint.get(s_name, '')
-            dept_by_student[s_name] = f"{eff_track}{suffix}"
-
-        # boolean 변환 및 학생별 유효 구분(학사/일반) 동기화
-        for app_item in applications:
-            app_item['is_enrolled'] = bool(app_item['is_enrolled'])
-            s_name = app_item['student_name']
-            s_note = notes_map.get(s_name, {})
-            eff_track = effective_track_by_student.get(s_name, '학사')
-            app_item['pref_major_1'] = s_note.get('pref_major_1', '')
-            app_item['pref_major_2'] = s_note.get('pref_major_2', '')
-            app_item['department'] = dept_by_student.get(s_name, eff_track)
-            app_item['student_track'] = eff_track
-            if not (app_item.get('apply_type') or '').strip():
-                app_item['apply_type'] = eff_track
-
-        students = [
-            {
-                "student_name": s_name,
-                "department": dept_by_student.get(s_name, '학사'),
-                "student_track": effective_track_by_student.get(s_name, '학사'),
-                "pref_major_1": notes_map.get(s_name, {}).get('pref_major_1', ''),
-                "pref_major_2": notes_map.get(s_name, {}).get('pref_major_2', ''),
-                "toeic_score": notes_map.get(s_name, {}).get('toeic_score', ''),
-                "gpa_score": notes_map.get(s_name, {}).get('gpa_score', ''),
-                "memo": notes_map.get(s_name, {}).get('memo', ''),
-            }
-            for s_name in all_student_names
-        ]
-
-        # 4) 실시간 카운트 집계
-        total_apps = len(applications)
-        stage1_pass_cnt = sum(1 for a in applications if a['stage1_result'] == '합격')
-        final_initial_cnt = sum(1 for a in applications if a['final_result'] == '최초합')
-        final_reserve_cnt = sum(1 for a in applications if a['final_result'] == '예비')
-        final_added_cnt = sum(1 for a in applications if a['final_result'] == '추가합')
-        final_fail_cnt = sum(1 for a in applications if a['final_result'] == '불합격')
-        enrolled_cnt = sum(1 for a in applications if a['is_enrolled'])
-
-        # 지원 학생 수 및 전체 듀이카 학생 수
-        unique_students = len(set(a['student_name'] for a in applications))
-
-        # 5) 미지원(지원안함 X 표시) 셀 목록 조회
-        cursor.execute("""
+        """),
+        # 5) 미지원(지원안함 X 표시) 셀 목록
+        lambda: _fetch_dict_rows("""
             SELECT student_name, univ
             FROM student_not_applied
             WHERE year = 2026
             ORDER BY student_name ASC, univ ASC
-        """)
-        not_applied_rows = cursor.fetchall() or []
+        """),
+        # 2) 2026 peer_data 최신 계열 정보
+        _get_peer_2026_map,
+        # 6), 7) 특성화고·기회균형 전형 모집 대학·학과 목록
+        _get_special_quota_catalogs,
+    )
 
-        # 6) 특성화고 전형 모집 대학·학과 목록 조회 (실시간 모집요강 기준)
-        cursor.execute("""
-            SELECT
-                univ,
-                department,
-                major,
-                COALESCE(specialized_quota, 0) AS specialized_quota,
-                COALESCE(specialized_group_quota, 0) AS specialized_group_quota,
-                COALESCE(track_group, '') AS track_group,
-                COALESCE(college, '') AS college
-            FROM recruit_quota
-            WHERE year = 2026
-              AND (COALESCE(specialized_quota, 0) > 0 OR COALESCE(specialized_group_quota, 0) > 0)
-            ORDER BY univ ASC, department DESC, id ASC
-        """)
-        specialized_catalog = cursor.fetchall() or []
+    peer_dept_by_student = {}
+    for s_name, p_rows in peer_map.items():
+        dept_val = _latest_peer_dept_2026(p_rows)
+        if s_name and dept_val:
+            peer_dept_by_student[s_name] = dept_val
 
-        # 7) 기회균형 전형 모집 대학·학과 목록 조회 (실시간 모집요강 기준)
-        cursor.execute("""
-            SELECT
-                univ,
-                department,
-                major,
-                COALESCE(opportunity_quota, 0) AS opportunity_quota,
-                COALESCE(college, '') AS college
-            FROM recruit_quota
-            WHERE year = 2026
-              AND COALESCE(opportunity_quota, 0) > 0
-            ORDER BY univ ASC, department DESC, id ASC
-        """)
-        opportunity_catalog = cursor.fetchall() or []
-    finally:
-        cursor.close()
-        conn.close()
+    past_exam_dept_hint = {}
+    for ex_row in past_exam_rows:
+        s_name = ex_row.get('student_name')
+        if not s_name:
+            continue
+        st = str(ex_row.get('subject_type') or '')
+        m_sc = ex_row.get('math_score')
+        has_math = ('수' in st) or (m_sc is not None and str(m_sc).strip() not in ['', 'None', 'nan', 'null', '-', '0'])
+        if has_math:
+            past_exam_dept_hint[s_name] = '자연'
+        elif s_name not in past_exam_dept_hint and st:
+            past_exam_dept_hint[s_name] = '인문'
+
+    notes_map = {r['student_name']: r for r in notes_rows}
+
+    # 학생별 원서 전형 목록 수집
+    app_types_by_student = {}
+    for app_item in applications:
+        s_name = app_item['student_name']
+        app_types_by_student.setdefault(s_name, []).append(app_item.get('apply_type') or '')
+
+    # 듀이카 전체 재원생(ALLOWED_STUDENTS) + 원서 지원 이력 학생 통합 목록
+    all_student_names = sorted(set(ALLOWED_STUDENTS) | set(app_types_by_student.keys()))
+
+    effective_track_by_student = {}
+    dept_by_student = {}
+    for s_name in all_student_names:
+        s_note = notes_map.get(s_name, {})
+        explicit_track = (s_note.get('apply_track') or '').strip()
+        raw_dept = peer_dept_by_student.get(s_name, '')
+        eff_track, _ = _infer_effective_track(
+            explicit_track,
+            app_types_by_student.get(s_name, []),
+            raw_dept
+        )
+        effective_track_by_student[s_name] = eff_track
+
+        if '자연' in raw_dept:
+            suffix = '자연'
+        elif '인문' in raw_dept:
+            suffix = '인문'
+        else:
+            suffix = past_exam_dept_hint.get(s_name, '')
+        dept_by_student[s_name] = f"{eff_track}{suffix}"
+
+    # boolean 변환 및 학생별 유효 구분(학사/일반) 동기화
+    for app_item in applications:
+        app_item['is_enrolled'] = bool(app_item['is_enrolled'])
+        s_name = app_item['student_name']
+        s_note = notes_map.get(s_name, {})
+        eff_track = effective_track_by_student.get(s_name, '학사')
+        app_item['pref_major_1'] = s_note.get('pref_major_1', '')
+        app_item['pref_major_2'] = s_note.get('pref_major_2', '')
+        app_item['department'] = dept_by_student.get(s_name, eff_track)
+        app_item['student_track'] = eff_track
+        if not (app_item.get('apply_type') or '').strip():
+            app_item['apply_type'] = eff_track
+
+    students = [
+        {
+            "student_name": s_name,
+            "department": dept_by_student.get(s_name, '학사'),
+            "student_track": effective_track_by_student.get(s_name, '학사'),
+            "pref_major_1": notes_map.get(s_name, {}).get('pref_major_1', ''),
+            "pref_major_2": notes_map.get(s_name, {}).get('pref_major_2', ''),
+            "toeic_score": notes_map.get(s_name, {}).get('toeic_score', ''),
+            "gpa_score": notes_map.get(s_name, {}).get('gpa_score', ''),
+            "memo": notes_map.get(s_name, {}).get('memo', ''),
+        }
+        for s_name in all_student_names
+    ]
+
+    # 4) 실시간 카운트 집계
+    total_apps = len(applications)
+    stage1_pass_cnt = sum(1 for a in applications if a['stage1_result'] == '합격')
+    final_initial_cnt = sum(1 for a in applications if a['final_result'] == '최초합')
+    final_reserve_cnt = sum(1 for a in applications if a['final_result'] == '예비')
+    final_added_cnt = sum(1 for a in applications if a['final_result'] == '추가합')
+    final_fail_cnt = sum(1 for a in applications if a['final_result'] == '불합격')
+    enrolled_cnt = sum(1 for a in applications if a['is_enrolled'])
+
+    # 지원 학생 수 및 전체 듀이카 학생 수
+    unique_students = len(set(a['student_name'] for a in applications))
 
     return {
         "stats": {
@@ -4341,14 +4407,8 @@ def get_similar_senior_destinations(student_name: str):
     conn = get_db_connection()
     cursor = conn.cursor(pymysql.cursors.DictCursor)
     try:
-        # 1. 대상 2026 학생의 월별 성적 및 계열 판정
-        cursor.execute("""
-            SELECT month, total_score, math_total, department
-            FROM peer_data
-            WHERE year = 2026 AND student_name = %s
-            ORDER BY month ASC
-        """, (student_name,))
-        rows = cursor.fetchall()
+        # 1. 대상 2026 학생의 월별 성적 및 계열 판정 (2026 캐시 사용)
+        rows = sorted(_get_peer_2026_rows(student_name), key=lambda r: r.get("month") or 0)
 
         target_month_scores = {}
         has_math = False
@@ -5114,12 +5174,21 @@ def _background_warmup():
         ensure_application_tables()
     except Exception as e:
         print(f"테이블 점검 알림: {e}")
-    try:
-        get_quota_univ_list()
-        get_quota_univ_status()
-        get_placement_ranks()
-    except Exception as e:
-        print(f"백그라운드 워밍업 알림: {e}")
+    # 서버 재시작(콜드 스타트) 직후 첫 학생 조회가 느리지 않도록 무거운 캐시를 미리 적재
+    warmups = [
+        get_quota_univ_list,
+        get_quota_univ_status,
+        get_placement_ranks,
+        lambda: _get_peer_2026_rows(""),
+        get_cached_past_admissions,
+        get_cached_past_full_records,
+        _get_special_quota_catalogs,
+    ]
+    for fn in warmups:
+        try:
+            fn()
+        except Exception as e:
+            print(f"백그라운드 워밍업 알림: {e}")
 
 
 @app.on_event("startup")

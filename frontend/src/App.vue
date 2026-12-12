@@ -916,10 +916,22 @@
 <script>
 import axios from 'axios';
 import {Chart, registerables} from 'chart.js';
-import ApplicationStrategy from "./components/ApplicationStrategy.vue";
-import PastExamScoreInput from "./components/PastExamScoreInput.vue";
-import AdmissionResultsBoard from "./components/AdmissionResultsBoard.vue";
-import ApplicationDocsGuide from "./components/ApplicationDocsGuide.vue";
+import { defineAsyncComponent } from 'vue';
+
+// 탭 화면은 필요할 때 불러와 첫 화면(성적 분석) 로딩을 가볍게 하고,
+// 첫 화면이 뜬 뒤 유휴 시간에 미리 받아 두어 탭 전환도 즉시 되도록 한다.
+const loadApplicationStrategy = () => import("./components/ApplicationStrategy.vue");
+const loadPastExamScoreInput = () => import("./components/PastExamScoreInput.vue");
+const loadAdmissionResultsBoard = () => import("./components/AdmissionResultsBoard.vue");
+const loadApplicationDocsGuide = () => import("./components/ApplicationDocsGuide.vue");
+const ApplicationStrategy = defineAsyncComponent(loadApplicationStrategy);
+const PastExamScoreInput = defineAsyncComponent(loadPastExamScoreInput);
+const AdmissionResultsBoard = defineAsyncComponent(loadAdmissionResultsBoard);
+const ApplicationDocsGuide = defineAsyncComponent(loadApplicationDocsGuide);
+const prefetchTabComponents = () => {
+  [loadApplicationStrategy, loadAdmissionResultsBoard, loadApplicationDocsGuide, loadPastExamScoreInput]
+    .forEach(load => load().catch(() => {}));
+};
 import {
   FileSpreadsheet,
   FileText,
@@ -1348,6 +1360,13 @@ export default {
   },
   mounted() {
     this.fetchAllStudents();
+    if (typeof window !== 'undefined') {
+      if ('requestIdleCallback' in window) {
+        window.requestIdleCallback(prefetchTabComponents, { timeout: 3000 });
+      } else {
+        setTimeout(prefetchTabComponents, 1500);
+      }
+    }
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const view = params.get('view');
