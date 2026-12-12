@@ -1,16 +1,14 @@
 <template>
-  <div :class="['weekly-deadline-calendar-card', { 'is-doc': eventType === 'doc' }]">
+  <div :class="['weekly-deadline-calendar-card', { 'is-doc': eventType === 'doc', 'is-announce': eventType === 'announce' }]">
     <div class="wdc-header">
       <div class="wdc-title-group">
         <span class="wdc-icon-wrap">
           <Calendar :size="17" :stroke-width="2" />
         </span>
-        <h3 class="wdc-title">
-          {{ eventType === 'apply' ? '주간 원서접수 캘린더' : '주간 서류제출 캘린더' }}
-        </h3>
+        <h3 class="wdc-title">{{ CALENDAR_TITLE[eventType] }}</h3>
         <span class="wdc-range-badge">{{ weekData.weekRangeText }}</span>
         <span v-if="weekData.todayClosingCount > 0" class="wdc-urgent-pill">
-          오늘 마감 {{ weekData.todayClosingCount }}개교
+          {{ eventType === 'announce' ? '오늘 발표' : '오늘 마감' }} {{ weekData.todayClosingCount }}개교
         </span>
         <span v-else-if="weekData.bars.length > 0" class="wdc-count-pill">
           {{ weekData.bars.length }}건
@@ -18,17 +16,14 @@
       </div>
 
       <div class="wdc-controls">
-        <div v-if="!fixedType" class="wdc-seg-group" role="group" aria-label="캘린더 일정 구분">
+        <div v-if="typeOptions.length > 1" class="wdc-seg-group" role="group" aria-label="캘린더 일정 구분">
           <button
+            v-for="t in typeOptions"
+            :key="t"
             type="button"
-            :class="['wdc-seg-btn', { active: eventType === 'apply' }]"
-            @click="eventType = 'apply'"
-          ><span class="wdc-seg-dot is-apply" aria-hidden="true"></span>원서접수</button>
-          <button
-            type="button"
-            :class="['wdc-seg-btn', { active: eventType === 'doc' }]"
-            @click="eventType = 'doc'"
-          ><span class="wdc-seg-dot is-doc" aria-hidden="true"></span>서류제출</button>
+            :class="['wdc-seg-btn', { active: eventType === t }]"
+            @click="eventType = t"
+          ><span :class="['wdc-seg-dot', `is-${t}`]" aria-hidden="true"></span>{{ EVENT_TYPE_LABEL[t] }}</button>
         </div>
 
         <div :class="['wdc-univ-select-wrap', { 'is-active': !!selectedUniv }]">
@@ -121,8 +116,8 @@
           <div v-if="weekData.bars.length === 0" class="wdc-empty-week">
             {{
               selectedUniv
-                ? `${selectedUniv}의 ${eventType === 'apply' ? '원서접수' : '서류제출'} 일정이 이 주에 없습니다.`
-                : `이 주에 예정된 ${eventType === 'apply' ? '원서접수' : '서류제출'} 일정이 없습니다.`
+                ? `${selectedUniv}의 ${EVENT_TYPE_LABEL[eventType]} 일정이 이 주에 없습니다.`
+                : `이 주에 예정된 ${EVENT_TYPE_LABEL[eventType]} 일정이 없습니다.`
             }}
           </div>
           <div v-else class="wdc-bars-stage">
@@ -207,15 +202,21 @@ const props = defineProps({
   }
 })
 
-const fixedType = computed(() => (props.type === 'apply' || props.type === 'doc') ? props.type : '')
+// 화면별로 전환 가능한 일정 구분: 원서접수 화면은 원서접수만, 서류제출 화면은 서류제출 + 합격발표 탭
+const typeOptions = computed(() => {
+  if (props.type === 'apply') return ['apply']
+  if (props.type === 'doc') return ['doc', 'announce']
+  return ['apply', 'doc', 'announce']
+})
 
 const KST_OFFSET_MS = 9 * 3600000
 const DAY_MS = 86400000
 const WEEKDAYS_KO = ['일', '월', '화', '수', '목', '금', '토']
-const EVENT_TYPE_LABEL = { apply: '원서접수', doc: '서류제출', final: '최종등록' }
+const EVENT_TYPE_LABEL = { apply: '원서접수', doc: '서류제출', announce: '합격발표', final: '최종등록' }
+const CALENDAR_TITLE = { apply: '주간 원서접수 캘린더', doc: '주간 서류제출 캘린더', announce: '주간 합격발표 캘린더' }
 
 const weekOffset = ref(0)
-const eventType = ref(fixedType.value || 'apply') // 'apply' | 'doc'
+const eventType = ref(typeOptions.value[0]) // 'apply' | 'doc' | 'announce'
 const selectedUniv = ref('')
 const isCollapsed = ref(false)
 const nowMs = ref(Date.now())
@@ -228,14 +229,26 @@ const PARSED_GUIDES = RECRUIT_GUIDES_2027.map((item, tierIndex) => ({
   applyPeriod: item.applyPeriod,
   docPeriod: item.docPeriod,
   tierIndex,
-  parsedEvents: (item.scheduleEvents || [])
-    .map(ev => ({
+  parsedEvents: [
+    ...(item.scheduleEvents || []).map(ev => ({
       type: ev.type,
       label: ev.label,
       startMs: Date.parse(ev.start),
       endMs: Date.parse(ev.end)
-    }))
-    .filter(ev => !Number.isNaN(ev.startMs) && !Number.isNaN(ev.endMs))
+    })),
+    // 합격발표는 하루짜리 일정: 시각이 있으면 그 시각, 없으면 그날 하루 전체로 취급
+    ...(item.announceEvents || []).map(ev => {
+      const dayStartMs = Date.parse(`${ev.date}T00:00:00+09:00`)
+      const atMs = ev.time ? Date.parse(`${ev.date}T${ev.time}:00+09:00`) : dayStartMs
+      return {
+        type: 'announce',
+        label: ev.label,
+        time: ev.time || '',
+        startMs: atMs,
+        endMs: ev.time ? atMs : dayStartMs + DAY_MS - 60000
+      }
+    })
+  ].filter(ev => !Number.isNaN(ev.startMs) && !Number.isNaN(ev.endMs))
 }))
 
 function formatUnivShort(univName) {
@@ -353,7 +366,22 @@ const weekData = computed(() => {
 
       let status
       let deadlineTag = ''
-      if (now > ev.endMs) {
+      if (evType === 'announce') {
+        if (now > ev.endMs) {
+          status = 'ended'
+          deadlineTag = '발표됨'
+        } else if (daysToEnd <= 0) {
+          status = 'today'
+          deadlineTag = ev.time ? `오늘 ${ev.time}` : '오늘 발표'
+          todayClosingCount++
+        } else if (daysToEnd === 1) {
+          status = 'tomorrow'
+          deadlineTag = ev.time ? `내일 ${ev.time}` : '내일 발표'
+        } else {
+          status = 'upcoming'
+          deadlineTag = ev.time || ''
+        }
+      } else if (now > ev.endMs) {
         status = 'ended'
         deadlineTag = '마감'
       } else if (daysToEnd <= 0) {
@@ -371,8 +399,14 @@ const weekData = computed(() => {
         deadlineTag = span >= 2 ? (endClock ? `~${endShort} ${endClock}` : `~${endShort}`) : ''
       }
 
-      const periodStr = evType === 'apply' ? guide.applyPeriod : guide.docPeriod
-      const tooltipLines = [`${guide.univ} · ${ev.label}`, `일정: ${periodStr}`, `접수처: ${guide.portal}`]
+      const periodStr = evType === 'apply'
+        ? guide.applyPeriod
+        : evType === 'doc'
+          ? guide.docPeriod
+          : `${formatKstShortDate(ev.startMs)} ${ev.time || '(시각 미기재)'}`
+      const tooltipLines = evType === 'announce'
+        ? [`${guide.univ} · ${ev.label}`, `발표: ${periodStr}`]
+        : [`${guide.univ} · ${ev.label}`, `일정: ${periodStr}`, `접수처: ${guide.portal}`]
       if (appliedCount > 0) tooltipLines.push(`지원 학생 ${appliedCount}명`)
       tooltipLines.push(selectedUniv.value ? '클릭 시 전체 학교 보기' : '클릭 시 이 학교만 보기')
 
@@ -420,7 +454,18 @@ const selectedUnivEvents = computed(() => {
       const daysToStart = Math.round((toKstDayUtcMs(ev.startMs) - todayUtcMs) / DAY_MS)
       let status
       let ddayText
-      if (now > ev.endMs) {
+      if (ev.type === 'announce') {
+        if (now > ev.endMs) {
+          status = 'ended'
+          ddayText = '발표됨'
+        } else if (daysToStart <= 0) {
+          status = 'today'
+          ddayText = ev.time ? `오늘 ${ev.time} 발표` : '오늘 발표'
+        } else {
+          status = 'upcoming'
+          ddayText = `D-${daysToStart}`
+        }
+      } else if (now > ev.endMs) {
         status = 'ended'
         ddayText = '마감'
       } else if (now >= ev.startMs) {
@@ -445,9 +490,9 @@ const selectedUnivEvents = computed(() => {
     .sort((a, b) => a.startMs - b.startMs)
 })
 
-const visibleUnivEvents = computed(() => fixedType.value
-  ? selectedUnivEvents.value.filter(ev => ev.type === fixedType.value)
-  : selectedUnivEvents.value)
+// 학교 전체 일정 요약은 이 화면에서 전환 가능한 구분의 일정만 표시
+const visibleUnivEvents = computed(() =>
+  selectedUnivEvents.value.filter(ev => typeOptions.value.includes(ev.type)))
 
 function weekOffsetForMs(ms) {
   const evDay = toKstDayUtcMs(ms)
@@ -456,7 +501,7 @@ function weekOffsetForMs(ms) {
 }
 
 function jumpToEvent(ev) {
-  if (!fixedType.value && (ev.type === 'apply' || ev.type === 'doc')) eventType.value = ev.type
+  if (typeOptions.value.includes(ev.type)) eventType.value = ev.type
   weekOffset.value = weekOffsetForMs(ev.startMs)
 }
 
@@ -466,6 +511,15 @@ watch(selectedUniv, univ => {
     weekOffset.value = 0
     return
   }
+  moveToSelectedUnivNextEvent()
+})
+
+// 학교를 고른 상태에서 구분(서류제출 ↔ 합격발표)을 바꾸면 그 구분의 다음 일정 주로 이동
+watch(eventType, () => {
+  if (selectedUniv.value) moveToSelectedUnivNextEvent()
+})
+
+function moveToSelectedUnivNextEvent() {
   const guide = selectedGuide.value
   if (!guide) return
   const now = nowMs.value
@@ -476,7 +530,7 @@ watch(selectedUniv, univ => {
   const startOffset = weekOffsetForMs(target.startMs)
   const endOffset = weekOffsetForMs(target.endMs)
   weekOffset.value = (startOffset <= 0 && endOffset >= 0) ? 0 : startOffset
-})
+}
 
 function syncNow() {
   nowMs.value = Date.now()

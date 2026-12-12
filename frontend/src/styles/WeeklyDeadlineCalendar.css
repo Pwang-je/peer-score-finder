@@ -586,6 +586,32 @@
   border: 1px solid #4fae80;
 }
 
+.wdc-seg-dot.is-announce {
+  background: #ddd0fb;
+  border: 1px solid #9b7be8;
+}
+
+/* 합격발표 캘린더: 원서접수(블루)·서류제출(그린)과 구분되는 바이올렛 톤 */
+.weekly-deadline-calendar-card.is-announce .wdc-event-bar:not(.is-ended) {
+  background: #e9e0fd;
+  border-color: #b49cf0;
+  color: #3b1f7a;
+}
+
+.weekly-deadline-calendar-card.is-announce .wdc-event-bar:not(.is-ended):hover {
+  background: #dacdfb;
+  border-color: #9b7be8;
+  color: #2e1665;
+}
+
+.weekly-deadline-calendar-card.is-announce .wdc-univ-ev.is-current-type {
+  border-color: #b49cf0;
+}
+
+.weekly-deadline-calendar-card.is-announce .wdc-univ-ev:not(.is-today):not(.is-ended).is-current-type .wdc-univ-ev-dday {
+  color: #6d28d9;
+}
+
 /* 서류제출 캘린더: 원서접수(블루)와 구분되는 차분한 그린 톤 */
 .weekly-deadline-calendar-card.is-doc .wdc-event-bar:not(.is-ended) {
   background: #cdeedc;

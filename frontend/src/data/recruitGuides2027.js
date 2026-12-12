@@ -61,6 +61,11 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'doc', label: '1단계 서류제출', start: '2027-01-13T09:00:00+09:00', end: '2027-01-18T17:00:00+09:00' },
       { type: 'final', label: '최종등록 원본', start: '2027-02-05T09:00:00+09:00', end: '2027-02-26T18:00:00+09:00' }
     ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '1단계 합격 발표', date: '2027-01-13', time: '' },
+      { label: '최초합격 발표', date: '2027-02-05', time: '' }
+    ],
     docTimingCategory: 'stage1',
     docTarget: '1단계 합격자만',
     docPeriod: '2027. 1. 13.(수) ~ 1. 18.(월) 17:00',
@@ -112,6 +117,11 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'apply', label: '원서접수', start: '2026-12-16T10:00:00+09:00', end: '2026-12-18T17:00:00+09:00' },
       { type: 'doc', label: '1단계 서류제출', start: '2027-01-13T10:00:00+09:00', end: '2027-01-15T17:00:00+09:00' },
       { type: 'final', label: '최종등록 원본', start: '2027-02-05T09:00:00+09:00', end: '2027-02-24T23:59:59+09:00' }
+    ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '1단계 합격 발표', date: '2027-01-12', time: '17:00' },
+      { label: '최초합격 발표', date: '2027-02-05', time: '17:00' }
     ],
     docTimingCategory: 'stage1',
     docTarget: '일반·학사 1단계 합격자만 (1. 12. 발표)',
@@ -176,6 +186,11 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'doc', label: '1단계 서류제출', start: '2027-01-13T10:00:00+09:00', end: '2027-01-15T17:00:00+09:00' },
       { type: 'final', label: '최종등록 원본', start: '2027-02-05T09:00:00+09:00', end: '2027-02-25T18:00:00+09:00' }
     ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '1단계 합격 발표', date: '2027-01-13', time: '14:00' },
+      { label: '최종합격 발표', date: '2027-02-05', time: '14:00' }
+    ],
     docTimingCategory: 'stage1',
     docTarget: '1단계 합격자만 (1. 13. 발표)',
     docPeriod: '2027. 1. 13.(수) ~ 1. 15.(금) 17:00',
@@ -229,6 +244,11 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'apply', label: '원서접수', start: '2026-12-08T10:00:00+09:00', end: '2026-12-10T18:00:00+09:00' },
       { type: 'doc', label: '1단계·일괄 서류', start: '2027-01-15T10:00:00+09:00', end: '2027-01-16T16:00:00+09:00' },
       { type: 'final', label: '최종등록 원본', start: '2027-02-05T09:00:00+09:00', end: '2027-02-28T23:59:59+09:00' }
+    ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '일반선발 1단계 발표', date: '2027-01-15', time: '' },
+      { label: '최초합격 발표', date: '2027-02-11', time: '' }
     ],
     docTimingCategory: 'mixed',
     docTarget: '필기 1단계 합격자(1. 15. 발표) + 일괄·우선선발 전원',
@@ -285,6 +305,11 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'doc', label: '전원 서류·공인영어', start: '2026-12-08T10:00:00+09:00', end: '2026-12-11T17:00:00+09:00' },
       { type: 'doc', label: '학은제 예정자 학위서', start: '2026-12-14T10:00:00+09:00', end: '2026-12-28T17:00:00+09:00' },
       { type: 'final', label: '최종등록 원본', start: '2027-02-19T09:00:00+09:00', end: '2027-02-23T23:59:59+09:00' }
+    ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '의·약학 1단계 발표', date: '2027-01-06', time: '18:00' },
+      { label: '최초합격 발표', date: '2027-02-05', time: '18:00' }
     ],
     docTimingCategory: 'all',
     docTarget: '지원자 전원 (학은제 학위예정자 12. 28. 추가)',
@@ -349,6 +374,10 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'doc', label: '전원 서류제출', start: '2027-01-11T10:00:00+09:00', end: '2027-01-15T17:00:00+09:00' },
       { type: 'final', label: '최종등록 원본', start: '2027-02-22T09:00:00+09:00', end: '2027-02-24T23:59:59+09:00' }
     ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '최초합격 발표', date: '2027-02-05', time: '' }
+    ],
     docTimingCategory: 'all',
     docTarget: '지원자 전원',
     docPeriod: '2027. 1. 11.(월) 10:00 ~ 1. 15.(금) 17:00',
@@ -407,6 +436,12 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'doc', label: '공인영어 업로드', start: '2026-12-08T10:00:00+09:00', end: '2026-12-10T17:00:00+09:00' },
       { type: 'doc', label: '2단계 서류·학계서', start: '2027-01-12T10:00:00+09:00', end: '2027-01-15T18:00:00+09:00' }
     ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '1단계 합격 발표', date: '2026-12-30', time: '' },
+      { label: '2단계·실기대상 발표', date: '2027-01-12', time: '' },
+      { label: '최초합격 발표', date: '2027-02-05', time: '17:00' }
+    ],
     docTimingCategory: 'mixed',
     docTarget: '공인영어: 전원 / 학력·성적·학계서: 2단계 대상자(1. 12. 발표)',
     docPeriod: '공인영어: 12. 8.~12. 10. 17:00 | 학력·성적·학계서: 2027. 1. 12.(화) ~ 1. 15.(금) 18:00',
@@ -462,6 +497,11 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'doc', label: '1단계 서류제출', start: '2026-12-21T13:00:00+09:00', end: '2026-12-23T13:00:00+09:00' },
       { type: 'final', label: '최종등록 원본', start: '2027-02-05T09:00:00+09:00', end: '2027-02-22T18:00:00+09:00' }
     ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '필답 합격 발표', date: '2026-12-18', time: '17:00' },
+      { label: '최종합격 발표', date: '2027-02-04', time: '17:00' }
+    ],
     docTimingCategory: 'stage1',
     docTarget: '1단계 합격자만',
     docPeriod: '2026. 12. 21.(월) 13:00 ~ 12. 23.(수) 13:00',
@@ -515,6 +555,11 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'apply', label: '원서접수', start: '2026-12-01T09:30:00+09:00', end: '2026-12-03T17:00:00+09:00' },
       { type: 'doc', label: '1단계 서류제출', start: '2027-01-05T14:00:00+09:00', end: '2027-01-07T17:00:00+09:00' },
       { type: 'final', label: '최종등록 원본', start: '2027-02-05T09:00:00+09:00', end: '2027-02-19T23:59:59+09:00' }
+    ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '일반선발 1단계 발표', date: '2027-01-05', time: '14:00' },
+      { label: '최초합격 발표', date: '2027-02-05', time: '14:00' }
     ],
     docTimingCategory: 'stage1',
     docTarget: '일반 1단계 합격자(1. 5. 발표) / 우선선발 2단계 대상자',
@@ -573,6 +618,11 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'doc', label: '1단계 서류제출', start: '2027-01-13T10:00:00+09:00', end: '2027-01-16T16:00:00+09:00' },
       { type: 'final', label: '최종등록 원본', start: '2027-02-05T09:00:00+09:00', end: '2027-02-24T23:59:59+09:00' }
     ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '1단계 합격 발표', date: '2027-01-13', time: '' },
+      { label: '최초합격 발표', date: '2027-02-05', time: '' }
+    ],
     docTimingCategory: 'stage1',
     docTarget: '1단계 합격자만',
     docPeriod: '2027. 1. 13.(수) 1단계 발표 이후 ~ 1. 16.(토) 16:00',
@@ -626,6 +676,12 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'apply', label: '원서접수', start: '2026-12-07T10:00:00+09:00', end: '2026-12-09T17:00:00+09:00' },
       { type: 'doc', label: '세종 공인영어표', start: '2026-12-07T10:00:00+09:00', end: '2026-12-09T18:00:00+09:00' },
       { type: 'doc', label: '본 서류제출(우편)', start: '2027-01-08T09:00:00+09:00', end: '2027-01-12T17:00:00+09:00' }
+    ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '서류제출 대상자 발표', date: '2027-01-07', time: '18:00' },
+      { label: '미술 면접대상자 발표', date: '2027-01-29', time: '18:00' },
+      { label: '합격자 발표', date: '2027-02-15', time: '19:00' }
     ],
     docTimingCategory: 'mixed',
     docTarget: '인문·자연 1단계(1. 7. 발표) / 미술 전원 / 세종 공인영어 전원',
@@ -685,6 +741,11 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'doc', label: '서류제출(대상자)', start: '2027-01-08T14:00:00+09:00', end: '2027-01-13T17:00:00+09:00' },
       { type: 'final', label: '최종등록 원본', start: '2027-02-05T09:00:00+09:00', end: '2027-02-23T17:00:00+09:00' }
     ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '1단계 합격 발표', date: '2027-01-08', time: '14:00' },
+      { label: '최초합격 발표', date: '2027-02-10', time: '17:00' }
+    ],
     docTimingCategory: 'mixed',
     docTarget: '인문·자연(건축설계 제외) 1단계(1. 8. 발표) / 예체능·건축설계 전원',
     docPeriod: '2027. 1. 8.(금) 14:00 ~ 1. 13.(수) 17:00 (단 예체능·건축 작품집은 원서접수 시 10MB 이하 PDF)',
@@ -743,6 +804,11 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'doc', label: '1단계 서류제출', start: '2027-01-08T10:00:00+09:00', end: '2027-01-12T18:00:00+09:00' },
       { type: 'final', label: '최종등록 원본', start: '2027-02-05T09:00:00+09:00', end: '2027-02-24T23:59:59+09:00' }
     ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '1단계 합격 발표', date: '2027-01-08', time: '10:00' },
+      { label: '최초합격 발표', date: '2027-02-05', time: '14:00' }
+    ],
     docTimingCategory: 'stage1',
     docTarget: '1단계 합격자만 (1. 8. 10:00 발표)',
     docPeriod: '2027. 1. 8.(금) 10:00 ~ 1. 12.(화) 18:00',
@@ -798,6 +864,11 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'apply', label: '원서접수', start: '2026-12-14T10:00:00+09:00', end: '2026-12-17T17:00:00+09:00' },
       { type: 'doc', label: '서류제출(대상자)', start: '2027-01-07T10:00:00+09:00', end: '2027-01-08T20:00:00+09:00' },
       { type: 'final', label: '최종등록 원본', start: '2027-02-19T09:00:00+09:00', end: '2027-02-23T23:59:59+09:00' }
+    ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '서류제출 대상자 발표', date: '2027-01-06', time: '15:00' },
+      { label: '최초합격 발표', date: '2027-02-05', time: '16:00' }
     ],
     docTimingCategory: 'mixed',
     docTarget: '일반·학사(창의소프트 제외) 6배수(1. 6. 발표) / 창의소프트·예체능 전원',
@@ -857,6 +928,11 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'doc', label: '천안 공통서류', start: '2026-12-31T10:00:00+09:00', end: '2027-01-04T18:00:00+09:00' },
       { type: 'doc', label: '죽전 1단계 서류', start: '2027-01-11T10:00:00+09:00', end: '2027-01-12T18:00:00+09:00' }
     ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '죽전 1단계 발표', date: '2027-01-08', time: '18:00' },
+      { label: '최초합격 발표', date: '2027-02-10', time: '18:00' }
+    ],
     docTimingCategory: 'mixed',
     docTarget: '죽전 일괄 전원 / 천안 일반·학사 전원 / 죽전 단계별 1단계(1. 8. 발표)',
     docPeriod: '죽전 일괄: 12. 7.~12. 11. 18:00 | 천안 일반·학사: 12. 31.~1. 4. 18:00 | 죽전 단계별(1단계): 2027. 1. 11.~1. 12. 18:00',
@@ -909,6 +985,11 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'apply', label: '원서접수', start: '2026-12-14T10:00:00+09:00', end: '2026-12-17T17:00:00+09:00' },
       { type: 'doc', label: '서류제출(15배수)', start: '2027-01-18T15:00:00+09:00', end: '2027-01-21T23:59:59+09:00' },
       { type: 'final', label: '최종등록 원본', start: '2027-02-05T09:00:00+09:00', end: '2027-02-19T23:59:59+09:00' }
+    ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '서류제출 대상자 발표', date: '2027-01-18', time: '15:00' },
+      { label: '최초합격 발표', date: '2027-02-15', time: '15:00' }
     ],
     docTimingCategory: 'stage1',
     docTarget: '서류제출 대상자 (모집인원 15배수, 1. 18. 15:00 발표)',
@@ -964,6 +1045,10 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'doc', label: '전원 서류제출(ZIP)', start: '2027-01-14T09:00:00+09:00', end: '2027-01-18T17:00:00+09:00' },
       { type: 'final', label: '최종등록 원본', start: '2027-02-05T09:00:00+09:00', end: '2027-02-19T23:59:59+09:00' }
     ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '최초합격 발표', date: '2027-02-10', time: '15:00' }
+    ],
     docTimingCategory: 'all',
     docTarget: '지원자 전원',
     docPeriod: '2027. 1. 14.(목) ~ 1. 18.(월)',
@@ -1018,6 +1103,10 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'apply', label: '원서접수', start: '2026-12-22T10:00:00+09:00', end: '2026-12-28T18:00:00+09:00' },
       { type: 'doc', label: '전원 서류·공인영어(PDF)', start: '2026-12-22T10:00:00+09:00', end: '2026-12-30T17:00:00+09:00' },
       { type: 'final', label: '최종등록 원본', start: '2027-02-10T10:00:00+09:00', end: '2027-02-26T17:00:00+09:00' }
+    ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '최초합격 발표', date: '2027-02-10', time: '10:00' }
     ],
     docTimingCategory: 'all',
     docTarget: '지원자 전원',
@@ -1081,6 +1170,11 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'apply', label: '원서접수', start: '2026-12-08T10:00:00+09:00', end: '2026-12-10T18:00:00+09:00' },
       { type: 'doc', label: '1단계 합격자 서류(등기)', start: '2027-01-15T14:00:00+09:00', end: '2027-01-19T23:59:00+09:00' }
     ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '1단계 합격 발표', date: '2027-01-15', time: '14:00' },
+      { label: '최초합격 발표', date: '2027-02-05', time: '16:00' }
+    ],
     docTimingCategory: 'stage1',
     docTarget: '1단계 합격자만 (간호학과·신학과는 지원자 전원)',
     docPeriod: '2027. 1. 15.(금) ~ 1. 19.(화) 국내 우편 소인까지 (국외 발송 1. 22.(금) 도착분)',
@@ -1137,6 +1231,10 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'doc', label: '전원 서류제출', start: '2026-12-02T09:00:00+09:00', end: '2027-01-22T13:00:00+09:00' },
       { type: 'final', label: '최종등록 원본', start: '2027-02-05T09:00:00+09:00', end: '2027-02-22T18:00:00+09:00' }
     ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '합격자 발표', date: '2027-02-06', time: '' }
+    ],
     docTimingCategory: 'all',
     docTarget: '지원자 전원',
     docPeriod: '2026. 12. 2.(수) ~ 2027. 1. 22.(금) 13:00',
@@ -1188,6 +1286,11 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'apply', label: '원서접수', start: '2026-12-07T10:00:00+09:00', end: '2026-12-11T18:00:00+09:00' },
       { type: 'doc', label: '1단계 서류제출', start: '2027-01-15T14:00:00+09:00', end: '2027-01-19T17:00:00+09:00' },
       { type: 'final', label: '최종등록 원본', start: '2027-02-05T09:00:00+09:00', end: '2027-02-24T18:00:00+09:00' }
+    ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '서류제출 대상자 발표', date: '2027-01-15', time: '14:00' },
+      { label: '최초합격 발표', date: '2027-02-05', time: '17:00' }
     ],
     docTimingCategory: 'stage1',
     docTarget: '일반·학사 1단계 합격자만 (10배수)',
@@ -1241,6 +1344,11 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'doc', label: '전원 서류(ZIP)', start: '2026-12-09T09:00:00+09:00', end: '2026-12-15T18:00:00+09:00' },
       { type: 'doc', label: '간호 학계서(1단계)', start: '2027-01-20T09:00:00+09:00', end: '2027-01-22T18:00:00+09:00' },
       { type: 'final', label: '최종등록 원본', start: '2027-02-05T09:00:00+09:00', end: '2027-02-26T18:00:00+09:00' }
+    ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '1단계 합격 발표', date: '2027-01-20', time: '16:00' },
+      { label: '최초합격 발표', date: '2027-02-05', time: '16:00' }
     ],
     docTimingCategory: 'all',
     docTarget: '지원자 전원 (학업계획서는 일반편입 간호학과 1단계 합격자만·선택)',
@@ -1306,6 +1414,10 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'doc', label: '서류제출(우편·방문)', start: '2026-12-01T09:00:00+09:00', end: '2027-01-15T17:00:00+09:00' },
       { type: 'final', label: '최종등록 원본', start: '2027-02-05T09:00:00+09:00', end: '2027-02-19T17:00:00+09:00' }
     ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '최초합격 발표(~2. 5.까지)', date: '2027-02-05', time: '' }
+    ],
     docTimingCategory: 'all',
     docTarget: '지원자 전원',
     docPeriod: '2027. 1. 15.(금) 17:00까지 도착',
@@ -1360,6 +1472,10 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'doc', label: '전원 서류·공인영어', start: '2026-12-07T10:00:00+09:00', end: '2026-12-11T17:00:00+09:00' },
       { type: 'final', label: '최종성적 온라인', start: '2027-02-12T09:00:00+09:00', end: '2027-02-19T17:00:00+09:00' },
       { type: 'final', label: '최종졸업·수료', start: '2027-02-12T09:00:00+09:00', end: '2027-02-22T17:00:00+09:00' }
+    ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '최초합격 발표', date: '2027-02-02', time: '21:00' }
     ],
     docTimingCategory: 'all',
     docTarget: '지원자 전원',
@@ -1419,6 +1535,10 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'apply', label: '원서접수', start: '2026-12-01T09:00:00+09:00', end: '2026-12-04T18:00:00+09:00' },
       { type: 'doc', label: '전원 서류제출', start: '2027-01-08T09:00:00+09:00', end: '2027-01-19T16:00:00+09:00' }
     ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '최초합격 발표', date: '2027-02-04', time: '' }
+    ],
     docTimingCategory: 'all',
     docTarget: '지원자 전원',
     docPeriod: '2027. 1. 8.(금) ~ 1. 19.(화) 16:00',
@@ -1471,6 +1591,11 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'apply', label: '원서접수', start: '2026-12-15T10:00:00+09:00', end: '2026-12-17T17:00:00+09:00' },
       { type: 'doc', label: '전원 서류·공인영어', start: '2026-12-15T10:00:00+09:00', end: '2026-12-18T17:00:00+09:00' },
       { type: 'final', label: '최종등록 원본', start: '2027-02-05T09:00:00+09:00', end: '2027-02-22T23:59:59+09:00' }
+    ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '약학과 1단계 발표', date: '2027-01-14', time: '17:00' },
+      { label: '최초합격 발표', date: '2027-02-04', time: '17:00' }
     ],
     docTimingCategory: 'all',
     docTarget: '지원자 전원',
@@ -1530,6 +1655,11 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'doc', label: '1단계 서류·학계서', start: '2027-01-05T17:00:00+09:00', end: '2027-01-11T17:00:00+09:00' },
       { type: 'final', label: '최종등록 원본', start: '2027-02-05T09:00:00+09:00', end: '2027-02-19T23:59:59+09:00' }
     ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '1단계 합격 발표', date: '2027-01-05', time: '17:00' },
+      { label: '합격자 발표', date: '2027-02-04', time: '17:00' }
+    ],
     docTimingCategory: 'stage1',
     docTarget: '학사·일반 1단계 합격자만 (1. 5. 17시 발표)',
     docPeriod: '2027. 1. 5.(화) 17:00 ~ 1. 11.(월) 17:00',
@@ -1581,6 +1711,10 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'apply', label: '원서접수', start: '2026-12-14T11:00:00+09:00', end: '2026-12-18T18:00:00+09:00' },
       { type: 'doc', label: '전원 서류·학계서', start: '2026-12-14T11:00:00+09:00', end: '2026-12-22T18:00:00+09:00' },
       { type: 'final', label: '최종등록 원본', start: '2027-02-05T09:00:00+09:00', end: '2027-02-24T18:00:00+09:00' }
+    ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '최초합격 발표', date: '2027-02-05', time: '15:00' }
     ],
     docTimingCategory: 'all',
     docTarget: '지원자 전원',
@@ -1635,6 +1769,11 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'apply', label: '원서접수', start: '2026-12-21T10:00:00+09:00', end: '2026-12-23T18:00:00+09:00' },
       { type: 'doc', label: '서류제출 대상자 업로드', start: '2027-01-20T17:00:00+09:00', end: '2027-01-22T17:00:00+09:00' },
       { type: 'final', label: '최종등록 원본(우편)', start: '2027-02-11T17:00:00+09:00', end: '2027-02-19T23:59:00+09:00' }
+    ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '서류대상자·약학 1단계 발표', date: '2027-01-20', time: '17:00' },
+      { label: '최초합격 발표', date: '2027-02-11', time: '17:00' }
     ],
     docTimingCategory: 'mixed',
     docTarget: '영어필기 단위: 서류제출 대상자만 / 예디·약학: 전원',
@@ -1693,6 +1832,10 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'doc', label: '전원 서류제출', start: '2026-12-28T10:00:00+09:00', end: '2027-01-04T17:00:00+09:00' },
       { type: 'final', label: '최종등록 원본', start: '2027-02-05T09:00:00+09:00', end: '2027-02-23T18:00:00+09:00' }
     ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '최초합격 발표', date: '2027-02-05', time: '18:00' }
+    ],
     docTimingCategory: 'all',
     docTarget: '지원자 전원',
     docPeriod: '2026. 12. 28.(월) ~ 2027. 1. 4.(월) 17:00 (학점인정 대기·동계계절 추가 ~1. 18.)',
@@ -1749,6 +1892,10 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'doc', label: '전원 서류(등기·방문)', start: '2026-12-15T10:00:00+09:00', end: '2026-12-21T17:00:00+09:00' },
       { type: 'final', label: '최종추가 서류', start: '2027-02-05T15:00:00+09:00', end: '2027-02-23T17:00:00+09:00' }
     ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '최초합격 발표', date: '2027-02-05', time: '15:00' }
+    ],
     docTimingCategory: 'all',
     docTarget: '지원자 전원',
     docPeriod: '2026. 12. 15.(화) 10:00 ~ 12. 21.(월) 17:00 (12. 21. 등기우편 소인 유효 / 방문 17:00)',
@@ -1804,6 +1951,10 @@ export const RECRUIT_GUIDES_2027 = [
     scheduleEvents: [
       { type: 'apply', label: '원서접수', start: '2026-12-07T10:00:00+09:00', end: '2026-12-10T17:00:00+09:00' },
       { type: 'doc', label: '전원 서류(등기·방문)', start: '2026-12-07T10:00:00+09:00', end: '2026-12-28T17:00:00+09:00' }
+    ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '합격자 발표(1. 29. 이전)', date: '2027-01-29', time: '' }
     ],
     docTimingCategory: 'all',
     docTarget: '지원자 전원',
@@ -1865,6 +2016,11 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'doc', label: '전원 서류(우편)', start: '2026-12-14T10:00:00+09:00', end: '2027-01-04T17:00:00+09:00' },
       { type: 'final', label: '최종등록 원본', start: '2027-02-05T09:00:00+09:00', end: '2027-02-26T18:00:00+09:00' }
     ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '1단계 합격 발표', date: '2027-01-18', time: '14:00' },
+      { label: '최초합격 발표', date: '2027-02-04', time: '14:00' }
+    ],
     docTimingCategory: 'all',
     docTarget: '지원자 전원',
     docPeriod: '2026. 12. 14.(월) 10:00 ~ 2027. 1. 4.(월) 17:00 (1. 4. 소인 유효)',
@@ -1918,6 +2074,10 @@ export const RECRUIT_GUIDES_2027 = [
       { type: 'apply', label: '원서접수', start: '2026-12-01T10:00:00+09:00', end: '2026-12-04T18:00:00+09:00' },
       { type: 'doc', label: '서류제출(우편·방문)', start: '2026-12-01T10:00:00+09:00', end: '2027-01-08T17:00:00+09:00' },
       { type: 'final', label: '최종등록 마감', start: '2027-02-05T09:00:00+09:00', end: '2027-02-19T16:00:00+09:00' }
+    ],
+    // 합격자 발표 일정 (모집요강 원문 기준 · time이 빈 값이면 요강에 시각 미기재)
+    announceEvents: [
+      { label: '합격자 발표', date: '2027-02-05', time: '17:00' }
     ],
     docTimingCategory: 'all',
     docTarget: '지원자 전원',
