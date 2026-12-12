@@ -12,14 +12,14 @@
       <div class="header-left">
         <h2 @dblclick="cycleStealthPlacementMode" class="stealth-title-trigger">2026학년도 편입학 원서 지원 관리</h2>
         <p class="sub-desc">
-          학교별 모집요강·학점은행제 지원자격 및 학생별 빠른 원서 담기<span v-if="stealthPlacementMode === 1" class="stealth-active-dot" aria-hidden="true">·</span>
+          학교별 모집요강·학점은행제 지원자격 및 원서 추가<span v-if="stealthPlacementMode === 1" class="stealth-active-dot" aria-hidden="true">·</span>
         </p>
       </div>
 
       <div class="header-right-actions">
-        <button @click="showQuotaModal = true" class="btn-upload-quota">
-          <FileSpreadsheet :size="14" :stroke-width="2" />
-          <span>모집요강 엑셀 등록</span>
+        <button @click="openAllNotesModal" class="btn-all-notes" title="학생별 상담 메모를 한 곳에 모아 봅니다">
+          <StickyNote :size="14" :stroke-width="2" />
+          <span>메모 모아보기</span>
         </button>
 
         <div class="tab-controls">
@@ -41,39 +41,53 @@
       </div>
     </div>
 
-    <!-- 모집요강 엑셀 업로드 모달 -->
-    <div v-if="showQuotaModal" class="modal-backdrop" @click.self="showQuotaModal = false">
-      <div class="modal-box">
+    <!-- 📝 학생별 상담 메모 모아보기 모달 -->
+    <div v-if="showAllNotesModal" class="modal-backdrop" @click.self="showAllNotesModal = false">
+      <div class="modal-box all-notes-modal">
         <div class="modal-header">
           <h3 style="display: flex; align-items: center; gap: 8px;">
-            <FileSpreadsheet :size="18" :stroke-width="2" />
-            <span>대학별 모집요강 엑셀 일괄 업로드</span>
+            <StickyNote :size="18" :stroke-width="2" />
+            <span>상담 메모 모아보기</span>
+            <span class="all-notes-count-chip">{{ filteredAllNotes.length }}명</span>
           </h3>
-          <button @click="showQuotaModal = false" class="close-btn">&times;</button>
+          <button @click="showAllNotesModal = false" class="close-btn">&times;</button>
         </div>
-        <div class="modal-body">
-          <p class="guide-text">
-            엑셀(.xlsx) 또는 CSV 파일의 첫 번째 행에 아래 컬럼명을 맞춰서 올려주세요.<br>
-            <strong>필수 컬럼:</strong> <code>대학</code>, <code>계열</code>, <code>학과명</code>, <code>일반정원</code>, <code>학사정원</code>
-          </p>
-          <div class="sample-table-wrap">
-            <table class="sample-table">
-              <thead>
-                <tr><th>대학</th><th>계열</th><th>학과명</th><th>일반정원</th><th>학사정원</th></tr>
-              </thead>
-              <tbody>
-                <tr><td>국민대학교</td><td>자연</td><td>기계공학부</td><td>20</td><td>4</td></tr>
-                <tr><td>건국대학교</td><td>인문</td><td>경영학과</td><td>18</td><td>3</td></tr>
-              </tbody>
-            </table>
+        <div class="modal-body all-notes-body">
+          <div class="all-notes-search">
+            <Search :size="14" :stroke-width="2" />
+            <input
+              v-model="allNotesKeyword"
+              type="text"
+              placeholder="학생 이름 또는 메모 내용 검색"
+              class="all-notes-search-input"
+            />
           </div>
-          <input type="file" ref="quotaFileInput" accept=".xlsx, .xls, .csv" class="file-input" />
-        </div>
-        <div class="modal-footer">
-          <button @click="showQuotaModal = false" class="btn-cancel">닫기</button>
-          <button @click="uploadQuotaFile" :disabled="isUploadingQuota" class="btn-submit">
-            {{ isUploadingQuota ? '업로드 중...' : 'DB에 일괄 등록' }}
-          </button>
+
+          <div v-if="isLoadingAllNotes" class="all-notes-empty">메모를 불러오는 중입니다...</div>
+          <div v-else-if="allNotesError" class="all-notes-empty is-error">{{ allNotesError }}</div>
+          <div v-else-if="filteredAllNotes.length === 0" class="all-notes-empty">
+            {{ allNotesKeyword ? '검색 조건에 맞는 메모가 없습니다.' : '저장된 상담 메모가 없습니다.' }}
+          </div>
+          <ul v-else class="all-notes-list">
+            <li v-for="note in filteredAllNotes" :key="note.student_name" class="all-notes-item">
+              <div class="all-notes-item-head">
+                <button
+                  type="button"
+                  class="all-notes-student-btn"
+                  :title="`${note.student_name} 학생별 지원 현황으로 이동`"
+                  @click="openStudentFromNotes(note.student_name)"
+                >
+                  <User :size="13" :stroke-width="2.2" />
+                  <span>{{ note.student_name }}</span>
+                </button>
+                <span v-if="note.apply_track" :class="['all-notes-track', note.apply_track === '일반' ? 'gen' : 'bac']">
+                  {{ note.apply_track }}
+                </span>
+                <span v-if="note.updated_at" class="all-notes-date">{{ formatNoteDate(note.updated_at) }}</span>
+              </div>
+              <div class="all-notes-text">{{ note.memo }}</div>
+            </li>
+          </ul>
         </div>
       </div>
     </div>
@@ -1035,20 +1049,21 @@
         <button
           type="button"
           class="closed-depts-toggle-header"
-          @click="isClosedTab1Open = !isClosedTab1Open"
+          :class="{ 'is-always-open': isDesktopViewport }"
+          @click="!isDesktopViewport && (isClosedTab1Open = !isClosedTab1Open)"
         >
           <div class="toggle-left">
             <span class="icon"><Archive :size="16" :stroke-width="2" /></span>
             <span class="title">현행 미선발 / 개편 과거 학과 (과거 합격생 이력)</span>
             <span class="badge">{{ closedDepartments.length }}개 학과</span>
           </div>
-          <div class="toggle-right">
+          <div v-if="!isDesktopViewport" class="toggle-right">
             <span class="hint">{{ isClosedTab1Open ? '접기' : '과거 합격생 이력 펼치기' }}</span>
             <span class="arrow">{{ isClosedTab1Open ? '▲' : '▼' }}</span>
           </div>
         </button>
 
-        <div v-if="isClosedTab1Open" class="closed-depts-body">
+        <div v-if="isDesktopViewport || isClosedTab1Open" class="closed-depts-body">
           <div class="closed-banner">
             <span class="info-icon"><Info :size="15" :stroke-width="2" /></span>
             <span>
@@ -1211,161 +1226,6 @@
                   <span class="subj-sub">수</span>
                   <span class="score-num">{{ item.math !== null ? item.math : '-' }}</span>
                 </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 📅 주간 원서접수 마감 캘린더 (월말평가 점수 ↔ 대학·학과 통합 검색 사이) -->
-      <div v-if="selectedStudent" class="weekly-deadline-calendar-card">
-        <div class="wdc-header">
-          <div class="wdc-title-group">
-            <span class="wdc-icon-wrap">
-              <Calendar :size="15" :stroke-width="2.1" />
-            </span>
-            <h3 class="wdc-title">
-              {{ calendarEventType === 'apply' ? '주간 원서접수 캘린더' : '주간 서류제출 캘린더' }}
-            </h3>
-            <span class="wdc-range-badge">{{ weeklyCalendarData.weekRangeText }}</span>
-            <span v-if="weeklyCalendarData.todayClosingCount > 0" class="wdc-urgent-pill">
-              오늘 마감 {{ weeklyCalendarData.todayClosingCount }}개교
-            </span>
-            <span v-else-if="weeklyCalendarData.bars.length > 0" class="wdc-count-pill">
-              {{ weeklyCalendarData.bars.length }}건
-            </span>
-          </div>
-
-          <div class="wdc-controls">
-            <div class="wdc-seg-group" role="group" aria-label="캘린더 일정 구분">
-              <button
-                type="button"
-                :class="['wdc-seg-btn', { active: calendarEventType === 'apply' }]"
-                @click="calendarEventType = 'apply'"
-              >원서접수</button>
-              <button
-                type="button"
-                :class="['wdc-seg-btn', { active: calendarEventType === 'doc' }]"
-                @click="calendarEventType = 'doc'"
-              >서류제출</button>
-            </div>
-
-            <div class="wdc-seg-group" role="group" aria-label="대학 표시 범위">
-              <button
-                type="button"
-                :class="['wdc-seg-btn', { active: calendarScope === 'all' }]"
-                @click="calendarScope = 'all'"
-              >전체 {{ weeklyCalendarData.totalInWeekCount }}</button>
-              <button
-                type="button"
-                :class="['wdc-seg-btn', { active: calendarScope === 'applied' }]"
-                @click="calendarScope = 'applied'"
-                :title="`${selectedStudent} 학생이 담은 대학 일정만 보기`"
-              >지원 {{ weeklyCalendarData.appliedInWeekCount }}</button>
-            </div>
-
-            <div class="wdc-week-nav">
-              <button
-                type="button"
-                class="wdc-nav-btn"
-                @click="calendarWeekOffset--"
-                title="이전 주"
-                aria-label="이전 주"
-              >
-                <ChevronLeft :size="14" :stroke-width="2.2" />
-              </button>
-              <button
-                type="button"
-                :class="['wdc-today-btn', { active: calendarWeekOffset === 0 }]"
-                @click="calendarWeekOffset = 0"
-              >이번주</button>
-              <button
-                type="button"
-                class="wdc-nav-btn"
-                @click="calendarWeekOffset++"
-                title="다음 주"
-                aria-label="다음 주"
-              >
-                <ChevronRight :size="14" :stroke-width="2.2" />
-              </button>
-            </div>
-
-            <button
-              type="button"
-              class="wdc-collapse-btn"
-              @click="isCalendarCollapsed = !isCalendarCollapsed"
-              :title="isCalendarCollapsed ? '캘린더 펼치기' : '캘린더 접기'"
-            >
-              <span>{{ isCalendarCollapsed ? '펼치기' : '접기' }}</span>
-              <ChevronDown
-                :size="13"
-                :stroke-width="2.2"
-                :style="{ transform: isCalendarCollapsed ? 'rotate(0deg)' : 'rotate(180deg)', transition: 'transform 0.15s ease' }"
-              />
-            </button>
-          </div>
-        </div>
-
-        <div v-if="!isCalendarCollapsed" class="wdc-grid-scroll">
-          <div class="wdc-grid-board">
-            <!-- 요일 & 날짜 7열 헤더 -->
-            <div class="wdc-days-header">
-              <div
-                v-for="day in weeklyCalendarData.weekDays"
-                :key="day.key"
-                :class="['wdc-day-col-head', {
-                  'is-sun': day.isSunday,
-                  'is-sat': day.isSaturday,
-                  'is-today': day.isToday
-                }]"
-              >
-                <span class="wdc-weekday-label">{{ day.weekday }}</span>
-                <span class="wdc-date-num">{{ day.shortDate }}</span>
-              </div>
-            </div>
-
-            <!-- 7열 스팬 일정 바 영역 -->
-            <div v-if="weeklyCalendarData.bars.length === 0" class="wdc-empty-week">
-              {{
-                calendarScope === 'applied'
-                  ? `${selectedStudent} 학생이 담은 대학의 ${calendarEventType === 'apply' ? '원서접수' : '서류제출'} 일정이 이 주에 없습니다.`
-                  : `이 주에 예정된 ${calendarEventType === 'apply' ? '원서접수' : '서류제출'} 일정이 없습니다.`
-              }}
-            </div>
-            <div v-else class="wdc-bars-stage">
-              <div class="wdc-bg-cols" aria-hidden="true">
-                <div
-                  v-for="day in weeklyCalendarData.weekDays"
-                  :key="`bg-${day.key}`"
-                  :class="['wdc-bg-col', { 'is-today': day.isToday, 'is-weekend': day.isSunday || day.isSaturday }]"
-                ></div>
-              </div>
-
-              <div class="wdc-bars-grid">
-                <button
-                  v-for="(bar, idx) in weeklyCalendarData.bars"
-                  :key="bar.key"
-                  type="button"
-                  :class="['wdc-event-bar', `is-${bar.status}`, {
-                    'cont-left': bar.continuesLeft,
-                    'cont-right': bar.continuesRight,
-                    'is-clickable': !!bar.targetFormUniv
-                  }]"
-                  :style="{ gridColumn: `${bar.startCol} / span ${bar.span}`, gridRow: idx + 1 }"
-                  :title="bar.tooltip"
-                  @click="handleCalendarBarClick(bar)"
-                >
-                  <span v-if="bar.continuesLeft" class="wdc-cont-arrow" aria-hidden="true">‹</span>
-                  <span v-if="bar.isApplied" class="wdc-applied-chip" title="현재 학생 지원 대학">
-                    <Check :size="10" :stroke-width="3" />
-                    <span>지원</span>
-                  </span>
-                  <span class="wdc-bar-label">{{ bar.displayLabel }}</span>
-                  <span v-if="bar.deadlineTag" :class="['wdc-deadline-tag', `is-${bar.status}`]">
-                    {{ bar.deadlineTag }}
-                  </span>
-                  <span v-if="bar.continuesRight" class="wdc-cont-arrow" aria-hidden="true">›</span>
-                </button>
               </div>
             </div>
           </div>
@@ -1581,6 +1441,9 @@
           </div>
         </div>
       </div>
+
+      <!-- 주간 원서접수 캘린더 (서류제출 캘린더는 전형결과 현황판에 별도 배치) -->
+      <WeeklyDeadlineCalendar type="apply" :show-applied-count="false" :applied-count-by-univ="selectedStudentAppliedByUniv" />
 
       <div class="fast-basket-layout">
         <!-- 좌측 패널: 대학 및 학과 탐색 및 담기 -->
@@ -2537,20 +2400,21 @@
             <button
               type="button"
               class="closed-form-toggle-btn"
-              @click="isClosedTab2Open = !isClosedTab2Open"
+              :class="{ 'is-always-open': isDesktopViewport }"
+              @click="!isDesktopViewport && (isClosedTab2Open = !isClosedTab2Open)"
             >
               <div class="btn-left">
                 <span class="icon"><Archive :size="16" :stroke-width="2" /></span>
                 <span class="title">현행 미선발 / 개편 학과 (과거 합격생 조회)</span>
                 <span class="closed-count-badge">{{ closedFormMajors.length }}개</span>
               </div>
-              <div class="btn-right">
+              <div v-if="!isDesktopViewport" class="btn-right">
                 <span class="hint">{{ isClosedTab2Open ? '접기' : '펼치기' }}</span>
                 <span class="arrow">{{ isClosedTab2Open ? '▲' : '▼' }}</span>
               </div>
             </button>
 
-            <div v-if="isClosedTab2Open" class="closed-form-content">
+            <div v-if="isDesktopViewport || isClosedTab2Open" class="closed-form-content">
               <div class="closed-form-notice">
                 <span style="display: inline-flex; align-items: center; gap: 6px;">
                   <Info :size="14" :stroke-width="2" />
@@ -2629,13 +2493,14 @@
               <span class="count-tag">총 {{ studentApplications.length }}개교</span>
             </div>
             <button
-              @click="openPrintModal"
+              @click="copySlipToClipboard"
               :disabled="!selectedStudent || studentApplications.length === 0"
-              class="btn-open-print-modal"
-              title="지원 대학:학과 리스트를 PNG 이미지로 저장하거나 인쇄합니다"
+              :class="['btn-open-print-modal', { 'is-copied': copySlipSuccess }]"
+              title="지원 학교 · 학과 목록을 이미지로 복사합니다 (카카오톡에 붙여넣기)"
             >
-              <Printer :size="13" :stroke-width="2" />
-              <span>지원표 출력 / PNG</span>
+              <Check v-if="copySlipSuccess" :size="13" :stroke-width="2.4" />
+              <Copy v-else :size="13" :stroke-width="2" />
+              <span>{{ copySlipSuccess || '이미지 복사' }}</span>
             </button>
           </div>
 
@@ -2822,14 +2687,6 @@
             <span class="app-cards-subtitle">
               담긴 원서 목록 (총 {{ studentApplications.length }}개교)
             </span>
-            <button
-              @click="openPrintModal"
-              class="btn-print-mini-action"
-              title="지원 대학:학과 리스트 PNG 저장 및 인쇄"
-            >
-              <Printer :size="12" :stroke-width="2" />
-              <span>PNG 저장 · 인쇄</span>
-            </button>
           </div>
 
           <div v-if="studentApplications.length === 0" class="empty-list-box">
@@ -3285,159 +3142,6 @@
     </transition>
   </div>
 
-  <!-- 🖨️ 지원 대학:학과 리스트 출력 및 PNG 저장 모달 (인쇄 시 .strategy-container 숨김 영향 받지 않도록 바깥 배치) -->
-  <div
-    v-if="showPrintSlipModal"
-    class="modal-backdrop slip-modal-backdrop"
-    @click.self="closePrintModal"
-  >
-    <div class="modal-box slip-modal-box">
-      <div class="modal-header slip-modal-header">
-        <div class="slip-modal-title-wrap">
-          <span class="slip-header-icon"><Printer :size="20" :stroke-width="1.8" /></span>
-          <div>
-            <h3>지원 대학 · 학과 리스트 출력 및 PNG 저장</h3>
-            <p class="slip-header-sub">
-              서강대 ~ 서울여대 순서대로 정렬된 <strong>{{ selectedStudent }}</strong> 학생의 원서 지원표입니다.
-            </p>
-          </div>
-        </div>
-        <button @click="closePrintModal" class="close-btn">&times;</button>
-      </div>
-
-      <!-- 옵션 컨트롤 툴바 -->
-      <div class="slip-modal-toolbar">
-        <div class="toolbar-group">
-          <label class="toolbar-label">출력 범위:</label>
-          <div class="toolbar-toggle-btns">
-            <button
-              type="button"
-              :class="['toggle-btn', { active: printViewMode === 'applied' }]"
-              @click="printViewMode = 'applied'"
-            >
-              지원 대학만 ({{ studentApplications.length }}개교)
-            </button>
-            <button
-              type="button"
-              :class="['toggle-btn', { active: printViewMode === 'all25' }]"
-              @click="printViewMode = 'all25'"
-            >
-              주요 대학 전체 양식 ({{ TARGET_UNIV_ORDER_LIST.length }}개교)
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div class="modal-body slip-modal-body">
-        <!-- 복사 완료 피드백 알림 -->
-        <div v-if="copySlipSuccess" class="copy-success-alert">
-          {{ copySlipSuccess }}
-        </div>
-
-        <!-- 실제 인쇄 및 화면에 표시되는 상담표 시트 (Canvas 및 window.print 타겟) -->
-        <div class="slip-print-container">
-          <div class="print-slip-sheet" id="printSlipSheet">
-            <!-- 슬립 상단 헤더 -->
-            <div class="slip-header">
-              <div class="slip-top-line">
-                <span class="slip-category-pill">2026학년도 편입학 원서접수 상담표</span>
-                <span class="slip-today-date">출력일자: {{ todayFormattedStr }}</span>
-              </div>
-              <h2 class="slip-sheet-title">지원 대학 · 학과 리스트</h2>
-              <div class="slip-meta-cards">
-                <div class="slip-meta-item">
-                  <span class="lbl">학생 이름</span>
-                  <strong class="val student">{{ selectedStudent }}</strong>
-                </div>
-                <div class="slip-meta-item">
-                  <span class="lbl">지원 대학 수</span>
-                  <strong class="val count">{{ studentApplications.length }}개교</strong>
-                </div>
-                <div class="slip-meta-item" v-if="studentProfile && studentProfile.pref_major_1">
-                  <span class="lbl">1순위 희망</span>
-                  <span class="val">{{ studentProfile.pref_major_1 }}</span>
-                </div>
-                <div class="slip-meta-item" v-if="studentProfile && studentProfile.pref_major_2">
-                  <span class="lbl">2순위 희망</span>
-                  <span class="val">{{ studentProfile.pref_major_2 }}</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- 지원 대학 : 지원 학과 리스트 테이블 -->
-            <div class="slip-table-wrap">
-              <table class="slip-table">
-                <thead>
-                  <tr>
-                    <th class="th-num">No.</th>
-                    <th class="th-univ">지원 학교</th>
-                    <th class="th-sep"></th>
-                    <th class="th-major">지원 학과</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr
-                    v-for="(row, idx) in printDisplayList"
-                    :key="row.id"
-                    :class="['slip-row', { 'row-empty': !row.isApplied }]"
-                  >
-                    <td class="td-num">{{ String(idx + 1).padStart(2, '0') }}</td>
-                    <td class="td-univ">
-                      <strong>{{ row.displayUniv }}</strong>
-                    </td>
-                    <td class="td-sep">:</td>
-                    <td class="td-major">
-                      <span :class="['major-name', { 'applied-txt': row.isApplied, 'unapplied-txt': !row.isApplied, 'closed-app-txt': row.is_closed }]">
-                        {{ row.displayMajor }}
-                      </span>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <!-- 슬립 하단 안내 문구 -->
-            <div class="slip-footer">
-              <div class="slip-footer-left">
-                <span>※ 본 문서는 편입학 상담 및 원서 지원용 참고 자료입니다.</span>
-                <span>※ 접수 전 각 대학별 세부 전형일정 및 공식 모집요강을 반드시 확인하시기 바랍니다.</span>
-              </div>
-              <div class="slip-footer-brand">
-                ScoreFinder 원서 전략
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="modal-footer slip-modal-footer">
-        <div class="footer-left-info">
-          <span class="info-tip" style="display: flex; align-items: center; gap: 6px;">
-            <Info :size="14" :stroke-width="2" />
-            <span>PNG 이미지를 저장하거나 출력하여 학생 상담 및 원서 접수 시 활용하세요.</span>
-          </span>
-        </div>
-        <div class="footer-right-actions">
-          <button @click="copyTextList" class="btn-slip-action text" title="카카오톡 전송용 텍스트 복사">
-            <MessageSquare :size="13" :stroke-width="2" />
-            <span>텍스트 복사</span>
-          </button>
-          <button @click="copySlipToClipboard" class="btn-slip-action copy" title="클립보드에 이미지 복사 (Ctrl+V)">
-            <Copy :size="13" :stroke-width="2" />
-            <span>이미지 복사</span>
-          </button>
-          <button @click="printSlip" class="btn-slip-action print" title="브라우저 인쇄">
-            <Printer :size="13" :stroke-width="2" />
-            <span>프린트 (인쇄)</span>
-          </button>
-          <button @click="downloadSlipAsPNG" class="btn-slip-action primary" title="고화질 PNG 이미지 파일로 다운로드">
-            <Download :size="13" :stroke-width="2" />
-            <span>PNG 이미지 저장</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
   </div>
 </template>
 
@@ -3471,13 +3175,10 @@ import {
   GraduationCap,
   AlertTriangle,
   ArrowLeftRight,
-  Calendar,
-  ChevronLeft,
-  ChevronRight,
-  ChevronDown,
+  StickyNote,
   Check
 } from 'lucide-vue-next'
-import { RECRUIT_GUIDES_2027 } from '../data/recruitGuides2027'
+import WeeklyDeadlineCalendar from './WeeklyDeadlineCalendar.vue'
 
 const props = defineProps({
   initialTab: {
@@ -3771,6 +3472,14 @@ const studentList = ref([])
 const studentSearch = ref('')
 const selectedStudent = ref('')
 const studentApplications = ref([])
+// 원서접수 캘린더 "지원" 표시용: 선택 학생이 지원한 대학
+const selectedStudentAppliedByUniv = computed(() => {
+  const counts = {}
+  for (const app of studentApplications.value || []) {
+    if (app && app.univ) counts[app.univ] = 1
+  }
+  return counts
+})
 const studentScoreData = ref(null)
 let studentReqSeq = 0
 
@@ -3789,240 +3498,6 @@ const globalSearchResults = ref([])
 const isSearchingGlobal = ref(false)
 let globalSearchTimer = null
 let globalSearchReqSeq = 0
-
-// 3-0-1. 📅 주간 원서접수 마감 캘린더 상태 및 계산 (월말평가 점수 ↔ 대학·학과 검색 사이)
-const CALENDAR_KST_OFFSET_MS = 9 * 3600000
-const CALENDAR_WEEKDAYS_KO = ['일', '월', '화', '수', '목', '금', '토']
-const calendarWeekOffset = ref(0)
-const calendarEventType = ref('apply') // 'apply' | 'doc'
-const calendarScope = ref('all') // 'all' | 'applied'
-const isCalendarCollapsed = ref(false)
-const calendarNowMs = ref(Date.now())
-let calendarClockTimer = null
-
-const PARSED_CALENDAR_GUIDES = RECRUIT_GUIDES_2027.map((item, tierIndex) => {
-  const parsedEvents = (item.scheduleEvents || [])
-    .map(ev => ({
-      type: ev.type,
-      label: ev.label,
-      startMs: Date.parse(ev.start),
-      endMs: Date.parse(ev.end)
-    }))
-    .filter(ev => !Number.isNaN(ev.startMs) && !Number.isNaN(ev.endMs))
-
-  return {
-    id: item.id,
-    univ: item.univ,
-    portal: item.portal,
-    applyPeriod: item.applyPeriod,
-    docPeriod: item.docPeriod,
-    tierIndex,
-    parsedEvents
-  }
-})
-
-function findMatchingUnivsForGuide(guideUniv, candidates) {
-  if (!guideUniv || !candidates) return []
-  const list = Array.isArray(candidates) ? candidates : Array.from(candidates)
-  if (list.length === 0) return []
-
-  const exact = list.filter(u => u === guideUniv)
-  if (exact.length > 0) return exact
-
-  const campusMatch = guideUniv.match(/^(.+?)\(([^)]+·[^)]+)\)$/)
-  if (campusMatch) {
-    const base = campusMatch[1].trim()
-    const campuses = campusMatch[2].split('·').map(c => c.trim()).filter(Boolean)
-    const matched = []
-    for (const c of campuses) {
-      const target = `${base}(${c})`
-      const hit = list.find(u => u === target)
-      if (hit) matched.push(hit)
-    }
-    if (matched.length > 0) return matched
-  }
-
-  if (!/\([^)]+\)/.test(guideUniv)) {
-    const prefixMatches = list.filter(u => u === guideUniv || u.startsWith(`${guideUniv}(`))
-    if (prefixMatches.length > 0) {
-      return [...prefixMatches].sort((a, b) => {
-        const aPref = a.includes('(서울)') || a.includes('(죽전)') ? 0 : 1
-        const bPref = b.includes('(서울)') || b.includes('(죽전)') ? 0 : 1
-        return aPref - bPref || a.localeCompare(b, 'ko')
-      })
-    }
-  }
-  return []
-}
-
-function formatGuideUnivShort(univName) {
-  return String(univName || '')
-    .replace('한국외국어대학교', '한국외대')
-    .replace(/대학교/g, '대')
-}
-
-function toKstDayUtcMs(ms) {
-  const d = new Date(ms + CALENDAR_KST_OFFSET_MS)
-  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())
-}
-
-function formatKstClock(ms) {
-  const d = new Date(ms + CALENDAR_KST_OFFSET_MS)
-  const hh = d.getUTCHours()
-  const mm = d.getUTCMinutes()
-  if (hh === 23 && mm === 59) return ''
-  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`
-}
-
-const weeklyCalendarData = computed(() => {
-  const nowMs = calendarNowMs.value
-  const kstNow = new Date(nowMs + CALENDAR_KST_OFFSET_MS)
-  const todayUtcMs = Date.UTC(kstNow.getUTCFullYear(), kstNow.getUTCMonth(), kstNow.getUTCDate())
-  const dow = kstNow.getUTCDay()
-  const sundayUtcMs = Date.UTC(
-    kstNow.getUTCFullYear(),
-    kstNow.getUTCMonth(),
-    kstNow.getUTCDate() - dow + calendarWeekOffset.value * 7
-  )
-
-  const weekDays = []
-  for (let i = 0; i < 7; i++) {
-    const dayUtcMs = sundayUtcMs + i * 86400000
-    const d = new Date(dayUtcMs)
-    const monthNum = d.getUTCMonth() + 1
-    const dayNum = d.getUTCDate()
-    weekDays.push({
-      key: `${d.getUTCFullYear()}-${monthNum}-${dayNum}`,
-      index: i,
-      weekday: CALENDAR_WEEKDAYS_KO[i],
-      year: d.getUTCFullYear(),
-      monthNum,
-      dayNum,
-      shortDate: `${monthNum}.${dayNum}`,
-      isSunday: i === 0,
-      isSaturday: i === 6,
-      isToday: dayUtcMs === todayUtcMs
-    })
-  }
-
-  const firstDay = weekDays[0]
-  const lastDay = weekDays[6]
-  const weekRangeText = firstDay.year === lastDay.year
-    ? `${firstDay.year}. ${firstDay.shortDate}.(${firstDay.weekday}) ~ ${lastDay.shortDate}.(${lastDay.weekday})`
-    : `${firstDay.year}. ${firstDay.shortDate}.(${firstDay.weekday}) ~ ${lastDay.year}. ${lastDay.shortDate}.(${lastDay.weekday})`
-
-  const evType = calendarEventType.value
-  const rawBars = []
-  let todayClosingCount = 0
-  let appliedInWeekCount = 0
-
-  for (const guide of PARSED_CALENDAR_GUIDES) {
-    const matchedApplied = findMatchingUnivsForGuide(guide.univ, appliedUnivSet.value)
-    const isApplied = matchedApplied.length > 0
-    const matchedForm = findMatchingUnivsForGuide(guide.univ, univList.value)
-    const targetFormUniv = matchedApplied[0] || matchedForm[0] || ''
-    const shortUniv = formatGuideUnivShort(guide.univ)
-
-    for (let evIdx = 0; evIdx < guide.parsedEvents.length; evIdx++) {
-      const ev = guide.parsedEvents[evIdx]
-      if (ev.type !== evType) continue
-
-      const evStartDayMs = toKstDayUtcMs(ev.startMs)
-      const evEndDayMs = toKstDayUtcMs(ev.endMs)
-      const startDiff = Math.round((evStartDayMs - sundayUtcMs) / 86400000)
-      const endDiff = Math.round((evEndDayMs - sundayUtcMs) / 86400000)
-      if (endDiff < 0 || startDiff > 6) continue
-
-      const clampedStart = Math.max(0, startDiff)
-      const clampedEnd = Math.min(6, endDiff)
-      const startCol = clampedStart + 1
-      const span = clampedEnd - clampedStart + 1
-      const continuesLeft = startDiff < 0
-      const continuesRight = endDiff > 6
-
-      const daysToEnd = Math.round((evEndDayMs - todayUtcMs) / 86400000)
-      const endClock = formatKstClock(ev.endMs)
-      const endDateObj = new Date(evEndDayMs)
-      const endShort = `${endDateObj.getUTCMonth() + 1}.${endDateObj.getUTCDate()}`
-
-      let status = 'ongoing'
-      let deadlineTag = ''
-      if (nowMs > ev.endMs) {
-        status = 'ended'
-        deadlineTag = '마감'
-      } else if (daysToEnd <= 0) {
-        status = 'today'
-        deadlineTag = endClock ? `오늘 ${endClock}` : '오늘 마감'
-        todayClosingCount++
-      } else if (daysToEnd === 1) {
-        status = 'tomorrow'
-        deadlineTag = endClock ? `내일 ${endClock}` : '내일 마감'
-      } else if (nowMs < ev.startMs) {
-        status = 'upcoming'
-        deadlineTag = span >= 2 ? `~${endShort}` : ''
-      } else {
-        status = 'ongoing'
-        deadlineTag = span >= 2 ? (endClock ? `~${endShort} ${endClock}` : `~${endShort}`) : ''
-      }
-
-      if (isApplied) appliedInWeekCount++
-
-      const periodStr = evType === 'apply' ? guide.applyPeriod : guide.docPeriod
-      const tooltipLines = [
-        `${guide.univ} · ${ev.label}`,
-        `일정: ${periodStr}`,
-        `접수처: ${guide.portal}`
-      ]
-      if (isApplied) tooltipLines.push(`현재 ${selectedStudent.value} 학생 지원 대학`)
-      if (targetFormUniv) tooltipLines.push('클릭 시 좌측 지원 대학 탐색으로 이동')
-
-      rawBars.push({
-        key: `${guide.id}-${evType}-${evIdx}`,
-        guideUniv: guide.univ,
-        targetFormUniv,
-        isApplied,
-        startCol,
-        span,
-        continuesLeft,
-        continuesRight,
-        status,
-        displayLabel: `${shortUniv} ${ev.label}`,
-        deadlineTag,
-        startMs: ev.startMs,
-        endMs: ev.endMs,
-        tierIndex: guide.tierIndex,
-        tooltip: tooltipLines.join('\n')
-      })
-    }
-  }
-
-  rawBars.sort((a, b) => {
-    const aEnded = a.status === 'ended' ? 1 : 0
-    const bEnded = b.status === 'ended' ? 1 : 0
-    if (aEnded !== bEnded) return aEnded - bEnded
-    if (a.endMs !== b.endMs) return a.endMs - b.endMs
-    if (a.startMs !== b.startMs) return a.startMs - b.startMs
-    return a.tierIndex - b.tierIndex
-  })
-
-  const filteredBars = calendarScope.value === 'applied'
-    ? rawBars.filter(b => b.isApplied)
-    : rawBars
-
-  return {
-    weekDays,
-    weekRangeText,
-    bars: filteredBars,
-    totalInWeekCount: rawBars.length,
-    appliedInWeekCount,
-    todayClosingCount
-  }
-})
-
-function handleCalendarBarClick(bar) {
-  if (!bar || !bar.targetFormUniv) return
-  jumpToFormUniv(bar.targetFormUniv)
-}
 
 // 3-1. 기출문제 성적 상태
 const studentPastExams = ref([])
@@ -4045,10 +3520,52 @@ const newPastExam = ref({
   memo: ''
 })
 
-// 4. 모집요강 엑셀 업로드 모달 상태
-const showQuotaModal = ref(false)
-const quotaFileInput = ref(null)
-const isUploadingQuota = ref(false)
+// 4. 학생별 상담 메모 모아보기 모달 상태
+const showAllNotesModal = ref(false)
+const allNotes = ref([])
+const allNotesKeyword = ref('')
+const isLoadingAllNotes = ref(false)
+const allNotesError = ref('')
+
+const filteredAllNotes = computed(() => {
+  const q = allNotesKeyword.value.trim().toLowerCase()
+  if (!q) return allNotes.value
+  return allNotes.value.filter(n =>
+    (n.student_name || '').toLowerCase().includes(q) || (n.memo || '').toLowerCase().includes(q)
+  )
+})
+
+async function openAllNotesModal() {
+  showAllNotesModal.value = true
+  allNotesKeyword.value = ''
+  allNotesError.value = ''
+  isLoadingAllNotes.value = true
+  try {
+    const res = await fetch(`${API_BASE}/api/student-notes/all`)
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const data = await res.json()
+    allNotes.value = Array.isArray(data) ? data : []
+  } catch (err) {
+    console.error('메모 모아보기 조회 실패:', err)
+    allNotesError.value = '메모를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'
+  } finally {
+    isLoadingAllNotes.value = false
+  }
+}
+
+function formatNoteDate(raw) {
+  // "YYYY-MM-DD HH:MM:SS" → "YYYY.MM.DD HH:MM"
+  const m = String(raw || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/)
+  return m ? `${m[1]}.${m[2]}.${m[3]} ${m[4]}:${m[5]}` : String(raw || '')
+}
+
+function openStudentFromNotes(studentName) {
+  showAllNotesModal.value = false
+  currentTab.value = 'student'
+  if (studentName && studentName !== selectedStudent.value) {
+    selectStudent(studentName)
+  }
+}
 
 // 5. 학생별 특이사항 비고 및 희망/스펙 상태
 const studentNoteText = ref('')
@@ -4104,15 +3621,9 @@ const similarSeniorsTarget = ref(null)
 const isLoadingSimilar = ref(false)
 
 // 7. 지원 대학:학과 리스트 인쇄 / PNG 저장 상태
-const showPrintSlipModal = ref(false)
-const printViewMode = ref('applied') // 'applied' (지원한 대학만) | 'all25' (25개 전체 양식)
 const copySlipSuccess = ref('')
 let copySlipTimer = null
 
-const todayFormattedStr = computed(() => {
-  const now = new Date()
-  return `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`
-})
 
 // 목표 대학 순서 정의 (서성한 중경외시 건동홍 국숭세단 광명상가 인가경 여대 한성 항공 순)
 const TARGET_UNIV_ORDER_LIST = [
@@ -4468,76 +3979,6 @@ function cancelChangeMajor() {
   changingAppTarget.value = null
 }
 
-const printDisplayList = computed(() => {
-  if (printViewMode.value === 'applied') {
-    return sortedStudentApplications.value.map((app, idx) => {
-      const meta = getUnivMeta(app.univ)
-      let majorLabel = app.major
-      if (app.apply_type && app.apply_type !== '일반' && app.apply_type !== '학사') {
-        majorLabel += ` [${app.apply_type}]`
-      }
-      return {
-        id: app.id || idx,
-        displayUniv: app.univ,
-        displayMajor: app.is_closed ? `${majorLabel} (올해 미선발)` : majorLabel,
-        isApplied: true,
-        is_closed: app.is_closed,
-        rank: meta.rank
-      }
-    })
-  } else {
-    const result = []
-    const appliedList = [...studentApplications.value]
-    const matchedAppIds = new Set()
-
-    TARGET_UNIV_ORDER_LIST.forEach((spec, sIdx) => {
-      const apps = appliedList.filter(a => spec.match((a.univ || '').replace(/\s+/g, '')))
-      if (apps.length > 0) {
-        apps.forEach(app => {
-          matchedAppIds.add(app.id)
-          let majorLabel = app.major
-          if (app.apply_type && app.apply_type !== '일반' && app.apply_type !== '학사') {
-            majorLabel += ` [${app.apply_type}]`
-          }
-          result.push({
-            id: app.id,
-            displayUniv: app.univ,
-            displayMajor: app.is_closed ? `${majorLabel} (올해 미선발)` : majorLabel,
-            isApplied: true,
-            is_closed: app.is_closed,
-            rank: sIdx
-          })
-        })
-      } else {
-        result.push({
-          id: `empty-${spec.name}`,
-          displayUniv: spec.name,
-          displayMajor: '-',
-          isApplied: false,
-          is_closed: false,
-          rank: sIdx
-        })
-      }
-    })
-
-    appliedList.filter(a => !matchedAppIds.has(a.id)).forEach((app, idx) => {
-      let majorLabel = app.major
-      if (app.apply_type && app.apply_type !== '일반' && app.apply_type !== '학사') {
-        majorLabel += ` [${app.apply_type}]`
-      }
-      result.push({
-        id: app.id || `extra-${idx}`,
-        displayUniv: app.univ,
-        displayMajor: app.is_closed ? `${majorLabel} (올해 미선발)` : majorLabel,
-        isApplied: true,
-        is_closed: app.is_closed,
-        rank: 900 + idx
-      })
-    })
-
-    return result
-  }
-})
 
 const filteredUnivListTab1 = computed(() => {
   let list = univList.value
@@ -4551,6 +3992,13 @@ const filteredUnivListTab1 = computed(() => {
 
 // 미모집/개편 과거 학과 관련 상태 (모바일에선 초기 접힘, 데스크톱에선 초기 펼침)
 const isClosedTab1Open = ref(false)
+// 데스크탑(769px 이상)에서는 현행 미선발 / 개편 과거 학과 영역을 항상 펼쳐 둔다
+const DESKTOP_MQ = '(min-width: 769px)'
+const isDesktopViewport = ref(typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(DESKTOP_MQ).matches)
+let desktopMql = null
+function handleDesktopMqChange(e) {
+  isDesktopViewport.value = e.matches
+}
 const isClosedTab2Open = ref(!(typeof window !== 'undefined' && window.innerWidth <= 768))
 
 function alertClosedDepartment() {
@@ -6158,40 +5606,6 @@ async function applyWithSpecificType(deptItem, type) {
   }
 }
 
-async function uploadQuotaFile() {
-  const fileEl = quotaFileInput.value
-  if (!fileEl || !fileEl.files || fileEl.files.length === 0) {
-    alert('업로드할 엑셀 파일을 선택해 주세요.')
-    return
-  }
-
-  const formData = new FormData()
-  formData.append('file', fileEl.files[0])
-  isUploadingQuota.value = true
-
-  try {
-    const res = await fetch(`${API_BASE}/api/quota/upload`, {
-      method: 'POST',
-      body: formData
-    })
-    const result = await res.json().catch(() => ({}))
-    if (res.ok) {
-      alert(result.message)
-      showQuotaModal.value = false
-      fileEl.value = ''
-      Object.keys(deptCache).forEach(k => delete deptCache[k])
-      await fetchUnivList()
-    } else {
-      alert(result.detail || '업로드 중 오류가 발생했습니다.')
-    }
-  } catch (err) {
-    console.error('모집요강 업로드 에러:', err)
-    alert('서버 통신 중 오류가 발생했습니다.')
-  } finally {
-    isUploadingQuota.value = false
-  }
-}
-
 // 3-2. 기출문제 성적 API 연동 함수
 let lastStrategyPastExamFetchAt = 0
 let strategyPastExamReqSeq = 0
@@ -6365,33 +5779,32 @@ function getSubjClass(subj) {
 /* =====================================================================
    🖨️ 지원 대학:학과 상담표 인쇄 및 PNG 이미지 생성 로직
    ===================================================================== */
-function openPrintModal() {
-  if (!selectedStudent.value) {
-    alert('학생을 먼저 선택해 주세요.')
-    return
-  }
-  if (studentApplications.value.length === 0) {
-    alert('지원 담긴 대학이 없습니다. 먼저 대학과 학과를 담아주세요.')
-    return
-  }
-  copySlipSuccess.value = ''
-  showPrintSlipModal.value = true
-}
-
-function closePrintModal() {
-  showPrintSlipModal.value = false
-}
-
 function drawSlipToCanvas() {
-  const items = printDisplayList.value
+  const items = sortedStudentApplications.value
   if (!items || items.length === 0) return null
 
+  const FONT = 'SUIT, -apple-system, BlinkMacSystemFont, Pretendard, "Malgun Gothic", sans-serif'
   const scale = 2
-  const width = 640
-  const rowH = 38
-  const headerH = 135
-  const footerH = 50
-  const height = headerH + items.length * rowH + footerH
+  const padX = 28
+  const rowH = 34
+  const headerH = 64
+  const padBottom = 18
+
+  const label = app => {
+    let m = app.major || ''
+    if (app.apply_type && app.apply_type !== '일반' && app.apply_type !== '학사') m += ` [${app.apply_type}]`
+    return m
+  }
+
+  // 글자 길이에 맞춰 폭 계산
+  const measure = document.createElement('canvas').getContext('2d')
+  measure.font = `bold 14px ${FONT}`
+  const univW = Math.max(...items.map(a => measure.measureText(a.univ || '').width), 60)
+  measure.font = `14px ${FONT}`
+  const majorW = Math.max(...items.map(a => measure.measureText(label(a)).width), 80)
+  const colGap = 24
+  const width = Math.max(360, Math.ceil(padX * 2 + univW + colGap + majorW))
+  const height = headerH + items.length * rowH + padBottom
 
   const canvas = document.createElement('canvas')
   canvas.width = width * scale
@@ -6399,219 +5812,75 @@ function drawSlipToCanvas() {
   const ctx = canvas.getContext('2d')
   ctx.scale(scale, scale)
 
-  const FONT = 'SUIT, -apple-system, BlinkMacSystemFont, Pretendard, "Malgun Gothic", sans-serif'
-
-  // 1. 전체 배경
   ctx.fillStyle = '#ffffff'
   ctx.fillRect(0, 0, width, height)
 
-  // 상단 로열 블루 악센트 바
-  const grad = ctx.createLinearGradient(0, 0, width, 0)
-  grad.addColorStop(0, '#1d4ed8')
-  grad.addColorStop(1, '#3b82f6')
-  ctx.fillStyle = grad
-  ctx.fillRect(0, 0, width, 6)
-
-  // 2. 카테고리 태그 및 출력일
-  ctx.fillStyle = '#eff6ff'
-  if (ctx.roundRect) {
-    ctx.beginPath()
-    ctx.roundRect(40, 22, 130, 22, 4)
-    ctx.fill()
-  } else {
-    ctx.fillRect(40, 22, 130, 22)
-  }
-  ctx.fillStyle = '#1d4ed8'
-  ctx.font = `bold 11px ${FONT}`
-  ctx.fillText('2026 편입 지원 상담표', 48, 37)
-
-  ctx.fillStyle = '#94a3b8'
-  ctx.font = `12px ${FONT}`
+  // 제목: 학생 이름 + 지원 수
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = '#0f172a'
+  ctx.font = `bold 17px ${FONT}`
+  ctx.fillText(`${selectedStudent.value} 지원 학교 · 학과`, padX, 30)
   ctx.textAlign = 'right'
-  ctx.fillText(`출력일자: ${todayFormattedStr.value}`, width - 40, 37)
+  ctx.fillStyle = '#64748b'
+  ctx.font = `13px ${FONT}`
+  ctx.fillText(`총 ${items.length}개교`, width - padX, 30)
   ctx.textAlign = 'left'
 
-  // 3. 타이틀
-  ctx.fillStyle = '#0f172a'
-  ctx.font = `bold 22px ${FONT}`
-  ctx.fillText('지원 대학 · 학과 리스트', 40, 72)
-
-  // 4. 학생 정보 메타 요약 줄
-  ctx.fillStyle = '#475569'
-  ctx.font = `13.5px ${FONT}`
-  ctx.fillText('학생명: ', 40, 98)
-  ctx.fillStyle = '#0f172a'
-  ctx.font = `bold 14px ${FONT}`
-  ctx.fillText(`${selectedStudent.value} 학생`, 85, 98)
-
-  ctx.fillStyle = '#cbd5e1'
-  ctx.font = `13px ${FONT}`
-  ctx.fillText('|', 165, 98)
-
-  ctx.fillStyle = '#475569'
-  ctx.font = `13.5px ${FONT}`
-  ctx.fillText('지원 대학: ', 180, 98)
-  ctx.fillStyle = '#2563eb'
-  ctx.font = `bold 14px ${FONT}`
-  ctx.fillText(`총 ${studentApplications.value.length}개교`, 245, 98)
-
-  if (studentProfile.value && studentProfile.value.pref_major_1) {
-    ctx.fillStyle = '#cbd5e1'
-    ctx.font = `13px ${FONT}`
-    ctx.fillText('|', 320, 98)
-    ctx.fillStyle = '#475569'
-    ctx.font = `13.5px ${FONT}`
-    ctx.fillText('1순위 희망: ', 335, 98)
-    ctx.fillStyle = '#1e293b'
-    ctx.font = `bold 13.5px ${FONT}`
-    ctx.fillText(`${studentProfile.value.pref_major_1}`, 405, 98)
-  }
-
-  // 구분선
-  ctx.strokeStyle = '#e2e8f0'
+  ctx.strokeStyle = '#cbd5e1'
   ctx.lineWidth = 1
   ctx.beginPath()
-  ctx.moveTo(40, 112)
-  ctx.lineTo(width - 40, 112)
+  ctx.moveTo(padX, headerH - 10)
+  ctx.lineTo(width - padX, headerH - 10)
   ctx.stroke()
 
-  // 5. 테이블 헤더
-  const tableX = 40
-  const tableW = width - 80
-  const headY = 120
-  const headH = 28
-  ctx.fillStyle = '#f1f5f9'
-  ctx.fillRect(tableX, headY, tableW, headH)
-  ctx.strokeStyle = '#cbd5e1'
-  ctx.strokeRect(tableX, headY, tableW, headH)
-
-  ctx.fillStyle = '#475569'
-  ctx.font = `bold 12px ${FONT}`
-  ctx.fillText('No.', tableX + 14, headY + 19)
-  ctx.fillText('지원 학교', tableX + 54, headY + 19)
-  ctx.fillText(':', tableX + 215, headY + 19)
-  ctx.fillText('지원 학과', tableX + 235, headY + 19)
-
-  // 6. 테이블 행 (Rows)
-  const startRowY = headY + headH
-  items.forEach((item, idx) => {
-    const rY = startRowY + idx * rowH
-    // 교차 배경
+  const majorX = padX + univW + colGap
+  items.forEach((app, idx) => {
+    const y = headerH + idx * rowH
     if (idx % 2 === 1) {
       ctx.fillStyle = '#f8fafc'
-      ctx.fillRect(tableX, rY, tableW, rowH)
+      ctx.fillRect(padX - 10, y - 4, width - (padX - 10) * 2, rowH)
     }
-
-    // 하단 구분선
-    ctx.strokeStyle = '#f1f5f9'
-    ctx.beginPath()
-    ctx.moveTo(tableX, rY + rowH)
-    ctx.lineTo(tableX + tableW, rY + rowH)
-    ctx.stroke()
-
-    // No.
-    ctx.fillStyle = item.isApplied ? '#64748b' : '#cbd5e1'
-    ctx.font = `600 12px ${FONT}`
-    ctx.fillText(String(idx + 1).padStart(2, '0'), tableX + 14, rY + 24)
-
-    // 학교
-    ctx.fillStyle = item.isApplied ? '#0f172a' : '#94a3b8'
-    ctx.font = item.isApplied ? `bold 13.5px ${FONT}` : `13px ${FONT}`
-    ctx.fillText(item.displayUniv, tableX + 54, rY + 24)
-
-    // 콜론 :
-    ctx.fillStyle = '#cbd5e1'
-    ctx.font = `bold 13px ${FONT}`
-    ctx.fillText(':', tableX + 215, rY + 24)
-
-    // 학과
-    if (item.is_closed) {
-      ctx.fillStyle = '#dc2626'
-    } else {
-      ctx.fillStyle = item.isApplied ? '#1d4ed8' : '#cbd5e1'
-    }
-    ctx.font = item.isApplied ? `bold 13.5px ${FONT}` : `13px ${FONT}`
-    ctx.fillText(item.displayMajor, tableX + 235, rY + 24)
+    const cy = y + rowH / 2 - 4
+    ctx.fillStyle = '#0f172a'
+    ctx.font = `bold 14px ${FONT}`
+    ctx.fillText(app.univ || '', padX, cy)
+    ctx.fillStyle = app.is_closed ? '#dc2626' : '#334155'
+    ctx.font = `14px ${FONT}`
+    ctx.fillText(app.is_closed ? `${label(app)} (올해 미선발)` : label(app), majorX, cy)
   })
-
-  // 테이블 외곽 테두리
-  ctx.strokeStyle = '#cbd5e1'
-  ctx.lineWidth = 1
-  ctx.strokeRect(tableX, headY, tableW, headH + items.length * rowH)
-
-  // 7. 하단 안내 문구
-  const footY = height - 20
-  ctx.fillStyle = '#94a3b8'
-  ctx.font = `11px ${FONT}`
-  ctx.fillText('※ 원서 접수 시 대학별 공식 모집요강 및 전형 일정을 반드시 재확인하시기 바랍니다.', 40, footY)
 
   return canvas
 }
 
-function downloadSlipAsPNG() {
-  const canvas = drawSlipToCanvas()
-  if (!canvas) return
+function showCopyFeedback(msg) {
+  copySlipSuccess.value = msg
+  if (copySlipTimer) clearTimeout(copySlipTimer)
+  copySlipTimer = setTimeout(() => {
+    copySlipSuccess.value = ''
+  }, 2000)
+}
+
+function downloadSlipAsPNG(canvas) {
   const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '')
   const link = document.createElement('a')
-  link.download = `${selectedStudent.value}_2026편입지원_${dateStr}.png`
+  link.download = `${selectedStudent.value}_지원목록_${dateStr}.png`
   link.href = canvas.toDataURL('image/png')
   link.click()
 }
 
 async function copySlipToClipboard() {
+  if (!selectedStudent.value || studentApplications.value.length === 0) return
   const canvas = drawSlipToCanvas()
   if (!canvas) return
+  // Safari 호환: 사용자 클릭 직후 ClipboardItem에 Promise<Blob>을 넘김
+  const blobPromise = new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
   try {
-    canvas.toBlob(async blob => {
-      if (!blob) return
-      try {
-        await navigator.clipboard.write([
-          new ClipboardItem({ 'image/png': blob })
-        ])
-        copySlipSuccess.value = '이미지가 클립보드에 복사되었습니다! (Ctrl+V로 카톡/문서에 붙여넣기)'
-      } catch (clipErr) {
-        downloadSlipAsPNG()
-        copySlipSuccess.value = '클립보드 보안 제한으로 인해 PNG 파일로 자동 다운로드되었습니다.'
-      }
-      if (copySlipTimer) clearTimeout(copySlipTimer)
-      copySlipTimer = setTimeout(() => {
-        copySlipSuccess.value = ''
-      }, 3500)
-    }, 'image/png')
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })])
+    showCopyFeedback('복사됨')
   } catch (err) {
-    downloadSlipAsPNG()
+    downloadSlipAsPNG(canvas)
+    showCopyFeedback('파일로 저장됨')
   }
-}
-
-async function copyTextList() {
-  const items = printDisplayList.value
-  if (!items || items.length === 0) return
-  const todayStr = new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit' })
-  const lines = [
-    `[2026학년도 편입 지원 대학 · 학과 리스트]`,
-    `학생명: ${selectedStudent.value} (총 ${studentApplications.value.length}개교 지원)`,
-    `출력일자: ${todayStr}`,
-    '----------------------------------------'
-  ]
-  items.forEach((item, idx) => {
-    const num = String(idx + 1).padStart(2, '0')
-    lines.push(`${num}. ${item.displayUniv} : ${item.displayMajor}`)
-  })
-  lines.push('----------------------------------------')
-  try {
-    await navigator.clipboard.writeText(lines.join('\n'))
-    copySlipSuccess.value = '텍스트가 복사되었습니다! (카카오톡에 바로 붙여넣기 가능)'
-    if (copySlipTimer) clearTimeout(copySlipTimer)
-    copySlipTimer = setTimeout(() => {
-      copySlipSuccess.value = ''
-    }, 3500)
-  } catch (err) {
-    console.error('클립보드 텍스트 복사 실패:', err)
-  }
-}
-
-function printSlip() {
-  window.print()
 }
 
 // =====================================================================
@@ -7121,15 +6390,7 @@ function handleStealthKeydown(e) {
   }
 }
 
-function syncCalendarNow() {
-  const now = Date.now()
-  if (Math.floor(now / 60000) !== Math.floor(calendarNowMs.value / 60000)) {
-    calendarNowMs.value = now
-  }
-}
-
 function refreshStrategyPastExamsOnFocus() {
-  syncCalendarNow()
   if (currentTab.value !== 'student' || !selectedStudent.value || isSavingExam.value) return
   if (Date.now() - lastStrategyPastExamFetchAt < 2500) return
   fetchStudentPastExams({ quiet: true })
@@ -7145,9 +6406,13 @@ let hasMountedStrategy = false
 
 onMounted(async () => {
   window.addEventListener('keydown', handleStealthKeydown)
+  if (window.matchMedia) {
+    desktopMql = window.matchMedia(DESKTOP_MQ)
+    isDesktopViewport.value = desktopMql.matches
+    desktopMql.addEventListener('change', handleDesktopMqChange)
+  }
   window.addEventListener('focus', refreshStrategyPastExamsOnFocus)
   document.addEventListener('visibilitychange', handleStrategyVisibilityRefresh)
-  calendarClockTimer = setInterval(syncCalendarNow, 60000)
   isInitialLoading.value = true
   try {
     await Promise.all([
@@ -7161,7 +6426,6 @@ onMounted(async () => {
 })
 
 onActivated(async () => {
-  syncCalendarNow()
   if (!hasMountedStrategy) return
   const targetStudent = selectedStudent.value
   const reqSeq = studentReqSeq
@@ -7187,9 +6451,9 @@ onActivated(async () => {
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleStealthKeydown)
+  if (desktopMql) desktopMql.removeEventListener('change', handleDesktopMqChange)
   window.removeEventListener('focus', refreshStrategyPastExamsOnFocus)
   document.removeEventListener('visibilitychange', handleStrategyVisibilityRefresh)
-  if (calendarClockTimer) clearInterval(calendarClockTimer)
   if (globalSearchTimer) clearTimeout(globalSearchTimer)
   if (noteSaveTimer) clearTimeout(noteSaveTimer)
   if (profileSaveTimer) clearTimeout(profileSaveTimer)

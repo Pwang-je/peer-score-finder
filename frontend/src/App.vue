@@ -15,12 +15,6 @@
         원서 지원 현황
       </button>
       <button
-        @click="currentMainView = 'past_exam'"
-        :class="['mode-nav-btn', { active: currentMainView === 'past_exam' }]"
-      >
-        기출 성적 직접 입력
-      </button>
-      <button
         @click="currentMainView = 'results_board'"
         :class="['mode-nav-btn', { active: currentMainView === 'results_board' }]"
       >
@@ -31,6 +25,12 @@
         :class="['mode-nav-btn', { active: currentMainView === 'docs_guide' }]"
       >
         접수·서류 가이드
+      </button>
+      <button
+        @click="currentMainView = 'past_exam'"
+        :class="['mode-nav-btn', { active: currentMainView === 'past_exam' }]"
+      >
+        기출 성적 직접 입력
       </button>
     </div>
 

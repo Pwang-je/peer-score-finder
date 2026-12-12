@@ -30,16 +30,6 @@
   gap: 10px;
 }
 
-.board-title-badge {
-  font-size: 11px;
-  font-weight: 700;
-  color: #2563eb;
-  background: #eff6ff;
-  border: 1px solid #dbeafe;
-  padding: 3px 8px;
-  border-radius: 999px;
-}
-
 .board-subtitle {
   font-size: 13.5px;
   color: #64748b;
@@ -861,9 +851,9 @@
 }
 
 .spec-rule-badge.is-cond {
-  background: #fde68a;
-  color: #92400e;
-  border: 1px solid #f59e0b;
+  background: #ede9fe;
+  color: #5b21b6;
+  border: 1px solid #c4b5fd;
 }
 
 .spec-rule-badge.is-inelig {
@@ -1052,6 +1042,35 @@
 .zero-apps-filter-btn.active .zero-apps-count {
   background: #fde68a;
   color: #78350f;
+}
+
+/* 가로/세로 전환 버튼 */
+.matrix-transpose-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s ease;
+}
+
+.matrix-transpose-btn:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.matrix-transpose-btn.active {
+  background: #e0e7ff;
+  border-color: #6366f1;
+  color: #3730a3;
 }
 
 .filter-group {
@@ -3155,3 +3174,495 @@ th.matrix-sticky-dept {
 }
 
 
+
+/* 전치 모드: 좌측 고정 대학 열 + 상단 학생 헤더 */
+.matrix-sticky-univ {
+  position: sticky;
+  left: 0;
+  z-index: 20;
+  width: 130px;
+  min-width: 130px;
+  max-width: 130px;
+  padding: 4px 6px;
+  background: #ffffff;
+  border-right: 2px solid #cbd5e1;
+  border-bottom: 1px solid #f1f5f9;
+  text-align: center;
+}
+
+th.matrix-sticky-univ {
+  z-index: 30;
+  background: #f1f5f9;
+}
+
+.matrix-sticky-univ.is-univ-focused {
+  background: #fef3c7;
+}
+
+.matrix-row:hover .matrix-sticky-univ:not(.is-univ-focused) {
+  background: #fafaf9;
+}
+
+.matrix-student-th {
+  min-width: 120px;
+  max-width: 150px;
+  text-align: center;
+  border-left: 1px solid #e2e8f0;
+  padding: 6px 6px !important;
+}
+
+.matrix-student-th-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.matrix-student-th-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+/* 기회균형 전형 카드 */
+.counsel-summary-section.is-spec {
+  margin-bottom: 12px;
+}
+
+.counsel-summary-section.is-opp {
+  margin-bottom: 18px;
+}
+
+.counsel-tone-tag.opp {
+  background: #fff7ed;
+  color: #9a3412;
+  border: 1px solid #fdba74;
+}
+
+.counsel-mini-stat.opp-univ {
+  background: #fff7ed;
+  color: #c2410c;
+  border: 1px solid #fdba74;
+}
+
+.opp-header-hint {
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.counsel-row.is-opp-applied td {
+  background: #fff7ed;
+}
+
+.spec-major-item.is-opp-current {
+  color: #7c2d12;
+  font-weight: 800;
+  background: #ffedd5;
+  border: 1.5px solid #fb923c;
+  padding: 2px 9px;
+  border-radius: 6px;
+}
+
+.spec-status-pill.opp-applied {
+  background: #ffedd5;
+  color: #9a3412;
+  border: 1px solid #fb923c;
+}
+
+/* 타전형 → 클릭하여 전형 학과로 변경 */
+.spec-status-pill.is-clickable {
+  gap: 4px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.14s ease;
+}
+
+.spec-status-pill.is-clickable:hover {
+  background: #e0e7ff;
+  border-color: #6366f1;
+  color: #3730a3;
+}
+
+.major-footer-toggles {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+
+/* 매트릭스 셀: 예비번호 오른쪽 전형 칩 고정 폭 슬롯 */
+.matrix-track-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  flex: 0 0 40px;
+}
+.matrix-track-chip.spe-chip {
+  margin: 0;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+
+/* =====================================================================
+   🏫 학교 골라보기 (체크한 학교만 매트릭스에 표시)
+   ===================================================================== */
+.matrix-univ-head-wrap {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.matrix-univ-head-wrap .matrix-univ-header-btn {
+  flex: 1;
+  min-width: 0;
+}
+
+.matrix-univ-pick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  opacity: 0.45;
+  transition: opacity 0.14s ease;
+}
+
+.matrix-univ-th:hover .matrix-univ-pick,
+.matrix-sticky-univ:hover .matrix-univ-pick,
+.matrix-univ-pick.is-picked {
+  opacity: 1;
+}
+
+.matrix-univ-pick input,
+.mupb-option input {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  cursor: pointer;
+  accent-color: #1e293b;
+}
+
+.matrix-univ-pick-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  padding: 7px 14px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #ffffff;
+  font-size: 12px;
+}
+
+.matrix-univ-pick-bar.is-active {
+  background: #f8fafc;
+}
+
+.mupb-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 800;
+  color: #1e293b;
+}
+
+.mupb-hint {
+  color: #94a3b8;
+}
+
+.mupb-count {
+  font-weight: 700;
+  color: #475569;
+}
+
+.mupb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 9px;
+  border-radius: 999px;
+  background: #1e293b;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.mupb-chip-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.mupb-chip-x:hover {
+  background: rgba(255, 255, 255, 0.32);
+}
+
+.mupb-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.mupb-dropdown-wrap {
+  position: relative;
+}
+
+.mupb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.mupb-btn:hover,
+.mupb-btn.active {
+  border-color: #64748b;
+  background: #f1f5f9;
+}
+
+.mupb-btn.is-reset {
+  color: #475569;
+}
+
+.mupb-dropdown-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+
+.mupb-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 61;
+  width: 240px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 6px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+}
+
+.mupb-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12.5px;
+  color: #334155;
+}
+
+.mupb-option:hover {
+  background: #f1f5f9;
+}
+
+.mupb-option.is-picked {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.mupb-option-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mupb-option-meta {
+  font-size: 11px;
+  color: #b45309;
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .mupb-actions {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .mupb-dropdown {
+    left: 0;
+    right: auto;
+  }
+}
+
+/* 특성화 전형: 판정 결과를 가능 / 확인 필요 / 불가로 묶어 표시 */
+.spec-legend {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  font-size: 12px;
+  color: #475569;
+  flex: 0 1 auto;
+}
+
+.spec-legend-tip {
+  color: #94a3b8;
+  font-size: 11.5px;
+}
+
+.spec-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: 0 0 8px;
+}
+
+.spec-dot.is-ok { background: #16a34a; }
+.spec-dot.is-cond { background: #7c3aed; }
+.spec-dot.is-no { background: #cbd5e1; }
+
+.spec-majors-grouped {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.spec-major-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+.spec-major-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #334155;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+.spec-major-chip em {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+
+.spec-major-chip small {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #6d28d9;
+}
+
+.spec-major-chip.is-ok {
+  color: #166534;
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+.spec-major-chip.is-ok::before,
+.spec-major-chip.is-cond::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: 0 0 6px;
+}
+
+.spec-major-chip.is-ok::before { background: #16a34a; }
+
+.spec-major-chip.is-cond {
+  color: #5b21b6;
+  background: #f5f3ff;
+  border-color: #ddd6fe;
+}
+
+.spec-major-chip.is-cond::before { background: #7c3aed; }
+
+.spec-major-group.is-no {
+  font-size: 11.5px;
+  color: #94a3b8;
+  cursor: help;
+}
+
+/* 기회균형 학생 카드: 메모 태그를 기회균형 색(주황)으로 */
+.spec-student-card.is-opp .spec-memo-tag {
+  color: #9a3412;
+  background: #fff7ed;
+  border-color: #fdba74;
+}
+
+/* 기회균형 학생 카드: 지원 곳수 배지도 기회균형 색(주황) */
+.spec-student-card.is-opp .spec-summary-badge.applied {
+  background: #ffedd5;
+  color: #9a3412;
+  border-color: #fb923c;
+}
+
+/* 토익 · 기회균형 칩: 특성화와 같이 끝을 둥글게 */
+.toeic-score-badge,
+.toeic-status-pill,
+.counsel-app-item,
+.counsel-app-item .app-item-rule,
+.spec-major-item.is-opp-current,
+.spec-status-pill,
+.spec-summary-badge,
+.spec-memo-tag,
+.spec-stat-tag,
+.spec-quick-add-btn {
+  border-radius: 999px;
+}
+
+/* 특성화로 지원한 학과: 볼드 (기회균형 is-opp-current와 동일) */
+.spec-major-chip.is-current {
+  font-weight: 800;
+  border-width: 1.5px;
+}
+
+/* 특성화 불가 학과: 회색 칩 + 사유 한 줄 */
+.spec-major-chip.is-no {
+  color: #94a3b8;
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  font-weight: 500;
+}
+
+.spec-major-group.is-no {
+  cursor: default;
+}
+
+.spec-no-reason {
+  font-size: 11.5px;
+  color: #94a3b8;
+  line-height: 1.4;
+}

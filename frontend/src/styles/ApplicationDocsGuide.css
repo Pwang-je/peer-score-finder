@@ -71,19 +71,6 @@
   word-break: keep-all;
 }
 
-.docs-count-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  font-size: 11.5px;
-  font-weight: 700;
-  color: #334155;
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
-  border-radius: 9999px;
-  white-space: nowrap;
-}
-
 .docs-subtitle {
   margin: 0 0 6px 0;
   font-size: 13.5px;
@@ -125,19 +112,28 @@
 .alerts-header-left {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
 }
 
-.alerts-header-icon {
-  color: #b45309;
+/* 성적 합격 예측 화면과 동일한 아이콘 칩 (32px 라운드 스퀘어 · 슬레이트 톤) */
+.alerts-header-icon-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: #f1f5f9;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  color: #64748b;
   flex-shrink: 0;
 }
 
 .alerts-header-title {
-  font-size: 13.5px;
-  font-weight: 700;
-  color: #1e293b;
+  font-size: 14px;
+  font-weight: 800;
+  color: #0f172a;
   word-break: keep-all;
 }
 
@@ -648,6 +644,11 @@
   border-radius: 9999px;
   white-space: nowrap;
   letter-spacing: -0.01em;
+}
+
+.timeline-status-pill.is-compact .compact-line {
+  display: block;
+  white-space: nowrap;
 }
 
 .timeline-status-pill.is-compact {
@@ -1947,5 +1948,88 @@
 
   .core-box {
     padding: 11px 12px;
+  }
+
+  /* 필수 체크 TOP 3 헤더: 부제 숨김 + 여백 축소 */
+  .alerts-banner-header {
+    padding: 10px 12px;
+  }
+
+  .alerts-header-sub {
+    display: none;
+  }
+
+  .alerts-header-title {
+    font-size: 13.5px;
+  }
+
+  .alerts-toggle-btn {
+    flex-shrink: 0;
+  }
+
+  .alerts-grid {
+    padding: 10px;
+  }
+
+  .alert-summary-box {
+    padding: 11px 12px;
+  }
+
+  .alert-box-head {
+    gap: 6px;
+  }
+
+  .alert-filter-link {
+    flex-shrink: 0;
+  }
+
+  /* 검색/보기 전환: 한 줄 꽉 차게 */
+  .search-box-wrap {
+    flex-basis: 100%;
+  }
+
+  .view-mode-group {
+    flex: 1;
+  }
+
+  .view-btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  /* 정렬 · 필터 칩: 세로로 길게 쌓이지 않도록 가로 스크롤 한 줄 */
+  .sort-bar-row {
+    flex-wrap: nowrap;
+  }
+
+  .sort-pills-group,
+  .filter-chips-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    min-width: 0;
+  }
+
+  .sort-pills-group::-webkit-scrollbar,
+  .filter-chips-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sort-pill,
+  .filter-chip,
+  .sort-label-wrap {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .filter-chips-row {
+    margin: 0 -12px 10px;
+    padding: 0 12px 2px;
+  }
+
+  /* 비교표(모바일에서 선택 시): 고정 열 해제로 렌더링 누락 방지 */
+  .docs-compare-table .sticky-col {
+    position: static;
   }
 }

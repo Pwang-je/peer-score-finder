@@ -6,7 +6,6 @@
         <div class="docs-title-row">
           <div class="docs-title-left">
             <h2 class="docs-title">2027학년도 대학별 원서접수 · 학점은행제 · 공인영어 가이드</h2>
-            <span class="docs-count-badge">31개교 일반·학사 요강 검증</span>
           </div>
           <div class="docs-clock-pill" title="현재 접속한 컴퓨터의 날짜·시간을 기준으로 마감일이 빠른 순으로 정렬됩니다">
             <Clock :size="13" :stroke-width="2.1" />
@@ -14,7 +13,7 @@
           </div>
         </div>
         <p class="docs-subtitle">
-          일반·학사편입 기준으로 다가오는 일정순 정렬 · 학점은행제(일반/학사) 제출서류 및 공인영어 반영 대학을 한눈에 확인합니다.
+          일반·학사편입 기준으로 다가오는 일정순 정렬 · 학점은행제(일반/학사) 제출서류 및 공인영어 반영 대학을 한눈에 확인
         </p>
         <p class="docs-excluded-note">{{ meta.excludedNote }}</p>
       </div>
@@ -24,8 +23,10 @@
     <section class="alerts-banner-card">
       <div class="alerts-banner-header" @click="alertsCollapsed = !alertsCollapsed">
         <div class="alerts-header-left">
-          <AlertTriangle :size="16" :stroke-width="2.1" class="alerts-header-icon" />
-          <span class="alerts-header-title">서류 제출 · 학점은행제 필수 체크 TOP 3 (여백 기재 · 파일명 지정 · 학은제 주의)</span>
+          <span class="alerts-header-icon-chip" aria-hidden="true">
+            <AlertCircle :size="17" :stroke-width="2" />
+          </span>
+          <span class="alerts-header-title">서류 제출 · 학점은행제 필수 체크 TOP 3<span class="alerts-header-sub"> (여백 기재 · 파일명 지정 · 학은제 주의)</span></span>
         </div>
         <button
           type="button"
@@ -176,7 +177,7 @@
     <!-- 4. 검색 결과 없음 -->
     <div v-if="sortedAndFilteredGuides.length === 0" class="docs-empty-state">
       <p>조건에 일치하는 대학 모집요강이 없습니다.</p>
-      <button type="button" class="btn-reset-filter" @click="resetFilters">전체 31개교 보기</button>
+      <button type="button" class="btn-reset-filter" @click="resetFilters">전체 34개교 보기</button>
     </div>
 
     <!-- 5A. 상세 카드 뷰 (반화면·모바일·데스크톱 모두 최적화) -->
@@ -546,7 +547,11 @@
                       </div>
                       <div class="t-timeline-wrap">
                         <span :class="['timeline-status-pill is-compact', row.primary.toneClass]">
-                          {{ row.primary.compactBadgeText || row.primary.badgeText }}
+                          <span
+                            v-for="(line, lIdx) in (row.primary.compactBadgeText || row.primary.badgeText).split('\n')"
+                            :key="lIdx"
+                            class="compact-line"
+                          >{{ line }}</span>
                         </span>
                       </div>
                     </td>
@@ -797,6 +802,7 @@
 
 <script>
 import {
+  AlertCircle,
   AlertTriangle,
   ArrowUpDown,
   Calendar,
@@ -1042,20 +1048,6 @@ const STATIC_FILTER_CHIPS = [
     isAlert: false,
     isFocus: false
   },
-  {
-    key: 'JINHAK',
-    label: '진학어플라이',
-    count: RECRUIT_GUIDES_2027.filter(x => x.portal.includes('진학')).length,
-    isAlert: false,
-    isFocus: false
-  },
-  {
-    key: 'UWAY',
-    label: '유웨이어플라이',
-    count: RECRUIT_GUIDES_2027.filter(x => x.portal.includes('유웨이')).length,
-    isAlert: false,
-    isFocus: false
-  }
 ];
 
 function evaluateScheduleEvents(parsedEvents, filterType, nowMs) {
@@ -1161,6 +1153,7 @@ function evaluateScheduleEvents(parsedEvents, filterType, nowMs) {
 export default {
   name: 'ApplicationDocsGuide',
   components: {
+    AlertCircle,
     AlertTriangle,
     ArrowUpDown,
     Calendar,
@@ -1194,6 +1187,10 @@ export default {
     };
   },
   mounted() {
+    // 모바일에서는 가로 스크롤이 큰 비교표 대신 상세 카드 뷰를 기본으로 표시
+    if (window.matchMedia && window.matchMedia('(max-width: 768px)').matches) {
+      this.viewMode = 'cards';
+    }
     this._syncNowHandler = () => {
       if (document.hidden) return;
       const now = Date.now();
@@ -1278,10 +1275,6 @@ export default {
         list = list.filter(x => x.item.filenameRule.level === 'strict');
       } else if (this.activeFilter === 'MAIL') {
         list = list.filter(x => x.item.docMethodCategory === 'mail' || x.item.docMethodCategory === 'mixed');
-      } else if (this.activeFilter === 'JINHAK') {
-        list = list.filter(x => x.item.portal.includes('진학'));
-      } else if (this.activeFilter === 'UWAY') {
-        list = list.filter(x => x.item.portal.includes('유웨이'));
       }
 
       const q = (this.searchQuery || '').trim().toLowerCase();

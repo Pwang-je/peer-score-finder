@@ -1,13 +1,13 @@
-// 2027학년도 편입학 모집요강 31개교 원서접수 · 제출서류 · 학점은행제(일반/학사) · 공인영어 가이드 데이터
-// 기준: 업로드된 2027학년도 대학별 편입학 모집요강 PDF 31개교 원문 전수 검수 (2027 숭실대 해제본 포함)
+// 2027학년도 편입학 모집요강 34개교 원서접수 · 제출서류 · 학점은행제(일반/학사) · 공인영어 가이드 데이터
+// 기준: 업로드된 2027학년도 대학별 편입학 모집요강 PDF 34개교 원문 전수 검수 (2027 숭실대 해제본 포함)
 // 범위: 일반편입 · 학사편입 기준 (의학·치의·한의·수의·약학·간호 및 정원외 특수전형 제외)
 
 export const RECRUIT_GUIDE_META = {
   year: 2027,
-  totalCount: 31,
-  updatedNote: '2027학년도 편입학 모집요강 PDF 31개교 — 일반·학사편입 기준 (학점은행제 제출서류 · 공인영어 반영 포함)',
+  totalCount: 34,
+  updatedNote: '2027학년도 편입학 모집요강 PDF 34개교 — 일반·학사편입 기준 (학점은행제 제출서류 · 공인영어 반영 포함)',
   excludedNote:
-    '※ 업로드된 2027 모집요강 31개교의 일반·학사편입 기준입니다. 의·치·한·수·약학·간호 및 정원외(농어촌·군위탁·새터민·계약학과 등) 전용 안내·일정은 제외했습니다.'
+    '※ 2027 모집요강 34개교의 일반·학사편입 기준. 의·치·한·수·약학·간호 및 정원외(농어촌·군위탁·새터민·계약학과 등) 전용 안내·일정은 제외.'
 };
 
 export const CRITICAL_ALERTS_SUMMARY = [
@@ -1071,6 +1071,56 @@ export const RECRUIT_GUIDES_2027 = [
     }
   },
   {
+    id: 'catholic',
+    univ: '가톨릭대학교',
+    group: '광명·경기·인천',
+    portal: '유웨이어플라이',
+    applyPeriod: '2026. 12. 8.(화) 10:00 ~ 12. 10.(목) 18:00',
+    applyNote: '접수 시 제출서류 없음 · 1단계(필답) 합격자만 등기우편 제출 (방문제출 불가)',
+    scheduleEvents: [
+      { type: 'apply', label: '원서접수', start: '2026-12-08T10:00:00+09:00', end: '2026-12-10T18:00:00+09:00' },
+      { type: 'doc', label: '1단계 합격자 서류(등기)', start: '2027-01-15T14:00:00+09:00', end: '2027-01-19T23:59:00+09:00' }
+    ],
+    docTimingCategory: 'stage1',
+    docTarget: '1단계 합격자만',
+    docPeriod: '2027. 1. 15.(금) ~ 1. 19.(화) 국내 우편 소인까지 (국외 발송 1. 22.(금) 도착분)',
+    docMethodCategory: 'mail',
+    docMethod: '등기우편',
+    docDetail: '성심교정 입학팀(경기 부천시 지봉로 43 김수환관 128호)으로 원본 등기우편 (12. 8. 이후 발급본 · 미제출 시 불합격)',
+    finalOriginalsDeadline: '해당 없음 (1단계 합격 후 원본을 등기로 제출)',
+    submissionChecklist: {
+      appFormStatus: 'required',
+      appFormBadge: '입학원서 출력 동봉',
+      items: [
+        '① 입학원서 1부 (인터넷 접수 후 출력)',
+        '② 수료(예정)·졸업(예정)증명서 원본 (학은제: (전문)학사학위수여(예정)증명서)',
+        '③ 전적대 성적증명서 원본 (백분위 환산점수 기재 필수 · 학은제는 국평원 발행)'
+      ]
+    },
+    englishTrack: {
+      status: 'none',
+      badge: '공인영어 미반영(필답)',
+      scope: '필답고사(영어 40문항 / 자연공학 영어+수학) + 전적대 성적 · 공인영어 미반영',
+      deadline: '-'
+    },
+    creditBankDocs: {
+      badge: '학위만 지원 (70학점 불가)',
+      general: '[전문학사·학사 학위 취득(예정)자만] 국평원 (전문)학사학위수여(예정)증명서 + 국평원 성적증명서 (※ 학점 이수만으로는 지원 불가 · 학은제 이전 대학 재학 시 모든 전적대 성적 제출)',
+      bachelor: '국평원 학사학위수여(예정)증명서 + 국평원 성적증명서 (2027. 2.까지 학위 취득 필수)',
+      tags: ['degree_only_general']
+    },
+    commonDocs: {
+      appForm: '필수 (인터넷 접수 후 출력하여 동봉)',
+      completionForm: '수료증명서 미발급 시 본교 양식(2학년 수료예정 확인서)',
+      transcriptRule: '백분위 환산점수 기재 필수 · 전적대 2개 이상이면 모두 제출',
+      studyPlan: '약학·특수교육 1단계 합격자만 온라인 입력 (1. 15. 16:00 ~ 1. 20. 16:00)',
+      englishTest: '없음 (필답고사)'
+    },
+    markingRule: { level: 'none', badge: '여백 기재 없음', text: '서류 여백 별도 기재 규정 없음' },
+    filenameRule: { level: 'free', badge: '등기우편 제출', text: '종이 원본 등기우편 제출 (원본 불가 시 발급기관 원본대조 사본)' },
+    blindRule: { level: 'none', badge: '-', text: '별도 블라인드 규정 없음' }
+  },
+  {
     id: 'gachon',
     univ: '가천대학교',
     group: '광명·경기·인천',
@@ -1570,6 +1620,56 @@ export const RECRUIT_GUIDES_2027 = [
     blindRule: { level: 'essay_pii_ban', badge: '학계서 친인척 금지', text: '(고졸재직자 전형 학업계획서) 부모·친인척 성명 포함 사회·경제적 지위(직종·직장·직위 등) 기재 금지' }
   },
   {
+    id: 'duksung',
+    univ: '덕성여자대학교',
+    group: '여대',
+    portal: '진학어플라이',
+    applyPeriod: '2026. 12. 21.(월) 10:00 ~ 12. 23.(수) 18:00',
+    applyNote: '영어 필기고사 모집단위는 서류제출 대상자(1. 20. 발표)만 업로드 · ★ 모든 서류 각 장 우측 하단에 수험번호·성명 기재!',
+    scheduleEvents: [
+      { type: 'apply', label: '원서접수', start: '2026-12-21T10:00:00+09:00', end: '2026-12-23T18:00:00+09:00' },
+      { type: 'doc', label: '서류제출 대상자 업로드', start: '2027-01-20T17:00:00+09:00', end: '2027-01-22T17:00:00+09:00' },
+      { type: 'final', label: '최종등록 원본(우편)', start: '2027-02-11T17:00:00+09:00', end: '2027-02-19T23:59:00+09:00' }
+    ],
+    docTimingCategory: 'mixed',
+    docTarget: '영어필기 단위: 서류제출 대상자만 / 예디·약학: 전원',
+    docPeriod: '영어필기 모집단위 2027. 1. 20.(수) 17:00 ~ 1. 22.(금) 17:00 / 예디·약학 2026. 12. 21. ~ 2027. 1. 8.(금) 17:00',
+    docMethodCategory: 'online_pdf',
+    docMethod: '온라인 PDF (1개 합본)',
+    docDetail: '원서접수 사이트에 지정 순서대로 1개 파일 병합 업로드 (우편·방문 불가 · 12. 21. 이후 발급본 · PDF 비밀번호 금지)',
+    finalOriginalsDeadline: '2027. 2. 19.(금) 우체국 소인까지 업로드 서류 원본 우편 제출 (최종등록자)',
+    submissionChecklist: {
+      appFormStatus: 'none',
+      appFormBadge: '입학원서 미제출',
+      items: [
+        '① 수료(예정)·졸업(예정)증명서 (학은제: 전문학사학위수여(예정)증명서 또는 학점인정증명서)',
+        '② 성적증명서 (전 학년 취득학점·백분위 기재 · 학은제는 국평원 발급)'
+      ]
+    },
+    englishTrack: {
+      status: 'required_partial',
+      badge: '실내디자인만 공인영어',
+      scope: '실내디자인전공(학사) 공인영어 70% + 전적대 30% / 그 외 영어 필기고사 100% (1. 9.)',
+      deadline: '2025. 3. 1. 이후 응시 · 2026. 12. 23. 이전 발표 성적, 12. 21.~12. 23. 업로드'
+    },
+    creditBankDocs: {
+      badge: '국평원 발급만 · 전문학사 80학점',
+      general: '[학사과정 70학점 이상] 국평원 학점인정증명서 + 성적증명서(70학점 이상 기재) / [전문학사] 국평원 전문학사학위수여(예정)증명서 + 성적증명서 (※ 성적증명서상 80학점 이상 필요)',
+      bachelor: '국평원 학사학위수여(예정)증명서 + 성적증명서 (2027. 2.까지 학위 취득 필수 · 최종등록 후 2. 19.까지 학위증명서 추가 제출)',
+      tags: ['bachelor_degree_only']
+    },
+    commonDocs: {
+      appForm: '불필요 (진학어플라이 온라인 접수로 대체)',
+      completionForm: '수료(예정)증명서 미발급 시 본교 양식(p.50) + 재학·휴학증명서',
+      transcriptRule: '전 학년 취득학점·백분위 기재 필수 · 2개교 이상이면 최종대학 기준 백분위 입력, 전적대 성적 모두 제출',
+      studyPlan: '없음 (특성화고 재직자전형만 학업계획서)',
+      englishTest: '실내디자인전공만 공인영어 (그 외 영어 필기고사 · 국문/일문/중문 어학 가산점)'
+    },
+    markingRule: { level: 'critical', badge: '우측 하단 수험번호·성명', text: '모든 제출서류 각 장의 우측 하단에 수험번호와 성명 기재 (수기·PDF 텍스트 입력 모두 가능)' },
+    filenameRule: { level: 'free', badge: '온라인 PDF 업로드', text: '원서접수 사이트에 지정 순서대로 1개 파일 병합 업로드 (파일명 지정 없음 · 비밀번호 설정 금지)' },
+    blindRule: { level: 'essay_pii_ban', badge: '부모·친인척 기재 금지', text: '입학원서 및 제출서류에 부모·친인척 실명 포함 사회·경제적 지위(직종·직업·직장·직위명 등) 기재 금지' }
+  },
+  {
     id: 'swu',
     univ: '서울여자대학교',
     group: '여대',
@@ -1681,6 +1781,60 @@ export const RECRUIT_GUIDES_2027 = [
     },
     filenameRule: { level: 'free', badge: '등기우편·방문 원본', text: '온라인 업로드 없음 (원본 서류 하단 여백 기재 후 등기우편 또는 방문 제출)' },
     blindRule: { level: 'none', badge: '원본 우편·방문', text: '서류 블라인드 규정 없음 (모든 서류 원본 직인 필수)' }
+  },
+  {
+    id: 'tukorea',
+    univ: '한국공학대학교',
+    group: '기타 수도권',
+    portal: '진학어플라이',
+    applyPeriod: '2026. 12. 7.(월) 10:00 ~ 12. 10.(목) 17:00',
+    applyNote: '지원자 전원 등기우편·방문 제출 (포트폴리오만 온라인)',
+    scheduleEvents: [
+      { type: 'apply', label: '원서접수', start: '2026-12-07T10:00:00+09:00', end: '2026-12-10T17:00:00+09:00' },
+      { type: 'doc', label: '전원 서류(등기·방문)', start: '2026-12-07T10:00:00+09:00', end: '2026-12-28T17:00:00+09:00' }
+    ],
+    docTimingCategory: 'all',
+    docTarget: '지원자 전원',
+    docPeriod: '~ 2026. 12. 28.(월) (등기우편 소인 유효 / 방문·포트폴리오 온라인 17:00)',
+    docMethodCategory: 'mail',
+    docMethod: '등기우편·방문 제출',
+    docDetail: '입학관리팀(경기 시흥시 산기대학로 237)으로 등기우편 또는 방문 · 면접(포트폴리오)전형은 포트폴리오만 원서접수 사이트 업로드 + 진위확인서 우편',
+    finalOriginalsDeadline: '최종 학력·성적증명서 미발급 시 접수시점 서류 제출 후 고사일(1. 22.)에 감독관에게 최종본 제출',
+    submissionChecklist: {
+      appFormStatus: 'required',
+      appFormBadge: '편입학원서 출력 동봉',
+      items: [
+        '① 편입학원서 1부 (원서접수 사이트 출력)',
+        '② 학력증명서 (4년제 수료(예정) / 전문대 졸업(예정) / 학은제: 학위(수여예정)증명서 또는 학점인정증명서)',
+        '③ 전 학년 성적증명서 (총 이수학점·평점평균·만점 기재)'
+      ]
+    },
+    englishTrack: {
+      status: 'none',
+      badge: '공인영어 미반영(필기)',
+      scope: '일반: 영어고사 또는 수학고사(1. 22.) + 전적대 / 학사: 영어고사 100% · 공인영어 미반영',
+      deadline: '-'
+    },
+    creditBankDocs: {
+      badge: '일반 65학점 / 학사 학위만',
+      general: '[학사과정 65학점 이상] 학점인정증명서 + 성적증명서 / [전문학사] 학위(수여예정)증명서 + 성적증명서',
+      bachelor: '학점은행제 학사학위(수여예정)증명서 + 성적증명서 (※ 학력인정(예정)증명서 제출 시 입학 전 학사학위증명서 제출 필수)',
+      tags: ['bachelor_degree_only']
+    },
+    commonDocs: {
+      appForm: '필수 (원서접수 사이트에서 출력하여 동봉)',
+      completionForm: '최종 학력증명서 미발급 시 재학증명서 제출 후 고사일에 최종본 제출',
+      transcriptRule: '전 학년 성적 (총 이수학점·평점평균·만점 평점 기재)',
+      studyPlan: '없음 (면접:포트폴리오 전형은 포트폴리오 업로드)',
+      englishTest: '없음 (영어·수학 필기고사)'
+    },
+    markingRule: { level: 'none', badge: '여백 기재 없음', text: '서류 여백 별도 기재 규정 없음' },
+    filenameRule: { level: 'free', badge: '등기·방문 제출', text: '종이 서류 등기우편·방문 제출 (포트폴리오만 온라인 업로드)' },
+    blindRule: {
+      level: 'blind_required',
+      badge: '면접 블라인드',
+      text: '면접 시 전적대·수험번호·성명·부모 직업 및 사회·경제적 지위 언급 금지, 출신대 유추 의상 금지 (포트폴리오 면접 전형)'
+    }
   },
   {
     id: 'sahmyook',
